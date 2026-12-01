@@ -2,11 +2,11 @@ import PEqualNP.Defs
 
 /-
 Antipodal pair. For every n ≥ 2 and every pattern c : Fin n → Bool, neither
-  A_c  = "the input is c or the complement of c"            nor
-  A'_c = "the input is neither c nor the complement of c"
+  A_c  = the input is c or the complement of c            nor
+  A'_c = the input is neither c nor the complement of c
 has a circuit with at most 2n - 1 AND/OR/NOT gates (fan-in two, every gate counted).
-Corollaries: c constant gives "all n inputs are equal" (A_c) and NAE_n, "not all inputs are equal" (A'_c);
-c alternating gives "every two neighbouring inputs differ".
+Corollaries: c constant gives all n inputs are equal (A_c) and NAE_n, not all inputs are equal (A'_c);
+c alternating gives every two neighbouring inputs differ.
 Proof: two-point bound at the points c and ¬c (every input is sensitive at both, all coordinates differ,
 same value: 2n - 1 two-input gates) plus one NOT gate, since neither function is monotone.
 -/
