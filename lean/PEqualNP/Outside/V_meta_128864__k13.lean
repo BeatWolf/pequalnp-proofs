@@ -1,6 +1,9 @@
 import PEqualNP.Defs
 namespace PEqualNP.Outside.V_meta_128864__k13_aux
-
+/- SPDX-License-Identifier: Apache-2.0
+   Checker and bridge adapted from open-goat/pequalnp-proofs pull request #141322
+   (V_meta_126997__k12.lean) by MiguelTorresPerez, as used in the merged V_meta_127264__k13.lean
+   (odinfree). Namespace and row payload changed. Counted-NOT split (ZE, ZcO, ZdE) added. -/
 open PEqualNP.CircuitLowerBounds
 abbrev Sig := BitVec 64
 abbrev Row := Fin 64
@@ -11,8 +14,8 @@ def bin (d : Nat) (a b : Sig) : Sig :=
   if d = 0 then a &&& b else if d = 1 then a ||| b else if d = 2 then a &&& ~~~b else ~~~a &&& b
 def proper (a : Sig) : Prop := a ≠ zero ∧ a ≠ one
 def allowed (u : Bool) (d : Nat) : Prop := d < 2 ∨ (u = true ∧ d < 4)
-def Zcd (d : Nat) : Nat := if d = 2 then 3 else if d = 3 then 2 else d
-lemma ZX {u d} (h : allowed u d) : d = 0 ∨ d = 1 ∨ (u = true ∧ d = 2) ∨ (u = true ∧ d = 3) := by
+def ZbZ (d : Nat) : Nat := if d = 2 then 3 else if d = 3 then 2 else d
+lemma ZY {u d} (h : allowed u d) : d = 0 ∨ d = 1 ∨ (u = true ∧ d = 2) ∨ (u = true ∧ d = 3) := by
   rcases h with h | ⟨h, j⟩
   · omega
   · have : d = 0 ∨ d = 1 ∨ d = 2 ∨ d = 3 := by omega
@@ -21,33 +24,33 @@ lemma ZX {u d} (h : allowed u d) : d = 0 ∨ d = 1 ∨ (u = true ∧ d = 2) ∨ 
     · exact Or.inr (Or.inl h1)
     · exact Or.inr (Or.inr (Or.inl ⟨h, h1⟩))
     · exact Or.inr (Or.inr (Or.inr ⟨h, h1⟩))
-lemma Zjv {u d} (h : allowed u d) (a b : Sig) : bin d a b = bin (Zcd d) b a := by
-  rcases ZX h with rfl | rfl | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> simp only [bin, Zcd, Nat.reduceEqDiff, ite_false, ite_true, BitVec.and_comm, BitVec.or_comm]
-lemma Zod {u d} (h : allowed u d) : allowed u (Zcd d) ∧ Zcd (Zcd d) = d := by
-  rcases ZX h with rfl | rfl | ⟨hu, rfl⟩ | ⟨hu, rfl⟩
+lemma ZiY {u d} (h : allowed u d) (a b : Sig) : bin d a b = bin (ZbZ d) b a := by
+  rcases ZY h with rfl | rfl | ⟨_, rfl⟩ | ⟨_, rfl⟩ <;> simp only [bin, ZbZ, Nat.reduceEqDiff, ite_false, ite_true, BitVec.and_comm, BitVec.or_comm]
+lemma ZpW {u d} (h : allowed u d) : allowed u (ZbZ d) ∧ ZbZ (ZbZ d) = d := by
+  rcases ZY h with rfl | rfl | ⟨hu, rfl⟩ | ⟨hu, rfl⟩
   · exact ⟨Or.inl (by decide), rfl⟩
   · exact ⟨Or.inl (by decide), rfl⟩
   · refine ⟨Or.inr ⟨hu, by decide⟩, rfl⟩
   · refine ⟨Or.inr ⟨hu, by decide⟩, rfl⟩
-def ZS (u : Bool) (target : Sig) : Nat → Finset Sig → Prop
+def ZT (u : Bool) (target : Sig) : Nat → Finset Sig → Prop
   | 0, S => S = {target} ∧ proper target
   | k + 1, S => ∃ (U : Finset Sig) (a b : Sig) (d : Nat), allowed u d ∧ S = insert a (insert b U) ∧
       proper a ∧ proper b ∧ a ≠ b ∧
-      bin d a b ∉ insert a (insert b U) ∧ ZS u target k (insert (bin d a b) U)
-lemma ZS.stop {u} {target : Sig} (hp : proper target) : ZS u target 0 {target} := ⟨rfl, hp⟩
-lemma ZS.binary {u} {target : Sig} {k : Nat} {U : Finset Sig} {a b : Sig} {d : Nat} (hd : allowed u d)
+      bin d a b ∉ insert a (insert b U) ∧ ZT u target k (insert (bin d a b) U)
+lemma ZT.stop {u} {target : Sig} (hp : proper target) : ZT u target 0 {target} := ⟨rfl, hp⟩
+lemma ZT.binary {u} {target : Sig} {k : Nat} {U : Finset Sig} {a b : Sig} {d : Nat} (hd : allowed u d)
     (ha : proper a) (hb : proper b) (hab : a ≠ b)
-    (hfresh : bin d a b ∉ insert a (insert b U)) (tail : ZS u target k (insert (bin d a b) U)) :
-    ZS u target (k + 1) (insert a (insert b U)) :=
+    (hfresh : bin d a b ∉ insert a (insert b U)) (tail : ZT u target k (insert (bin d a b) U)) :
+    ZT u target (k + 1) (insert a (insert b U)) :=
   ⟨U, a, b, d, hd, rfl, ha, hb, hab, hfresh, tail⟩
-lemma ZS.ind {u} {target : Sig} {motive : ∀ (k : Nat) (S : Finset Sig), ZS u target k S → Prop}
-    (stop : ∀ (hp : proper target), motive 0 {target} (ZS.stop hp))
+lemma ZT.ind {u} {target : Sig} {motive : ∀ (k : Nat) (S : Finset Sig), ZT u target k S → Prop}
+    (stop : ∀ (hp : proper target), motive 0 {target} (ZT.stop hp))
     (binary : ∀ {k : Nat} {U : Finset Sig} {a b : Sig} {d : Nat} (hd : allowed u d)
       (ha : proper a) (hb : proper b) (hab : a ≠ b)
-      (hfresh : bin d a b ∉ insert a (insert b U)) (tail : ZS u target k (insert (bin d a b) U)),
+      (hfresh : bin d a b ∉ insert a (insert b U)) (tail : ZT u target k (insert (bin d a b) U)),
       motive k (insert (bin d a b) U) tail →
-      motive (k + 1) (insert a (insert b U)) (ZS.binary hd ha hb hab hfresh tail))
-    {k : Nat} {S : Finset Sig} (h : ZS u target k S) : motive k S h := by
+      motive (k + 1) (insert a (insert b U)) (ZT.binary hd ha hb hab hfresh tail))
+    {k : Nat} {S : Finset Sig} (h : ZT u target k S) : motive k S h := by
   induction k generalizing S with
   | zero =>
     obtain ⟨rfl, hp⟩ := h
@@ -55,14 +58,14 @@ lemma ZS.ind {u} {target : Sig} {motive : ∀ (k : Nat) (S : Finset Sig), ZS u t
   | succ k ih =>
     obtain ⟨U, a, b, d, hd, rfl, ha, hb, hab, hf, tail⟩ := h
     exact binary hd ha hb hab hf tail (ih tail)
-private lemma Zdq {u target k S} (h : ZS u target k S) : ∀ a ∈ S, proper a := by
-  induction h using ZS.ind with
+private lemma Zdl {u target k S} (h : ZT u target k S) : ∀ a ∈ S, proper a := by
+  induction h using ZT.ind with
   | stop hp => exact fun a ha => (Finset.mem_singleton.mp ha).symm ▸ hp
   | binary hd ha hb hab hf _ ih =>
     simp only [Finset.forall_mem_insert]
     exact ⟨ha, hb, fun a h => ih a (Finset.mem_insert_of_mem h)⟩
-private lemma Zoe {u target k S} (h : ZS u target k S) : S.card ≤ k + 1 := by
-  induction h using ZS.ind with
+private lemma ZpX {u target k S} (h : ZT u target k S) : S.card ≤ k + 1 := by
+  induction h using ZT.ind with
   | stop hp => simp only [Finset.card_singleton, Nat.zero_add, Nat.le_refl]
   | @binary k U a b d hd ha hb hab hf _ ih =>
     have hu : bin d a b ∉ U := fun hm => hf (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hm))
@@ -71,45 +74,45 @@ private lemma Zoe {u target k S} (h : ZS u target k S) : S.card ≤ k + 1 := by
     have h2 := Finset.card_insert_le (a := b) (s := U)
     omega
 def bit (i : Row) (a : Sig) : Bool := a.getLsbD i.val
-private lemma Zap (i) : bit i zero = false := by simp only [bit, zero]; exact Nat.zero_testBit _
-private lemma ZaC (i) : bit i one = true := by simp only [bit, one, BitVec.getLsbD_allOnes, i.isLt, decide_true]
+private lemma Zaq (i) : bit i zero = false := by simp only [bit, zero]; exact Nat.zero_testBit _
+private lemma ZaE (i) : bit i one = true := by simp only [bit, one, BitVec.getLsbD_allOnes, i.isLt, decide_true]
 private lemma Zai (i) (a : Sig) : bit i (neg a) = !(bit i a) := by simp only [bit, neg, BitVec.getLsbD_not, i.isLt, decide_true, Bool.true_and]
-private lemma Zas (i d) (a b : Sig) : bit i (bin d a b) =
+private lemma Zau (i d) (a b : Sig) : bit i (bin d a b) =
     (if d = 0 then bit i a && bit i b else if d = 1 then bit i a || bit i b else
       if d = 2 then bit i a && !(bit i b) else !(bit i a) && bit i b) := by
   unfold bin
   split_ifs <;> simp only [bit, BitVec.getLsbD_and, BitVec.getLsbD_or, BitVec.getLsbD_not, i.isLt, decide_true, Bool.true_and]
-lemma Zao {a b : Sig} (h : ∀ i, bit i a = bit i b) : a = b :=
+lemma Zan {a b : Sig} (h : ∀ i, bit i a = bit i b) : a = b :=
   BitVec.eq_of_getLsbD_eq fun j hj => h ⟨j, hj⟩
 def nrm (u : Bool) (a : Sig) : Sig := if u && bit 0 a then neg a else a
-lemma ZbF (a : Sig) : nrm false a = a := rfl
-lemma ZrI (a : Sig) : bit 0 (nrm true a) = false := by
+lemma ZbG (a : Sig) : nrm false a = a := rfl
+lemma ZtX (a : Sig) : bit 0 (nrm true a) = false := by
   cases h : bit 0 a <;> simp only [nrm, h, Bool.and_false, Bool.and_true, Bool.false_eq_true, ite_false, ite_true, Zai, Bool.not_true]
-lemma Zof {u} {a : Sig} (h : bit 0 a = false) : nrm u a = a := by simp only [nrm, h, Bool.and_false, Bool.false_eq_true, ite_false]
-lemma Zjw (a : Sig) : neg (neg a) = a := by simp only [neg, BitVec.not_not]
-lemma ZkA (a : Sig) : nrm true (neg a) = nrm true a := by
-  cases h : bit 0 a <;> simp only [nrm, Zai, h, Bool.not_false, Bool.not_true, Bool.and_true, Bool.and_false, Bool.false_eq_true, ite_true, ite_false, Zjw]
-lemma Zcj {a : Sig} (h : proper (neg a)) : proper a := by
+lemma ZpY {u} {a : Sig} (h : bit 0 a = false) : nrm u a = a := by simp only [nrm, h, Bool.and_false, Bool.false_eq_true, ite_false]
+lemma ZiZ (a : Sig) : neg (neg a) = a := by simp only [neg, BitVec.not_not]
+lemma Zki (a : Sig) : nrm true (neg a) = nrm true a := by
+  cases h : bit 0 a <;> simp only [nrm, Zai, h, Bool.not_false, Bool.not_true, Bool.and_true, Bool.and_false, Bool.false_eq_true, ite_true, ite_false, ZiZ]
+lemma Zcf {a : Sig} (h : proper (neg a)) : proper a := by
   refine ⟨?_, ?_⟩
   · rintro rfl; exact h.2 (by decide)
   · rintro rfl; exact h.1 (by decide)
-lemma ZkO {u} {a : Sig} (h : proper (nrm u a)) : proper a := by
+lemma Zkz {u} {a : Sig} (h : proper (nrm u a)) : proper a := by
   unfold nrm at h
   split at h
-  · exact Zcj h
+  · exact Zcf h
   · exact h
 def prime (d : Bool) (a b : Sig) := if d then a ||| b else a &&& b
-lemma ZaS (i) (d : Bool) (a b : Sig) : bit i (prime d a b) =
+lemma ZaT (i) (d : Bool) (a b : Sig) : bit i (prime d a b) =
     (if d then bit i a || bit i b else bit i a && bit i b) := by cases d <;> [simp only [prime, bit, Bool.false_eq_true, ite_false, BitVec.getLsbD_and]; simp only [prime, bit, ite_true, BitVec.getLsbD_or]]
-lemma Zog (d : Bool) (a b : Sig) :
+lemma ZpZ (d : Bool) (a b : Sig) :
     ∃ e, e < 4 ∧ nrm true (prime d a b) = bin e (nrm true a) (nrm true b) := by
   refine ⟨if d then (if bit 0 a then (if bit 0 b then 0 else 2) else (if bit 0 b then 3 else 1))
     else (if bit 0 a then (if bit 0 b then 1 else 3) else (if bit 0 b then 2 else 0)), ?_, ?_⟩
   · split_ifs <;> omega
-  · apply Zao
+  · apply Zan
     intro i
     cases d <;> cases ha : bit 0 a <;> cases hb : bit 0 b <;>
-      simp only [nrm, ZaS, ha, hb, Zas, Zai, Bool.and_true, Bool.and_false,
+      simp only [nrm, ZaT, ha, hb, Zau, Zai, Bool.and_true, Bool.and_false,
         Bool.or_false, Bool.or_true, Bool.false_eq_true, ite_true, ite_false] <;>
       cases bit i a <;> cases bit i b <;> rfl
 def gv (w : List Sig) (g : Gate) : Sig :=
@@ -123,19 +126,19 @@ def execute : List Gate → List Sig → List Sig
   | [], w => w
   | g :: gs, w => execute gs (w ++ [gv w g])
 def represented (w : List Sig) (v : Sig) : Prop := v ∈ w ∨ ¬proper v
-def ZaI (u : Bool) (w : List Sig) (v : Sig) : Prop := represented w (nrm u v)
-private lemma Zjx (a : Sig) :
+def ZaJ (u : Bool) (w : List Sig) (v : Sig) : Prop := represented w (nrm u v)
+private lemma Zja (a : Sig) :
     bin 0 a one = a ∧ bin 1 a zero = a ∧
     bin 0 a zero = zero ∧ bin 1 a one = one ∧
     bin 0 a a = a ∧ bin 1 a a = a ∧ bin 2 a a = zero ∧ bin 3 a a = zero ∧ bin 2 a zero = a ∧
     bin 3 zero a = a ∧ bin 2 zero a = zero ∧ bin 3 a zero = zero ∧ bin 0 zero a = zero ∧ bin 1 zero a = a ∧
     bin 0 one a = a ∧ bin 1 one a = one := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> apply Zao <;> intro i <;>
-    simp only [Zas, Zap, ZaC, Nat.reduceEqDiff, ite_false, ite_true,
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;> apply Zan <;> intro i <;>
+    simp only [Zau, Zaq, ZaE, Nat.reduceEqDiff, ite_false, ite_true,
       Bool.and_true, Bool.or_false, Bool.and_false, Bool.or_true, Bool.false_and, Bool.false_or,
       Bool.true_and, Bool.true_or, Bool.and_self, Bool.or_self, Bool.not_true, Bool.not_false, Bool.and_not_self, Bool.not_and_self]
-private lemma Zpq : neg zero = one ∧ neg one = zero := by decide
-private lemma ZcD {w : List Sig} {a : Sig} (h : represented w a) :
+private lemma Zsd : neg zero = one ∧ neg one = zero := by decide
+private lemma Zcx {w : List Sig} {a : Sig} (h : represented w a) :
     a = zero ∨ a = one ∨ a ∈ w ∧ proper a := by
   by_cases hz : a = zero
   · exact Or.inl hz
@@ -144,108 +147,108 @@ private lemma ZcD {w : List Sig} {a : Sig} (h : represented w a) :
   exact Or.inr (Or.inr ⟨h.resolve_right (fun x => x ⟨hz, ho⟩), hz, ho⟩)
 def witness (u : Bool) (w : List Sig) (z : Sig) : Prop :=
   ∃ d a b, allowed u d ∧ a ∈ w ∧ b ∈ w ∧ proper a ∧ proper b ∧ a ≠ b ∧ z = bin d a b
-private lemma ZkB {u w a b} (d : Nat) (hd : allowed u d) (ha : represented w a) (hb : represented w b)
+private lemma Zkj {u w a b} (d : Nat) (hd : allowed u d) (ha : represented w a) (hb : represented w b)
     (no : u = true → a ≠ one ∧ b ≠ one) :
     represented w (bin d a b) ∨ witness u w (bin d a b) := by
   have rz : represented w zero := Or.inr (fun h => h.1 rfl)
   have ro : represented w one := Or.inr (fun h => h.2 rfl)
-  obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16⟩ := Zjx a
-  obtain ⟨b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16⟩ := Zjx b
+  obtain ⟨a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12, a13, a14, a15, a16⟩ := Zja a
+  obtain ⟨b1, b2, b3, b4, b5, b6, b7, b8, b9, b10, b11, b12, b13, b14, b15, b16⟩ := Zja b
   by_cases he : a = b
   · subst b
     left
-    rcases ZX hd with rfl | rfl | ⟨_, rfl⟩ | ⟨_, rfl⟩
+    rcases ZY hd with rfl | rfl | ⟨_, rfl⟩ | ⟨_, rfl⟩
     · exact a5.symm ▸ ha
     · exact a6.symm ▸ ha
     · exact a7.symm ▸ rz
     · exact a8.symm ▸ rz
-  rcases ZcD ha with rfl | rfl | ⟨ham, hap⟩
+  rcases Zcx ha with rfl | rfl | ⟨ham, hap⟩
   · left
-    rcases ZX hd with rfl | rfl | ⟨_, rfl⟩ | ⟨_, rfl⟩
+    rcases ZY hd with rfl | rfl | ⟨_, rfl⟩ | ⟨_, rfl⟩
     · exact b13.symm ▸ rz
     · exact b14.symm ▸ hb
     · exact b11.symm ▸ rz
     · exact b10.symm ▸ hb
   · left
-    rcases ZX hd with rfl | rfl | ⟨hu, rfl⟩ | ⟨hu, rfl⟩
+    rcases ZY hd with rfl | rfl | ⟨hu, rfl⟩ | ⟨hu, rfl⟩
     · exact b15.symm ▸ hb
     · exact b16.symm ▸ ro
     · exact absurd rfl (no hu).1
     · exact absurd rfl (no hu).1
-  rcases ZcD hb with rfl | rfl | ⟨hbm, hbp⟩
+  rcases Zcx hb with rfl | rfl | ⟨hbm, hbp⟩
   · left
-    rcases ZX hd with rfl | rfl | ⟨_, rfl⟩ | ⟨_, rfl⟩
+    rcases ZY hd with rfl | rfl | ⟨_, rfl⟩ | ⟨_, rfl⟩
     · exact a3.symm ▸ rz
     · exact a2.symm ▸ ha
     · exact a9.symm ▸ ha
     · exact a12.symm ▸ rz
   · left
-    rcases ZX hd with rfl | rfl | ⟨hu, rfl⟩ | ⟨hu, rfl⟩
+    rcases ZY hd with rfl | rfl | ⟨hu, rfl⟩ | ⟨hu, rfl⟩
     · exact a1.symm ▸ ha
     · exact a4.symm ▸ ro
     · exact absurd rfl (no hu).2
     · exact absurd rfl (no hu).2
   exact Or.inr ⟨d, a, b, hd, ham, hbm, hap, hbp, he, rfl⟩
-lemma Zdr (a : Sig) : nrm true a ≠ one := by
+lemma Zdm (a : Sig) : nrm true a ≠ one := by
   intro h
-  have := ZrI a
-  rw [h, ZaC] at this
+  have := ZtX a
+  rw [h, ZaE] at this
   exact Bool.noConfusion this
-lemma ZhD {u w a b} (d : Bool) (ha : ZaI u w a) (hb : ZaI u w b) :
-    ZaI u w (prime d a b) ∨ witness u w (nrm u (prime d a b)) := by
+lemma Zht {u w a b} (d : Bool) (ha : ZaJ u w a) (hb : ZaJ u w b) :
+    ZaJ u w (prime d a b) ∨ witness u w (nrm u (prime d a b)) := by
   cases u
   · have e : prime d a b = bin (if d then 1 else 0) a b := by cases d <;> rfl
-    have h := ZkB (u := false) (if d then 1 else 0) (Or.inl (by split <;> omega)) ha hb (fun h => Bool.noConfusion h)
-    unfold ZaI
-    simp only [ZbF] at h ⊢
+    have h := Zkj (u := false) (if d then 1 else 0) (Or.inl (by split <;> omega)) ha hb (fun h => Bool.noConfusion h)
+    unfold ZaJ
+    simp only [ZbG] at h ⊢
     rwa [e]
-  · obtain ⟨e, he, eq⟩ := Zog d a b
-    unfold ZaI
+  · obtain ⟨e, he, eq⟩ := ZpZ d a b
+    unfold ZaJ
     rw [eq]
-    exact ZkB e (Or.inr ⟨rfl, he⟩) ha hb (fun _ => ⟨Zdr a, Zdr b⟩)
-lemma ZaU {u w} {v : Sig} (h : v = zero ∨ v = one) : ZaI u w v := by
+    exact Zkj e (Or.inr ⟨rfl, he⟩) ha hb (fun _ => ⟨Zdm a, Zdm b⟩)
+lemma ZaV {u w} {v : Sig} (h : v = zero ∨ v = one) : ZaJ u w v := by
   refine Or.inr fun hp => ?_
-  have := ZkO hp
+  have := Zkz hp
   rcases h with rfl | rfl
   · exact this.1 rfl
   · exact this.2 rfl
-private lemma ZcU {u} (w : List Sig) (i : Nat) : ZaI u (w.map (nrm u)) (w.getD i zero) := by
+private lemma ZcP {u} (w : List Sig) (i : Nat) : ZaJ u (w.map (nrm u)) (w.getD i zero) := by
   simp only [List.getD_eq_getElem?_getD]
   cases h : w[i]? with
-  | none => exact ZaU (Or.inl rfl)
+  | none => exact ZaV (Or.inl rfl)
   | some a => exact Or.inl (List.mem_map_of_mem (List.mem_of_getElem? h))
-lemma Zpr {w a} (h : ZaI true w a) : ZaI true w (neg a) := by
-  unfold ZaI
-  rwa [ZkA]
-def ZM (g : Gate) : Bool := match g.op with
+lemma Zse {w a} (h : ZaJ true w a) : ZaJ true w (neg a) := by
+  unfold ZaJ
+  rwa [Zki]
+def ZK (g : Gate) : Bool := match g.op with
   | .not => true
   | _ => false
-private lemma Zps (u : Bool) (w : List Sig) (g : Gate)
+private lemma Zsf (u : Bool) (w : List Sig) (g : Gate)
     (h : g.op ∈ ({GateOp.and, GateOp.or, GateOp.not} : Set GateOp) ∧ g.inputs.length ≤ 2)
-    (mono : u = false → ZM g = false) :
-    ZaI u (w.map (nrm u)) (gv w g) ∨ (ZM g = false ∧ witness u (w.map (nrm u)) (nrm u (gv w g))) := by
+    (mono : u = false → ZK g = false) :
+    ZaJ u (w.map (nrm u)) (gv w g) ∨ (ZK g = false ∧ witness u (w.map (nrm u)) (nrm u (gv w g))) := by
   obtain ⟨o, l⟩ := g
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at h
   obtain ⟨ho, hl⟩ := h
-  have prim (d : Bool) : ZaI u (w.map (nrm u)) ((l.map (fun i => w.getD i zero)).foldr (prime d) (if d then zero else one)) ∨
+  have prim (d : Bool) : ZaJ u (w.map (nrm u)) ((l.map (fun i => w.getD i zero)).foldr (prime d) (if d then zero else one)) ∨
       witness u (w.map (nrm u)) (nrm u ((l.map (fun i => w.getD i zero)).foldr (prime d) (if d then zero else one))) := by
     have unit (v : Sig) : prime d v (if d then zero else one) = v := by
-      apply Zao
+      apply Zan
       intro i
-      cases d <;> [simp only [ite_false, Bool.false_eq_true, ZaS, ZaC, Bool.and_true]; simp only [ite_true, ZaS, Zap, Bool.or_false]]
+      cases d <;> [simp only [ite_false, Bool.false_eq_true, ZaT, ZaE, Bool.and_true]; simp only [ite_true, ZaT, Zaq, Bool.or_false]]
     cases l with
-    | nil => exact Or.inl (ZaU (by cases d <;> [exact Or.inr rfl; exact Or.inl rfl]))
+    | nil => exact Or.inl (ZaV (by cases d <;> [exact Or.inr rfl; exact Or.inl rfl]))
     | cons i l =>
       cases l with
       | nil =>
         simp only [List.map_cons, List.map_nil, List.foldr_cons, List.foldr_nil, unit]
-        exact Or.inl (ZcU w i)
+        exact Or.inl (ZcP w i)
       | cons j l =>
         cases l with
         | cons a l => simp only [List.length_cons] at hl; omega
         | nil =>
           simp only [List.map_cons, List.map_nil, List.foldr_cons, List.foldr_nil, unit]
-          exact ZhD d (ZcU w i) (ZcU w j)
+          exact Zht d (ZcP w i) (ZcP w j)
   rcases ho with rfl | rfl | rfl
   · exact (prim false).imp id (fun h => ⟨rfl, h⟩)
   · exact (prim true).imp id (fun h => ⟨rfl, h⟩)
@@ -253,11 +256,11 @@ private lemma Zps (u : Bool) (w : List Sig) (g : Gate)
     · exact Bool.noConfusion (mono rfl)
     left
     cases l with
-    | nil => exact ZaU (Or.inr (by simp only [gv, List.map_nil, List.headD_nil, Zpq]))
-    | cons i l => exact Zpr (ZcU w i)
-private lemma Zoh {u target} {w : List Sig} {z : Sig} {k S c} (h : ZS u target k S)
+    | nil => exact ZaV (Or.inr (by simp only [gv, List.map_nil, List.headD_nil, Zsd]))
+    | cons i l => exact Zse (ZcP w i)
+private lemma Zqa {u target} {w : List Sig} {z : Sig} {k S c} (h : ZT u target k S)
     (hz : represented w z ∨ (c = 1 ∧ witness u w z)) (sub : ∀ a ∈ S, a ∈ w ++ [z]) :
-    ∃ k' S', k' ≤ k + c ∧ ZS u target k' S' ∧ ∀ a ∈ S', a ∈ w := by
+    ∃ k' S', k' ≤ k + c ∧ ZT u target k' S' ∧ ∀ a ∈ S', a ∈ w := by
   by_cases hm : z ∈ S
   · by_cases hw : z ∈ w
     · refine ⟨k, S, by omega, h, ?_⟩
@@ -266,12 +269,12 @@ private lemma Zoh {u target} {w : List Sig} {z : Sig} {k S c} (h : ZS u target k
       rcases hu with hu | rfl
       · exact hu
       · exact hw
-    · have hp := Zdq h z hm
+    · have hp := Zdl h z hm
       rcases hz with hr | ⟨rfl, d, a, b, hd, ha, hb, pa, pb, hab, eq⟩
       · exact False.elim ((hr.resolve_left hw) hp)
       · subst z
         let U := S.erase (bin d a b)
-        have ht : ZS u target k (insert (bin d a b) U) := (Finset.insert_erase hm).symm ▸ h
+        have ht : ZT u target k (insert (bin d a b) U) := (Finset.insert_erase hm).symm ▸ h
         have hu : ∀ v ∈ U, v ∈ w := by
           intro v hv
           obtain ⟨hne, hm⟩ := Finset.mem_erase.mp hv
@@ -283,40 +286,40 @@ private lemma Zoh {u target} {w : List Sig} {z : Sig} {k S c} (h : ZS u target k
           rcases Finset.mem_insert.mp u with eq | u
           · exact hw (eq.symm ▸ hb)
           · exact hw (hu _ u)
-        exact ⟨_, _, Nat.le_refl _, ZS.binary hd pa pb hab hf ht, fun v hv => by rcases Finset.mem_insert.mp hv with rfl | hv; exact ha; rcases Finset.mem_insert.mp hv with rfl | hv; exact hb; exact hu v hv⟩
+        exact ⟨_, _, Nat.le_refl _, ZT.binary hd pa pb hab hf ht, fun v hv => by rcases Finset.mem_insert.mp hv with rfl | hv; exact ha; rcases Finset.mem_insert.mp hv with rfl | hv; exact hb; exact hu v hv⟩
   · refine ⟨k, S, by omega, h, ?_⟩
     intro a ha
     have hn : a ≠ z := fun hh => hm (hh ▸ ha)
     exact (List.mem_append.mp (sub a ha)).resolve_right (fun h => hn (List.mem_singleton.mp h))
-private lemma Zoi (i) (w : List Sig) (j : Nat) :
+private lemma Zqb (i) (w : List Sig) (j : Nat) :
     (w.map (bit i)).getD j false = bit i (w.getD j zero) := by
   simp only [List.getD_eq_getElem?_getD, List.getElem?_map]
   cases w[j]? with
-  | none => exact (Zap _).symm
+  | none => exact (Zaq _).symm
   | some a => rfl
-private lemma ZrJ (i) (g : Gate) (w : List Sig)
+private lemma ZtY (i) (g : Gate) (w : List Sig)
     (hg : g.op ∈ ({GateOp.and, GateOp.or, GateOp.not} : Set GateOp)) :
     bit i (gv w g) = g.op.eval (g.inputs.map fun j => (w.map (bit i)).getD j false) := by
   obtain ⟨o, l⟩ := g
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hg
-  simp only [gv, Zoi]
+  simp only [gv, Zqb]
   rcases hg with rfl | rfl | rfl
   · induction l with
-    | nil => exact ZaC _
+    | nil => exact ZaE _
     | cons a l ih =>
       change bit i (prime false _ _) = (_ && _)
-      rw [ZaS]; exact congrArg (fun x => bit i (w.getD a zero) && x) ih
+      rw [ZaT]; exact congrArg (fun x => bit i (w.getD a zero) && x) ih
   · induction l with
-    | nil => exact Zap _
+    | nil => exact Zaq _
     | cons a l ih =>
       change bit i (prime true _ _) = (_ || _)
-      rw [ZaS]; exact congrArg (fun x => bit i (w.getD a zero) || x) ih
+      rw [ZaT]; exact congrArg (fun x => bit i (w.getD a zero) || x) ih
   · cases l with
     | nil =>
       change bit i (neg zero) = !false
-      rw [Zai, Zap]
+      rw [Zai, Zaq]
     | cons a l => exact Zai _ _
-private lemma Zjy (gs : List Gate) (i) (w : List Sig)
+private lemma Zjb (gs : List Gate) (i) (w : List Sig)
     (hg : ∀ g ∈ gs, g.op ∈ ({GateOp.and, GateOp.or, GateOp.not} : Set GateOp)) :
     (execute gs w).map (bit i) =
     gs.foldl (fun (l : List Bool) g => l ++ [g.op.eval (g.inputs.map fun j => l.getD j false)]) (w.map (bit i)) := by
@@ -325,53 +328,53 @@ private lemma Zjy (gs : List Gate) (i) (w : List Sig)
   | cons g gs ih =>
     change (execute gs (w ++ [gv w g])).map _ = _
     rw [ih _ (fun a ha => hg a (List.mem_cons_of_mem _ ha))]
-    simp only [List.foldl_cons, List.map_append, List.map_singleton, ZrJ i g w (hg g (List.mem_cons_self ..))]
-abbrev ZA (R : Type) := R → Bool
-def inv {R} (a : ZA R) : ZA R := fun r => !(a r)
-def combine {R} (isOr : Bool) (a b : ZA R) : ZA R :=
+    simp only [List.foldl_cons, List.map_append, List.map_singleton, ZtY i g w (hg g (List.mem_cons_self ..))]
+abbrev Zv (R : Type) := R → Bool
+def inv {R} (a : Zv R) : Zv R := fun r => !(a r)
+def combine {R} (isOr : Bool) (a b : Zv R) : Zv R :=
   if isOr then fun r => a r || b r else fun r => a r && b r
-def comb {R} (d : Nat) (a b : ZA R) : ZA R :=
+def comb {R} (d : Nat) (a b : Zv R) : Zv R :=
   if d = 0 then combine false a b else if d = 1 then combine true a b else
     if d = 2 then combine false a (inv b) else combine false (inv a) b
-def ZC {R} (a : ZA R) : Prop := ∃ b : Bool, a = fun _ => b
-noncomputable def cost {R} (a : ZA R) : Nat := by
-  classical exact if ZC a then 1 else 0
-noncomputable def mass {R} (xs : List (ZA R)) : Nat := (xs.map cost).sum
-def Zo {R} (u : Bool) (pool : List (ZA R)) (v : ZA R) : Prop :=
-  v ∈ pool ∨ ZC v ∨ (u = true ∧ inv v ∈ pool)
-def supply {R} (u : Bool) (pool xs : List (ZA R)) := ∀ a ∈ xs, Zo u pool a
-def ZI {R} (u : Bool) (roots : List (ZA R)) : Nat → List (ZA R) → Prop
+def Zz {R} (a : Zv R) : Prop := ∃ b : Bool, a = fun _ => b
+noncomputable def cost {R} (a : Zv R) : Nat := by
+  classical exact if Zz a then 1 else 0
+noncomputable def mass {R} (xs : List (Zv R)) : Nat := (xs.map cost).sum
+def Zn {R} (u : Bool) (pool : List (Zv R)) (v : Zv R) : Prop :=
+  v ∈ pool ∨ Zz v ∨ (u = true ∧ inv v ∈ pool)
+def supply {R} (u : Bool) (pool xs : List (Zv R)) := ∀ a ∈ xs, Zn u pool a
+def ZD {R} (u : Bool) (roots : List (Zv R)) : Nat → List (Zv R) → Prop
   | 0, b => b = roots
-  | p + 1, c => ∃ (op : Bool) (bank : List (ZA R)) (a b : ZA R), ZI u roots p bank ∧ Zo u bank a ∧
-      Zo u bank b ∧ c = combine op a b :: bank
-lemma ZI.start {R u} {roots : List (ZA R)} : ZI u roots 0 roots := rfl
-lemma ZI.two {R u} {roots : List (ZA R)} {p bank a b} (op : Bool) (h : ZI u roots p bank)
-    (ha : Zo u bank a) (hb : Zo u bank b) : ZI u roots (p + 1) (combine op a b :: bank) :=
+  | p + 1, c => ∃ (op : Bool) (bank : List (Zv R)) (a b : Zv R), ZD u roots p bank ∧ Zn u bank a ∧
+      Zn u bank b ∧ c = combine op a b :: bank
+lemma ZD.start {R u} {roots : List (Zv R)} : ZD u roots 0 roots := rfl
+lemma ZD.two {R u} {roots : List (Zv R)} {p bank a b} (op : Bool) (h : ZD u roots p bank)
+    (ha : Zn u bank a) (hb : Zn u bank b) : ZD u roots (p + 1) (combine op a b :: bank) :=
   ⟨op, bank, a, b, h, ha, hb, rfl⟩
-lemma ZI.ind {R u} {roots : List (ZA R)} {motive : ∀ p bank, ZI u roots p bank → Prop}
-    (start : motive 0 roots ZI.start)
-    (two : ∀ {p bank a b} (op : Bool) (h : ZI u roots p bank) (ha : Zo u bank a)
-      (hb : Zo u bank b), motive p bank h →
-      motive (p + 1) (combine op a b :: bank) (ZI.two op h ha hb))
-    {p bank} (h : ZI u roots p bank) : motive p bank h := by
+lemma ZD.ind {R u} {roots : List (Zv R)} {motive : ∀ p bank, ZD u roots p bank → Prop}
+    (start : motive 0 roots ZD.start)
+    (two : ∀ {p bank a b} (op : Bool) (h : ZD u roots p bank) (ha : Zn u bank a)
+      (hb : Zn u bank b), motive p bank h →
+      motive (p + 1) (combine op a b :: bank) (ZD.two op h ha hb))
+    {p bank} (h : ZD u roots p bank) : motive p bank h := by
   induction p generalizing bank with
   | zero => obtain rfl := h; exact start
   | succ p ih => obtain ⟨op, bank, a, b, h, ha, hb, rfl⟩ := h; exact two op h ha hb (ih h)
 def kept {α : Type} (save : Bool) (x : α) (xs : List α) := if save then x :: xs else xs
-def Run {R} (u : Bool) (goal : ZA R) : Nat → List (ZA R) → Prop
+def Run {R} (u : Bool) (goal : Zv R) : Nat → List (Zv R) → Prop
   | 0, zs => List.Perm [goal] zs
-  | s + 1, zs => ∃ (op : Nat) (ka kb : Bool) (a b : ZA R) (rest : List (ZA R)), allowed u op ∧ (a :: b :: rest).Perm zs ∧
+  | s + 1, zs => ∃ (op : Nat) (ka kb : Bool) (a b : Zv R) (rest : List (Zv R)), allowed u op ∧ (a :: b :: rest).Perm zs ∧
       Run u goal s (comb op a b :: kept ka a (kept kb b rest))
-lemma Run.stop {R u} {goal : ZA R} : Run u goal 0 [goal] := List.Perm.refl _
-lemma Run.perm {R u} {goal : ZA R} {s : Nat} {xs zs : List (ZA R)} (p : xs.Perm zs)
+lemma Run.stop {R u} {goal : Zv R} : Run u goal 0 [goal] := List.Perm.refl _
+lemma Run.perm {R u} {goal : Zv R} {s : Nat} {xs zs : List (Zv R)} (p : xs.Perm zs)
     (h : Run u goal s xs) : Run u goal s zs := by
   cases s with
   | zero => exact List.Perm.trans h p
   | succ s => obtain ⟨op, ka, kb, a, b, rest, hd, q, h⟩ := h; exact ⟨op, ka, kb, a, b, rest, hd, q.trans p, h⟩
-lemma Run.two {R u} {goal : ZA R} {s : Nat} {a b : ZA R} {rest : List (ZA R)} (op : Nat) (hd : allowed u op) (ka kb : Bool)
+lemma Run.two {R u} {goal : Zv R} {s : Nat} {a b : Zv R} {rest : List (Zv R)} (op : Nat) (hd : allowed u op) (ka kb : Bool)
     (h : Run u goal s (comb op a b :: kept ka a (kept kb b rest))) : Run u goal (s + 1) (a :: b :: rest) :=
   ⟨op, ka, kb, a, b, rest, hd, List.Perm.refl _, h⟩
-lemma Run.ind {R u} {goal : ZA R} {motive : ∀ s ws, Run u goal s ws → Prop}
+lemma Run.ind {R u} {goal : Zv R} {motive : ∀ s ws, Run u goal s ws → Prop}
     (stop : motive 0 [goal] Run.stop)
     (perm : ∀ {s xs zs} (p : List.Perm xs zs) (h : Run u goal s xs), motive s xs h → motive s zs (Run.perm p h))
     (two : ∀ {s a b rest} (op : Nat) (hd : allowed u op) (ka kb : Bool) (h : Run u goal s (comb op a b :: kept ka a (kept kb b rest))),
@@ -380,25 +383,25 @@ lemma Run.ind {R u} {goal : ZA R} {motive : ∀ s ws, Run u goal s ws → Prop}
   induction s generalizing ws with
   | zero => exact perm h Run.stop stop
   | succ s ih => obtain ⟨op, ka, kb, a, b, rest, hd, p, h⟩ := h; exact perm p (Run.two op hd ka kb h) (two op hd ka kb h (ih h))
-lemma Zbk {R} (a : ZA R) (xs) : mass (a :: xs) = cost a + mass xs := by simp only [mass, List.map_cons, List.sum_cons]
-lemma ZhE {R} (a : ZA R) (xs) (k : Bool) : mass xs ≤ mass (kept k a xs) := by
+lemma Zbk {R} (a : Zv R) (xs) : mass (a :: xs) = cost a + mass xs := by simp only [mass, List.map_cons, List.sum_cons]
+lemma Zhu {R} (a : Zv R) (xs) (k : Bool) : mass xs ≤ mass (kept k a xs) := by
   cases k; exact Nat.le_refl _; exact Nat.le_add_left ..
-lemma Zax {R} {a : ZA R} (h : ZC a) : ZC (inv a) := by obtain ⟨v, rfl⟩ := h; exact ⟨!v, rfl⟩
-lemma ZaQ {R} (a : ZA R) : inv (inv a) = a := by funext r; simp only [inv, Bool.not_not]
-lemma Zdx {R} (a : ZA R) : cost (inv a) = cost a := by
-  have : ZC (inv a) ↔ ZC a := ⟨fun h => ZaQ a ▸ Zax h, Zax⟩
-  by_cases h : ZC a
+lemma Zaz {R} {a : Zv R} (h : Zz a) : Zz (inv a) := by obtain ⟨v, rfl⟩ := h; exact ⟨!v, rfl⟩
+lemma ZaR {R} (a : Zv R) : inv (inv a) = a := by funext r; simp only [inv, Bool.not_not]
+lemma Zdt {R} (a : Zv R) : cost (inv a) = cost a := by
+  have : Zz (inv a) ↔ Zz a := ⟨fun h => ZaR a ▸ Zaz h, Zaz⟩
+  by_cases h : Zz a
   · simp only [cost, h, this.mpr h, ite_true]
-  · simp only [cost, h, show ¬ZC (inv a) from fun x => h (this.mp x), ite_false]
-lemma ZaT {R u} {bank : List (ZA R)} {a} (hu : u = true) (h : Zo u bank a) : Zo u bank (inv a) := by
+  · simp only [cost, h, show ¬Zz (inv a) from fun x => h (this.mp x), ite_false]
+lemma ZaU {R u} {bank : List (Zv R)} {a} (hu : u = true) (h : Zn u bank a) : Zn u bank (inv a) := by
   rcases h with h | h | ⟨_, h⟩
-  · exact Or.inr (Or.inr ⟨hu, (ZaQ a).symm ▸ h⟩)
-  · exact Or.inr (Or.inl (Zax h))
+  · exact Or.inr (Or.inr ⟨hu, (ZaR a).symm ▸ h⟩)
+  · exact Or.inr (Or.inl (Zaz h))
   · exact Or.inl h
-lemma ZiA {R} {a b : ZA R} (op) (h : ZC a) (g : ZC b) : ZC (combine op a b) := by
+lemma Ziq {R} {a b : Zv R} (op) (h : Zz a) (g : Zz b) : Zz (combine op a b) := by
   obtain ⟨v, rfl⟩ := h; obtain ⟨w, rfl⟩ := g; cases op <;> exact ⟨_, rfl⟩
-lemma ZiB {R u} (op) {a b : ZA R} {bank}
-    (h : ZC a ∨ ZC b) (ha : Zo u bank a) (hb : Zo u bank b) : Zo u bank (combine op a b) := by
+lemma Zir {R u} (op) {a b : Zv R} {bank}
+    (h : Zz a ∨ Zz b) (ha : Zn u bank a) (hb : Zn u bank b) : Zn u bank (combine op a b) := by
   rcases h with ⟨v, rfl⟩ | ⟨v, rfl⟩
   · cases op <;> cases v
     · exact Or.inr (Or.inl ⟨false, by funext x; simp only [combine, Bool.false_eq_true, ite_false, Bool.false_and]⟩)
@@ -410,44 +413,44 @@ lemma ZiB {R u} (op) {a b : ZA R} {bank}
     · simpa only [combine, Bool.false_eq_true, ite_false, Bool.and_true] using ha
     · simpa only [combine, ite_true, Bool.or_false] using ha
     · exact Or.inr (Or.inl ⟨true, by funext x; simp only [combine, ite_true, Bool.or_true]⟩)
-lemma ZaD {R u} {bank v} (w : ZA R) (h : Zo u bank v) : Zo u (w :: bank) v :=
+lemma ZaF {R u} {bank v} (w : Zv R) (h : Zn u bank v) : Zn u (w :: bank) v :=
   h.imp (List.mem_cons_of_mem _) (Or.imp id (And.imp id (List.mem_cons_of_mem _)))
-lemma ZkP {R u} (roots : List (ZA R)) {p bank a b} (op) (hp : ZI u roots p bank)
-    (ha : Zo u bank a) (hb : Zo u bank b) :
-    ∃ q next, ZI u roots q next ∧ Zo u next (combine op a b) ∧
-      (∀ v, Zo u bank v → Zo u next v) ∧ q + cost a + cost b ≤ p + 1 + cost (combine op a b) := by
+lemma ZkA {R u} (roots : List (Zv R)) {p bank a b} (op) (hp : ZD u roots p bank)
+    (ha : Zn u bank a) (hb : Zn u bank b) :
+    ∃ q next, ZD u roots q next ∧ Zn u next (combine op a b) ∧
+      (∀ v, Zn u bank v → Zn u next v) ∧ q + cost a + cost b ≤ p + 1 + cost (combine op a b) := by
   classical
-  by_cases c : ZC a ∨ ZC b
-  · refine ⟨p, bank, hp, ZiB op c ha hb, fun _ h => h, ?_⟩
-    by_cases ca : ZC a <;> by_cases cb : ZC b
-    · simp only [cost, ca, cb, ZiA op ca cb, ite_true]; omega
+  by_cases c : Zz a ∨ Zz b
+  · refine ⟨p, bank, hp, Zir op c ha hb, fun _ h => h, ?_⟩
+    by_cases ca : Zz a <;> by_cases cb : Zz b
+    · simp only [cost, ca, cb, Ziq op ca cb, ite_true]; omega
     · simp only [cost, ca, cb, ite_true, ite_false]; omega
     · simp only [cost, ca, cb, ite_true, ite_false]; omega
     · exact False.elim (c.elim ca cb)
-  · have ca : ¬ZC a := fun h => c (Or.inl h)
-    have cb : ¬ZC b := fun h => c (Or.inr h)
-    refine ⟨p + 1, _, ZI.two op hp ha hb, Or.inl (List.mem_cons_self ..), fun _ h => ZaD _ h, ?_⟩
+  · have ca : ¬Zz a := fun h => c (Or.inl h)
+    have cb : ¬Zz b := fun h => c (Or.inr h)
+    refine ⟨p + 1, _, ZD.two op hp ha hb, Or.inl (List.mem_cons_self ..), fun _ h => ZaF _ h, ?_⟩
     simp only [cost, ca, cb, ite_false]; omega
-lemma ZdG {R u} {bank : List (ZA R)} {d a b} (hd : allowed u d) (ha : Zo u bank a) (hb : Zo u bank b) :
-    ∃ op x y, comb d a b = combine op x y ∧ Zo u bank x ∧ Zo u bank y ∧ cost x = cost a ∧ cost y = cost b := by
-  rcases ZX hd with rfl | rfl | ⟨hu, rfl⟩ | ⟨hu, rfl⟩
+lemma ZdF {R u} {bank : List (Zv R)} {d a b} (hd : allowed u d) (ha : Zn u bank a) (hb : Zn u bank b) :
+    ∃ op x y, comb d a b = combine op x y ∧ Zn u bank x ∧ Zn u bank y ∧ cost x = cost a ∧ cost y = cost b := by
+  rcases ZY hd with rfl | rfl | ⟨hu, rfl⟩ | ⟨hu, rfl⟩
   · exact ⟨false, a, b, rfl, ha, hb, rfl, rfl⟩
   · exact ⟨true, a, b, rfl, ha, hb, rfl, rfl⟩
-  · exact ⟨false, a, inv b, rfl, ha, ZaT hu hb, rfl, Zdx b⟩
-  · exact ⟨false, inv a, b, rfl, ZaT hu ha, hb, Zdx a, rfl⟩
-lemma Zds {R u} (roots : List (ZA R)) {p bank a b} (d) (hd : allowed u d) (hp : ZI u roots p bank)
-    (ha : Zo u bank a) (hb : Zo u bank b) :
-    ∃ q next, ZI u roots q next ∧ Zo u next (comb d a b) ∧
-      (∀ v, Zo u bank v → Zo u next v) ∧ q + cost a + cost b ≤ p + 1 + cost (comb d a b) := by
-  obtain ⟨op, x, y, e, hx, hy, cx, cy⟩ := ZdG hd ha hb
+  · exact ⟨false, a, inv b, rfl, ha, ZaU hu hb, rfl, Zdt b⟩
+  · exact ⟨false, inv a, b, rfl, ZaU hu ha, hb, Zdt a, rfl⟩
+lemma Zdn {R u} (roots : List (Zv R)) {p bank a b} (d) (hd : allowed u d) (hp : ZD u roots p bank)
+    (ha : Zn u bank a) (hb : Zn u bank b) :
+    ∃ q next, ZD u roots q next ∧ Zn u next (comb d a b) ∧
+      (∀ v, Zn u bank v → Zn u next v) ∧ q + cost a + cost b ≤ p + 1 + cost (comb d a b) := by
+  obtain ⟨op, x, y, e, hx, hy, cx, cy⟩ := ZdF hd ha hb
   rw [e, ← cx, ← cy]
-  exact ZkP roots op hp hx hy
-lemma Zay {α : Type} {k : Bool} {x a : α} {xs} (h : x ∈ kept k a xs) : x = a ∨ x ∈ xs := by
+  exact ZkA roots op hp hx hy
+lemma ZaA {α : Type} {k : Bool} {x a : α} {xs} (h : x ∈ kept k a xs) : x = a ∨ x ∈ xs := by
   cases k; exact Or.inr h; exact List.mem_cons.mp h
-lemma contraction {R u} {goal : ZA R} (nc : ¬ZC goal) {s ws}
-    (h : Run u goal s ws) (roots : List (ZA R)) {p bank}
-    (hp : ZI u roots p bank) (hs : supply u bank ws) :
-    ∃ q next, ZI u roots q next ∧ Zo u next goal ∧ q + mass ws ≤ p + s := by
+lemma contraction {R u} {goal : Zv R} (nc : ¬Zz goal) {s ws}
+    (h : Run u goal s ws) (roots : List (Zv R)) {p bank}
+    (hp : ZD u roots p bank) (hs : supply u bank ws) :
+    ∃ q next, ZD u roots q next ∧ Zn u next goal ∧ q + mass ws ≤ p + s := by
   classical
   induction h using Run.ind generalizing p bank with
   | stop => exact ⟨p, bank, hp, hs _ (List.mem_cons_self ..), by simp only [mass, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, cost, nc, ite_false]; omega⟩
@@ -456,39 +459,39 @@ lemma contraction {R u} {goal : ZA R} (nc : ¬ZC goal) {s ws}
     obtain ⟨q, W, hW, hv, hl⟩ := ih hp hsub
     exact ⟨q, W, hW, hv, by simpa only [mass, ← (eq.map cost).sum_eq] using hl⟩
   | @two s a b rest op hd ka kb _ ih =>
-    obtain ⟨r, T, hT, hz, inc, le⟩ := Zds roots op hd hp (hs a (List.mem_cons_self ..)) (hs b (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
+    obtain ⟨r, T, hT, hz, inc, le⟩ := Zdn roots op hd hp (hs a (List.mem_cons_self ..)) (hs b (List.mem_cons_of_mem _ (List.mem_cons_self ..)))
     have ht : supply u T (comb op a b :: kept ka a (kept kb b rest)) := by
       intro v h
       rcases List.mem_cons.mp h with rfl | hh
       · exact hz
       · apply inc v; apply hs
-        rcases Zay hh with rfl | hh
+        rcases ZaA hh with rfl | hh
         · exact List.mem_cons_self ..
-        · exact List.mem_cons_of_mem _ (List.mem_cons.mpr (Zay hh))
+        · exact List.mem_cons_of_mem _ (List.mem_cons.mpr (ZaA hh))
     obtain ⟨q, W, hW, hv, hl⟩ := ih hT ht
-    have hlen := ZhE a (kept kb b rest) ka
-    have hlen' := ZhE b rest kb
+    have hlen := Zhu a (kept kb b rest) ka
+    have hlen' := Zhu b rest kb
     rw [Zbk] at hl
     refine ⟨q, W, hW, hv, ?_⟩
     rw [Zbk, Zbk]
     omega
-def observe (a : Sig) : ZA Row := fun r => bit r a
-def table (f : ZA Row) : Sig := (BitVec.ofBoolListLE (List.ofFn f)).cast (List.length_ofFn)
-lemma Zaz (f : ZA Row) (r : Row) : bit r (table f) = f r := by
+def observe (a : Sig) : Zv Row := fun r => bit r a
+def table (f : Zv Row) : Sig := (BitVec.ofBoolListLE (List.ofFn f)).cast (List.length_ofFn)
+lemma ZaB (f : Zv Row) (r : Row) : bit r (table f) = f r := by
   simp only [bit, table, BitVec.getLsbD_cast, BitVec.getLsbD_ofBoolListLE, List.getD_eq_getElem?_getD, List.getElem?_ofFn, r.isLt, dite_true, Option.getD_some]
 lemma Zbn (v : Sig) : table (observe v) = v := by
-  apply BitVec.eq_of_getLsbD_eq; intro j hj; exact Zaz (observe v) ⟨j, hj⟩
-lemma ZiC (f : ZA Row) : observe (table f) = f := by funext r; exact Zaz f r
-lemma ZkC (a : Sig) : observe (neg a) = inv (observe a) := by funext r; exact Zai _ _
+  apply BitVec.eq_of_getLsbD_eq; intro j hj; exact ZaB (observe v) ⟨j, hj⟩
+lemma Zis (f : Zv Row) : observe (table f) = f := by funext r; exact ZaB f r
+lemma Zkk (a : Sig) : observe (neg a) = inv (observe a) := by funext r; exact Zai _ _
 lemma Zgu (d : Nat) (a b : Sig) : observe (bin d a b) = comb d (observe a) (observe b) := by
-  funext r; simp only [observe, Zas, comb]; split_ifs <;> rfl
-lemma Zck {α β : Type} (f : α → β) (d : Bool) (a : α) (l : List α) :
+  funext r; simp only [observe, Zau, comb]; split_ifs <;> rfl
+lemma Zcg {α β : Type} (f : α → β) (d : Bool) (a : α) (l : List α) :
     (kept d a l).map f = kept d (f a) (l.map f) := by cases d <;> rfl
-lemma ZaE {α : Type} (k : Bool) (a : α) (l : List α)
+lemma ZaG {α : Type} (k : Bool) (a : α) (l : List α)
     (hn : l.Nodup) (ha : a ∉ l) : (kept k a l).Nodup := by cases k; exact hn; exact List.nodup_cons.mpr ⟨ha, hn⟩
-lemma ZaR (k : Bool) (a : Sig) (l : List Sig) :
+lemma ZaS (k : Bool) (a : Sig) (l : List Sig) :
     (kept k a l).toFinset = if k then insert a l.toFinset else l.toFinset := by cases k; rfl; exact List.toFinset_cons ..
-private lemma ZaJ (a b : Sig) (U : Finset Sig) :
+private lemma ZaK (a b : Sig) (U : Finset Sig) :
     (if decide (a ∈ U) then insert a (if decide (b ∈ U) then insert b ((U.erase a).erase b) else (U.erase a).erase b)
       else if decide (b ∈ U) then insert b ((U.erase a).erase b) else (U.erase a).erase b) = U := by
   ext j
@@ -504,10 +507,10 @@ private lemma ZaJ (a b : Sig) (U : Finset Sig) :
            fun hj => if hb : j = b then Or.inl hb else Or.inr ⟨hb, fun ha => aa (ha ▸ hj), hj⟩⟩
   · simp only [decide_eq_false aa, decide_eq_false bb, Bool.false_eq_true, ite_false, Finset.mem_erase]
     exact ⟨fun ⟨_, _, hj⟩ => hj, fun hj => ⟨fun hb => bb (hb ▸ hj), fun ha => aa (ha ▸ hj), hj⟩⟩
-lemma Zpt {u} {T : Sig} {k S} (h : ZS u T k S) (v : List Sig)
+lemma Zsg {u} {T : Sig} {k S} (h : ZT u T k S) (v : List Sig)
     (hv : v.Nodup) (eqv : v.toFinset = S) : Run u (observe T) k (v.map observe) := by
   classical
-  induction h using ZS.ind generalizing v with
+  induction h using ZT.ind generalizing v with
   | stop hp =>
     have eq : [T].Perm v := by apply List.perm_of_nodup_nodup_toFinset_eq (List.nodup_singleton T) hv; rw [eqv]; ext x; simp only [List.mem_toFinset, List.mem_singleton, Finset.mem_singleton]
     exact Run.perm (eq.map _) Run.stop
@@ -521,21 +524,21 @@ lemma Zpt {u} {T : Sig} {k S} (h : ZS u T k S) (v : List Sig)
     have ar : a ∉ rest := fun h => Finset.notMem_erase a U (Finset.mem_erase.mp (Finset.mem_toList.mp h)).2
     have br : b ∉ rest := fun h => Finset.notMem_erase b (U.erase a) (Finset.mem_toList.mp h)
     have hr : rest.Nodup := Finset.nodup_toList _
-    have bm := ZaE kb b rest hr br
+    have bm := ZaG kb b rest hr br
     have am : a ∉ mid := by
       cases h : kb
       · dsimp only [mid, kept]; rw [h]; exact ar
       · dsimp only [mid, kept]; rw [h]; intro hm; exact (List.mem_cons.mp hm).elim hab ar
-    have nd := ZaE ka a mid bm am
+    have nd := ZaG ka a mid bm am
     have ht : tail.toFinset = U := by
       change (kept ka a (kept kb b rest)).toFinset = U
-      rw [ZaR, ZaR, er]
-      exact ZaJ a b U
+      rw [ZaS, ZaS, er]
+      exact ZaK a b U
     have hf : bin d a b ∉ tail := fun hz =>
       fresh (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (ht ▸ List.mem_toFinset.mpr hz)))
     have progress := ih (bin d a b :: tail) (List.nodup_cons.mpr ⟨hf, nd⟩) (by rw [List.toFinset_cons, ht])
     change Run _ _ _ ((bin d a b :: kept ka a (kept kb b rest)).map observe) at progress
-    rw [List.map_cons, Zck, Zck, Zgu] at progress
+    rw [List.map_cons, Zcg, Zcg, Zgu] at progress
     have perm : (a :: b :: rest).Perm v := by
       apply List.perm_of_nodup_nodup_toFinset_eq (List.nodup_cons.mpr ⟨fun hm => (List.mem_cons.mp hm).elim hab ar, List.nodup_cons.mpr ⟨br, hr⟩⟩) hv
       rw [List.toFinset_cons, List.toFinset_cons, er, eqv]
@@ -544,58 +547,58 @@ lemma Zpt {u} {T : Sig} {k S} (h : ZS u T k S) (v : List Sig)
       exact ⟨fun h => h.elim (fun ha' => Or.inl ha') (fun h => h.elim (fun hb' => Or.inr (Or.inl hb')) (fun h => Or.inr (Or.inr h.2.2))),
              fun h => h.elim (fun ha' => Or.inl ha') (fun h => h.elim (fun hb' => Or.inr (Or.inl hb')) (fun hj => if ha' : j = a then Or.inl ha' else if hb' : j = b then Or.inr (Or.inl hb') else Or.inr (Or.inr ⟨hb', ha', hj⟩)))⟩
     exact Run.perm (perm.map _) (Run.two d hd ka kb progress)
-lemma Zoj (f : ZA Row) : table (inv f) = neg (table f) := by
-  rw [← Zbn (neg (table f)), ZkC, ZiC]
-lemma Zku (d : Bool) (f g : ZA Row) : table (combine d f g) = prime d (table f) (table g) := by
-  apply Zao; intro r; rw [Zaz, ZaS, Zaz, Zaz]; cases d <;> rfl
-lemma Zbo {u} {bank : List (ZA Row)} {a} (h : Zo u bank a) :
-    ZaI u ((bank.map table).map (nrm u)) (table a) := by
+lemma Zqc (f : Zv Row) : table (inv f) = neg (table f) := by
+  rw [← Zbn (neg (table f)), Zkk, Zis]
+lemma Zkd (d : Bool) (f g : Zv Row) : table (combine d f g) = prime d (table f) (table g) := by
+  apply Zan; intro r; rw [ZaB, ZaT, ZaB, ZaB]; cases d <;> rfl
+lemma Zbo {u} {bank : List (Zv Row)} {a} (h : Zn u bank a) :
+    ZaJ u ((bank.map table).map (nrm u)) (table a) := by
   rcases h with hm | ⟨b, rfl⟩ | ⟨rfl, hm⟩
   · exact Or.inl (List.mem_map_of_mem (List.mem_map_of_mem hm))
-  · apply ZaU
+  · apply ZaV
     cases b
-    · exact Or.inl (Zao fun i => (Zaz _ i).trans (Zap i).symm)
-    · exact Or.inr (Zao fun i => (Zaz _ i).trans (ZaC i).symm)
-  · have := Zoj a
+    · exact Or.inl (Zan fun i => (ZaB _ i).trans (Zaq i).symm)
+    · exact Or.inr (Zan fun i => (ZaB _ i).trans (ZaE i).symm)
+  · have := Zqc a
     refine Or.inl ?_
-    rw [← ZkA, ← this]
+    rw [← Zki, ← this]
     exact List.mem_map_of_mem (List.mem_map_of_mem hm)
-lemma Zgv {u} {roots : List (ZA Row)} {p bank}
-    (h : ZI u roots p bank) {T k S} (run : ZS u T k S)
+lemma Zgv {u} {roots : List (Zv Row)} {p bank}
+    (h : ZD u roots p bank) {T k S} (run : ZT u T k S)
     (sub : ∀ a ∈ S, a ∈ (bank.map table).map (nrm u)) :
-    ∃ l V, l ≤ p + k ∧ ZS u T l V ∧ ∀ a ∈ V, a ∈ (roots.map table).map (nrm u) := by
-  induction h using ZI.ind generalizing k S with
+    ∃ l V, l ≤ p + k ∧ ZT u T l V ∧ ∀ a ∈ V, a ∈ (roots.map table).map (nrm u) := by
+  induction h using ZD.ind generalizing k S with
   | start => exact ⟨k, S, by omega, run, sub⟩
   | @two p bank a b d h ha hb ih =>
-    rw [List.map_cons, List.map_cons, Zku] at sub
-    have rep := ZhD d (Zbo ha) (Zbo hb)
-    obtain ⟨k', S', hk, run', sub'⟩ := Zoh (c := 1) run (rep.imp id (fun h => ⟨rfl, h⟩))
+    rw [List.map_cons, List.map_cons, Zkd] at sub
+    have rep := Zht d (Zbo ha) (Zbo hb)
+    obtain ⟨k', S', hk, run', sub'⟩ := Zqa (c := 1) run (rep.imp id (fun h => ⟨rfl, h⟩))
       (fun a hm => (List.mem_cons.mp (sub a hm)).elim (fun e => List.mem_append_right _ (List.mem_singleton.mpr e)) (fun hm' => List.mem_append_left _ hm'))
     obtain ⟨l, V, hl, hr, hs⟩ := ih run' sub'
     exact ⟨l, V, by omega, hr, hs⟩
-def Zac (a : Sig) : Bool := !(bit 0 a)
-lemma ZrK {u} {w : List Sig} (h : w.all Zac = true) : w.map (nrm u) = w := by
+def Zad (a : Sig) : Bool := !(bit 0 a)
+lemma ZtZ {u} {w : List Sig} (h : w.all Zad = true) : w.map (nrm u) = w := by
   have e : w.map (nrm u) = w.map id := by
     apply List.map_congr_left
     intro a ha
-    exact Zof (by have hw := List.all_eq_true.mp h a ha; simp only [Zac, Bool.not_eq_true'] at hw; exact hw)
+    exact ZpY (by have hw := List.all_eq_true.mp h a ha; simp only [Zad, Bool.not_eq_true'] at hw; exact hw)
   rw [e, List.map_id]
-lemma ZkQ {u} {roots : List Sig} {p bank T} (hp : proper T) (nT : Zac T = true) (nR : roots.all Zac = true)
-    (h : ZI u (roots.map observe) p bank) (hit : Zo u bank (observe T)) :
-    ∃ k S, k ≤ p ∧ ZS u T k S ∧ ∀ a ∈ S, a ∈ roots := by
+lemma ZkB {u} {roots : List Sig} {p bank T} (hp : proper T) (nT : Zad T = true) (nR : roots.all Zad = true)
+    (h : ZD u (roots.map observe) p bank) (hit : Zn u bank (observe T)) :
+    ∃ k S, k ≤ p ∧ ZT u T k S ∧ ∀ a ∈ S, a ∈ roots := by
   have hm := Zbo hit
   rw [Zbn] at hm
-  unfold ZaI at hm
-  rw [Zof (by simp only [Zac, Bool.not_eq_true'] at nT; exact nT)] at hm
+  unfold ZaJ at hm
+  rw [ZpY (by simp only [Zad, Bool.not_eq_true'] at nT; exact nT)] at hm
   have mem := hm.resolve_right (fun hn => hn hp)
-  obtain ⟨l, V, hl, hr, hs⟩ := Zgv h (ZS.stop hp) (fun a ha => by rw [Finset.mem_singleton.mp ha]; exact mem)
+  obtain ⟨l, V, hl, hr, hs⟩ := Zgv h (ZT.stop hp) (fun a ha => by rw [Finset.mem_singleton.mp ha]; exact mem)
   refine ⟨l, V, by omega, hr, ?_⟩
   have e : (roots.map observe).map table = roots := by simp only [List.map_map, Function.comp_def, Zbn, List.map_id']
-  rw [e, ZrK nR] at hs
+  rw [e, ZtZ nR] at hs
   exact hs
-lemma ZaZ {u T k S} (h : ZS u T k S) {r s : Row}
+lemma Zba {u T k S} (h : ZT u T k S) {r s : Row}
     (diff : bit r T ≠ bit s T) : ∃ a ∈ S, bit r a ≠ bit s a := by
-  induction h using ZS.ind with
+  induction h using ZT.ind with
   | stop hp => exact ⟨_, Finset.mem_singleton_self _, diff⟩
   | @binary k U a b d hd ha hb hab hf _ ih =>
     obtain ⟨v, hv, hd⟩ := ih
@@ -603,26 +606,26 @@ lemma ZaZ {u T k S} (h : ZS u T k S) {r s : Row}
     · by_cases aeq : bit r a = bit s a
       · refine ⟨b, Finset.mem_insert_of_mem (Finset.mem_insert_self ..), ?_⟩
         intro beq
-        exact hd (by rw [Zas, Zas, aeq, beq])
+        exact hd (by rw [Zau, Zau, aeq, beq])
       · exact ⟨a, Finset.mem_insert_self .., aeq⟩
     · exact ⟨v, Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hu), hd⟩
-lemma Zjz {u T k S} (h : ZS u T k S) (roots : List Sig) (a : Sig)
+lemma Zjc {u T k S} (h : ZT u T k S) (roots : List Sig) (a : Sig)
     (sub : ∀ v ∈ S, v ∈ roots) (r s : Row) (diff : bit r T ≠ bit s T)
     (isolated : ∀ v ∈ roots, v ≠ a → bit r v = bit s v) : a ∈ S := by
-  obtain ⟨v, hv, hd⟩ := ZaZ h diff
+  obtain ⟨v, hv, hd⟩ := Zba h diff
   by_cases veq : v = a
   · exact veq ▸ hv
   · exact False.elim (hd (isolated v (sub v hv) veq))
-lemma ZcE {u T k S} (h : ZS u T k S) (none : u = false) {r s : Row}
+lemma Zcy {u T k S} (h : ZT u T k S) (none : u = false) {r s : Row}
     (pos : bit r T = true) (negRow : bit s T = false) : ∃ a ∈ S, bit r a = true ∧ bit s a = false := by
-  induction h using ZS.ind with
+  induction h using ZT.ind with
   | stop hp => exact ⟨_, Finset.mem_singleton_self _, pos, negRow⟩
   | @binary k U a b d hd ha hb hab hf _ ih =>
     obtain ⟨v, hv, hp, hn⟩ := ih
     rcases Finset.mem_insert.mp hv with rfl | hu
-    · rw [Zas] at hp hn
+    · rw [Zau] at hp hn
       subst none
-      rcases ZX hd with rfl | rfl | ⟨h, _⟩ | ⟨h, _⟩
+      rcases ZY hd with rfl | rfl | ⟨h, _⟩ | ⟨h, _⟩
       · simp only [ite_true, Bool.and_eq_true, Bool.and_eq_false_iff] at hp hn
         rcases hn with hn | hn
         · exact ⟨a, Finset.mem_insert_self .., hp.1, hn⟩
@@ -634,45 +637,45 @@ lemma ZcE {u T k S} (h : ZS u T k S) (none : u = false) {r s : Row}
       · exact Bool.noConfusion h
       · exact Bool.noConfusion h
     · exact ⟨v, Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hu), hp, hn⟩
-def ZqT (u : Bool) (roots : List Sig) (T : Sig) (L : Nat) : Prop :=
-  ∀ p bank, ZI u (roots.map observe) p bank → Zo u bank (observe T) → L ≤ p
-def ZF (u : Bool) (T : Sig) (cap : Nat) (S : Finset Sig) : Prop := ∀ k, k ≤ cap → ¬ZS u T k S
-def ZcG (T : Sig) (roots : List Sig) (a : Sig) : Prop :=
+def Ztr (u : Bool) (roots : List Sig) (T : Sig) (L : Nat) : Prop :=
+  ∀ p bank, ZD u (roots.map observe) p bank → Zn u bank (observe T) → L ≤ p
+def ZB (u : Bool) (T : Sig) (cap : Nat) (S : Finset Sig) : Prop := ∀ k, k ≤ cap → ¬ZT u T k S
+def ZcA (T : Sig) (roots : List Sig) (a : Sig) : Prop :=
   ∃ r s : Row, bit r T ≠ bit s T ∧ ∀ v ∈ roots, v ≠ a → bit r v = bit s v
-lemma Zdy {u roots T L} (hp : proper T) (nT : Zac T = true) (nR : roots.all Zac = true)
-    (essential : ∀ a ∈ roots, ZcG T roots a)
-    (noRun : ZF u T L roots.toFinset) : ZqT u roots T (L + 1) := by
+lemma Zdu {u roots T L} (hp : proper T) (nT : Zad T = true) (nR : roots.all Zad = true)
+    (essential : ∀ a ∈ roots, ZcA T roots a)
+    (noRun : ZB u T L roots.toFinset) : Ztr u roots T (L + 1) := by
   intro p bank h ha
-  obtain ⟨k, S, hk, run, hs⟩ := ZkQ hp nT nR h ha
+  obtain ⟨k, S, hk, run, hs⟩ := ZkB hp nT nR h ha
   have he : roots.toFinset = S := by
     ext a
     rw [List.mem_toFinset]
     refine ⟨fun hm => ?_, hs a⟩
     obtain ⟨r, s, hd, iso⟩ := essential _ hm
-    exact Zjz run roots a hs r s hd iso
+    exact Zjc run roots a hs r s hd iso
   by_contra! small
   exact noRun k (by omega) (he.symm ▸ run)
-lemma Zba {v : Sig} (hv : proper v) : ¬ZC (observe v) := by
+lemma Zbb {v : Sig} (hv : proper v) : ¬Zz (observe v) := by
   rintro ⟨b, h⟩
-  have hr : ZaI false [] v := by
-    apply ZaU
+  have hr : ZaJ false [] v := by
+    apply ZaV
     cases b
-    · exact Or.inl (Zao fun i => (congrFun h i).trans (Zap i).symm)
-    · exact Or.inr (Zao fun i => (congrFun h i).trans (ZaC i).symm)
+    · exact Or.inl (Zan fun i => (congrFun h i).trans (Zaq i).symm)
+    · exact Or.inr (Zan fun i => (congrFun h i).trans (ZaE i).symm)
   exact (hr.resolve_left List.not_mem_nil) hv
 def W (a : Nat) : Sig := BitVec.ofNat 64 a
 def full : Nat := 18446744073709551615
 def tbF (w p : Nat) : Bool := Nat.beq (Nat.mod (Nat.div w (Nat.pow 2 p)) 2) 1
-lemma Zok (w p : Nat) : tbF w p = w.testBit p := by
+lemma Zqd (w p : Nat) : tbF w p = w.testBit p := by
   unfold tbF
   rw [Nat.testBit, Nat.shiftRight_eq_div_pow, Nat.and_comm, Nat.and_one_is_mod]
   show (w / 2 ^ p % 2 == 1) = (w / 2 ^ p % 2 != 0)
   rcases Nat.mod_two_eq_zero_or_one (w / 2 ^ p) with h | h <;> rw [h] <;> rfl
-lemma ZkR (r : Nat) : Nat.beq (Nat.mod r 2) 1 = r.testBit 0 := by
+lemma ZkC (r : Nat) : Nat.beq (Nat.mod r 2) 1 = r.testBit 0 := by
   change (r % 2 == 1) = r.testBit 0
   rw [Nat.testBit_zero]
   rcases Nat.mod_two_eq_zero_or_one r with h | h <;> rw [h] <;> rfl
-def ZcH (w m : Nat) : Bool := !(Nat.beq (Nat.land w m) 0)
+def ZcB (w m : Nat) : Bool := !(Nat.beq (Nat.land w m) 0)
 def xN : Nat → Nat
   | 0 => 12297829382473034410
   | 1 => 14757395258967641292
@@ -683,20 +686,20 @@ def xN : Nat → Nat
 def nb (o a b : Nat) : Nat :=
   bif Nat.beq o 0 then Nat.land a b else bif Nat.beq o 1 then Nat.lor a b else
     bif Nat.beq o 2 then Nat.xor a (Nat.land a b) else Nat.xor b (Nat.land a b)
-lemma ZG (r : Row) (a : Nat) : bit r (W a) = a.testBit r.val := by
+lemma ZC (r : Row) (a : Nat) : bit r (W a) = a.testBit r.val := by
   unfold bit W; rw [BitVec.getLsbD_ofNat]; simp only [r.isLt, decide_true, Bool.true_and]
-lemma ZP (a b i : Nat) : (Nat.land a b).testBit i = (a.testBit i && b.testBit i) := Nat.testBit_and ..
-lemma Zam (a b i : Nat) : (Nat.lor a b).testBit i = (a.testBit i || b.testBit i) := Nat.testBit_or ..
-lemma ZaV (a b i : Nat) : (Nat.xor a b).testBit i = (a.testBit i ^^ b.testBit i) := Nat.testBit_xor ..
+lemma ZQ (a b i : Nat) : (Nat.land a b).testBit i = (a.testBit i && b.testBit i) := Nat.testBit_and ..
+lemma Zal (a b i : Nat) : (Nat.lor a b).testBit i = (a.testBit i || b.testBit i) := Nat.testBit_or ..
+lemma ZaW (a b i : Nat) : (Nat.xor a b).testBit i = (a.testBit i ^^ b.testBit i) := Nat.testBit_xor ..
 lemma nbeq {a b : Nat} (h : a ≠ b) : Nat.beq a b = false := by
   cases e : Nat.beq a b
   · rfl
   · exact absurd (Nat.eq_of_beq_eq_true e) h
-lemma ZaK (w p : Nat) : ZcH w (Nat.pow 2 p) = w.testBit p := by
-  unfold ZcH
+lemma ZaL (w p : Nat) : ZcB w (Nat.pow 2 p) = w.testBit p := by
+  unfold ZcB
   cases hw : w.testBit p
   · have hz : Nat.land w (Nat.pow 2 p) = 0 := Nat.eq_of_testBit_eq fun i => by
-      rw [ZP, show Nat.pow 2 p = 2 ^ p from rfl, Nat.testBit_two_pow, Nat.zero_testBit]
+      rw [ZQ, show Nat.pow 2 p = 2 ^ p from rfl, Nat.testBit_two_pow, Nat.zero_testBit]
       by_cases hi : p = i
       · subst hi; rw [hw]; rfl
       · simp only [hi, decide_false, Bool.and_false]
@@ -704,22 +707,22 @@ lemma ZaK (w p : Nat) : ZcH w (Nat.pow 2 p) = w.testBit p := by
   · have hnz : Nat.land w (Nat.pow 2 p) ≠ 0 := by
       intro hz
       have htb := congrArg (fun z => z.testBit p) hz
-      rw [ZP, show Nat.pow 2 p = 2 ^ p from rfl, Nat.testBit_two_pow, decide_eq_true rfl, Bool.and_true, hw, Nat.zero_testBit] at htb
+      rw [ZQ, show Nat.pow 2 p = 2 ^ p from rfl, Nat.testBit_two_pow, decide_eq_true rfl, Bool.and_true, hw, Nat.zero_testBit] at htb
       exact Bool.noConfusion htb
     rw [nbeq hnz]; rfl
 lemma Zgw (o a b : Nat) : W (nb o a b) = bin o (W a) (W b) := by
-  apply Zao; intro r; rw [Zas, ZG, ZG, ZG]
+  apply Zan; intro r; rw [Zau, ZC, ZC, ZC]
   by_cases h0 : o = 0
-  · subst h0; exact ZP a b _
+  · subst h0; exact ZQ a b _
   by_cases h1 : o = 1
-  · subst h1; exact Zam a b _
+  · subst h1; exact Zal a b _
   by_cases h2 : o = 2
   · subst h2
     change (Nat.xor a (Nat.land a b)).testBit r.val = _
-    rw [ZaV, ZP]; cases a.testBit r.val <;> cases b.testBit r.val <;> rfl
+    rw [ZaW, ZQ]; cases a.testBit r.val <;> cases b.testBit r.val <;> rfl
   · unfold nb; rw [nbeq h0, nbeq h1, nbeq h2]; simp only [Bool.cond_false, h0, h1, h2, ite_false]
-    rw [ZaV, ZP]; cases a.testBit r.val <;> cases b.testBit r.val <;> rfl
-lemma Zpu (u : Bool) (o : Nat) (h : (u || Nat.blt o 2) = true) : ∃ e, allowed u e ∧ ∀ a b, bin o a b = bin e a b := by
+    rw [ZaW, ZQ]; cases a.testBit r.val <;> cases b.testBit r.val <;> rfl
+lemma Zsh (u : Bool) (o : Nat) (h : (u || Nat.blt o 2) = true) : ∃ e, allowed u e ∧ ∀ a b, bin o a b = bin e a b := by
   cases u
   · refine ⟨o, Or.inl ?_, fun _ _ => rfl⟩; simpa only [Bool.false_or, Nat.blt_eq] using h
   · by_cases h : o < 4
@@ -729,77 +732,77 @@ lemma Zpu (u : Bool) (o : Nat) (h : (u || Nat.blt o 2) = true) : ∃ e, allowed 
       have h1 : o ≠ 1 := by omega
       have h2 : o ≠ 2 := by omega
       simp only [bin, h0, h1, h2, Nat.reduceEqDiff, ite_false]
-lemma Zol : W full = one := by
-  apply Zao; intro r; rw [ZG, ZaC]; revert r; decide +kernel
-lemma ZcV {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) (h : W a = W b) : a = b := by
+lemma Zqe : W full = one := by
+  apply Zan; intro r; rw [ZC, ZaE]; revert r; decide +kernel
+lemma ZcQ {a b : Nat} (ha : a < 2 ^ 64) (hb : b < 2 ^ 64) (h : W a = W b) : a = b := by
   have := congrArg BitVec.toNat h
   simpa only [W, BitVec.toNat_ofNat, Nat.mod_eq_of_lt ha, Nat.mod_eq_of_lt hb] using this
 def Zaf (R : List Nat) : List Sig := R.map fun i => W (xN i)
-def ZN (u : Bool) (R : List Nat) (T L : Nat) : Prop := ZqT u (Zaf R) (W T) L
-def Zv (T : Nat) (R : List Nat) (E : List (Nat × Nat × Nat)) : Bool :=
+def ZS (u : Bool) (R : List Nat) (T L : Nat) : Prop := Ztr u (Zaf R) (W T) L
+def Zx (T : Nat) (R : List Nat) (E : List (Nat × Nat × Nat)) : Bool :=
   decide (T < 2 ^ 64) && !(T.testBit 0) && (E.map Prod.fst == R) && !R.isEmpty && decide (Zaf R).Nodup &&
   R.all (fun i => !((xN i).testBit 0)) &&
   E.all (fun e => decide (e.2.1 < 64) && decide (e.2.2 < 64) && (T.testBit e.2.1 != T.testBit e.2.2) &&
     R.all (fun i => i == e.1 || (xN i).testBit e.2.1 == (xN i).testBit e.2.2))
-abbrev Zzm (T : Nat) (R : List Nat) : Prop :=
-  T < 2 ^ 64 ∧ Zac (W T) = true ∧ (Zaf R).Nodup ∧ (Zaf R).all Zac = true ∧
-  (∀ a ∈ Zaf R, ZcG (W T) (Zaf R) a) ∧ proper (W T)
-lemma ZbG {T R E} (h : Zv T R E = true) : Zzm T R := by
-  simp only [Zv, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, Bool.not_eq_true', List.all_eq_true] at h
+abbrev ZAl (T : Nat) (R : List Nat) : Prop :=
+  T < 2 ^ 64 ∧ Zad (W T) = true ∧ (Zaf R).Nodup ∧ (Zaf R).all Zad = true ∧
+  (∀ a ∈ Zaf R, ZcA (W T) (Zaf R) a) ∧ proper (W T)
+lemma ZbH {T R E} (h : Zx T R E = true) : ZAl T R := by
+  simp only [Zx, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq, Bool.not_eq_true', List.all_eq_true] at h
   obtain ⟨⟨⟨⟨⟨⟨hT, h0⟩, hE⟩, hne⟩, nd⟩, pr⟩, he⟩ := h
-  have ess : ∀ a ∈ Zaf R, ZcG (W T) (Zaf R) a := by
+  have ess : ∀ a ∈ Zaf R, ZcA (W T) (Zaf R) a := by
     intro a ha
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp ha
     rw [← hE] at hi
     obtain ⟨e, hem, rfl⟩ := List.mem_map.mp hi
     obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := he e hem
     refine ⟨⟨e.2.1, h1⟩, ⟨e.2.2, h2⟩, ?_, ?_⟩
-    · rw [ZG, ZG]; intro eq; simp only [eq, bne_self_eq_false, Bool.false_eq_true] at h3
+    · rw [ZC, ZC]; intro eq; simp only [eq, bne_self_eq_false, Bool.false_eq_true] at h3
     · intro v hv hne
       obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hv
-      rw [ZG, ZG]
+      rw [ZC, ZC]
       have := h4 j hj
       simp only [Bool.or_eq_true, beq_iff_eq] at this
       rcases this with rfl | this
       · exact absurd rfl hne
       · exact this
   refine ⟨hT, ?_, nd, ?_, ess, ?_⟩
-  · have : bit 0 (W T) = false := (ZG 0 T).trans h0; simp only [Zac, this, Bool.not_false]
+  · have : bit 0 (W T) = false := (ZC 0 T).trans h0; simp only [Zad, this, Bool.not_false]
   · rw [List.all_eq_true]; intro a ha; obtain ⟨i, hi, rfl⟩ := List.mem_map.mp ha
-    have : bit 0 (W (xN i)) = false := (ZG 0 _).trans (by have hp := pr i hi; cases he : (xN i).testBit 0; exact he; rw [he] at hp; exact Bool.noConfusion hp)
-    simp only [Zac, this, Bool.not_false]
+    have : bit 0 (W (xN i)) = false := (ZC 0 _).trans (by have hp := pr i hi; cases he : (xN i).testBit 0; exact he; rw [he] at hp; exact Bool.noConfusion hp)
+    simp only [Zad, this, Bool.not_false]
   · cases R with
     | nil => exact False.elim (Bool.noConfusion hne)
     | cons i R =>
       obtain ⟨r, s, hd, _⟩ := ess (W (xN i)) (List.mem_map_of_mem (List.mem_cons_self ..))
       constructor
-      · intro hh; rw [hh, Zap, Zap] at hd; exact hd rfl
-      · intro hh; rw [hh, ZaC, ZaC] at hd; exact hd rfl
-lemma Zzn {u T R E K} (hB : Zv T R E = true) (h : ZF u (W T) K (Zaf R).toFinset) :
-    ZN u R T (K + 1) := by
-  have b := ZbG hB
-  exact Zdy b.2.2.2.2.2 b.2.1 b.2.2.2.1 b.2.2.2.2.1 h
+      · intro hh; rw [hh, Zaq, Zaq] at hd; exact hd rfl
+      · intro hh; rw [hh, ZaE, ZaE] at hd; exact hd rfl
+lemma ZAm {u T R E K} (hB : Zx T R E = true) (h : ZB u (W T) K (Zaf R).toFinset) :
+    ZS u R T (K + 1) := by
+  have b := ZbH hB
+  exact Zdu b.2.2.2.2.2 b.2.1 b.2.2.2.1 b.2.2.2.2.1 h
 lemma Zbr : ∀ (i : Fin 6) (q : Fin 64), (xN i.val).testBit q.val = q.val.testBit i.val := by
   intro i; fin_cases i <;> decide +kernel
 def Zaj (ws : List Sig) (a b : Sig) (d : Nat) (ka kb : Bool) : List Sig :=
   bin d a b :: kept ka a (kept kb b ((ws.erase a).erase b))
 lemma Zbl {l : List Sig} (h : l.Nodup) (a : Sig) : (l.erase a).toFinset = l.toFinset.erase a := by
   ext x; simp only [List.mem_toFinset, h.mem_erase_iff, Finset.mem_erase]
-lemma Zom {u} {T : Sig} {cap : Nat} {ws : List Sig} (hn : ws.Nodup) (out : T ∉ ws)
+lemma Zqf {u} {T : Sig} {cap : Nat} {ws : List Sig} (hn : ws.Nodup) (out : T ∉ ws)
     (twoStep : ∀ a ∈ ws, ∀ b ∈ ws, ∀ d, allowed u d → ∀ ka kb, a ≠ b → bin d a b ∉ ws →
       proper (bin d a b) → (Zaj ws a b d ka kb).length ≤ cap →
-      ZF u T (cap - 1) (Zaj ws a b d ka kb).toFinset) :
-    ZF u T cap ws.toFinset := by
+      ZB u T (cap - 1) (Zaj ws a b d ka kb).toFinset) :
+    ZB u T cap ws.toFinset := by
   classical
   intro k hk h
   generalize he : ws.toFinset = S at h
-  induction h using ZS.ind with
+  induction h using ZT.ind with
   | stop hp => exact out (List.mem_toFinset.mp (he.symm ▸ Finset.mem_singleton_self _))
   | @binary k U a b d hd ha hb hab hf tail _ =>
     have am : a ∈ ws := List.mem_toFinset.mp (he.symm ▸ Finset.mem_insert_self _ _)
     have bm : b ∈ ws := List.mem_toFinset.mp (he.symm ▸ Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
     have fresh : bin d a b ∉ ws := fun h => hf (he ▸ List.mem_toFinset.mpr h)
-    have hz := Zdq tail _ (Finset.mem_insert_self _ _)
+    have hz := Zdl tail _ (Finset.mem_insert_self _ _)
     let ka := decide (a ∈ U)
     let kb := decide (b ∈ U)
     let rest := (ws.erase a).erase b
@@ -810,59 +813,59 @@ lemma Zom {u} {T : Sig} {cap : Nat} {ws : List Sig} (hn : ws.Nodup) (out : T ∉
       exact ⟨fun ⟨hbj, haj, hj⟩ => ⟨hbj, haj, hj.elim (fun h => absurd h haj) (fun h => h.elim (fun h => absurd h hbj) id)⟩,
              fun ⟨hbj, haj, hj⟩ => ⟨hbj, haj, Or.inr (Or.inr hj)⟩⟩
     have ke : (kept ka a (kept kb b rest)).toFinset = U := by
-      rw [ZaR, ZaR, er, he, her]
-      exact ZaJ a b U
+      rw [ZaS, ZaS, er, he, her]
+      exact ZaK a b U
     have rn : rest.Nodup := (hn.erase _).erase _
     have ar : a ∉ rest := fun h => (hn.not_mem_erase) (List.mem_of_mem_erase h)
     have br : b ∉ rest := (hn.erase a).not_mem_erase
-    have nk := ZaE kb b rest rn br
+    have nk := ZaG kb b rest rn br
     have ax : a ∉ kept kb b rest := by cases hkb : kb; exact ar; simp only [kept, ite_true, List.mem_cons, not_or]; exact ⟨hab, ar⟩
     have nd : (Zaj ws a b d ka kb).Nodup := by
-      refine List.nodup_cons.mpr ⟨?_, ZaE ka a _ nk ax⟩
+      refine List.nodup_cons.mpr ⟨?_, ZaG ka a _ nk ax⟩
       intro h; exact hf (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem (ke ▸ List.mem_toFinset.mpr h)))
     have eq : (Zaj ws a b d ka kb).toFinset = insert (bin d a b) U := by
       change (bin d a b :: kept ka a (kept kb b rest)).toFinset = _; rw [List.toFinset_cons, ke]
-    have sc := Zoe tail
+    have sc := ZpX tail
     have len : (Zaj ws a b d ka kb).length ≤ cap := by rw [← List.toFinset_card_of_nodup nd, eq]; omega
     exact twoStep a am b bm d hd ka kb hab fresh hz len k (by omega) (eq.symm ▸ tail)
-def Zcl (u : Bool) (o : Nat) : Bool := u || Nat.blt o 2
+def Zch (u : Bool) (o : Nat) : Bool := u || Nat.blt o 2
 def bl (b : Bool) : Nat := bif b then 1 else 0
-def Zaa (rest : List Nat) (a b z : Nat) (ka kb : Bool) : List Sig := W z :: kept ka (W a) (kept kb (W b) (rest.map W))
-def ZR (z : Nat) (l : List Nat) : Bool := l.any fun x => Nat.beq x z
-def ZZ (rest : List Nat) (a b z : Nat) (ka kb : Bool) : List Nat :=
+def Zab (rest : List Nat) (a b z : Nat) (ka kb : Bool) : List Sig := W z :: kept ka (W a) (kept kb (W b) (rest.map W))
+def ZO (z : Nat) (l : List Nat) : Bool := l.any fun x => Nat.beq x z
+def Zaa (rest : List Nat) (a b z : Nat) (ka kb : Bool) : List Nat :=
   z :: (bif ka then a :: (bif kb then b :: rest else rest) else bif kb then b :: rest else rest)
-lemma Zcm (rest : List Nat) (a b z : Nat) (ka kb : Bool) :
-    ((ZZ rest a b z ka kb).map W).toFinset = (Zaa rest a b z ka kb).toFinset := by
-  ext v; cases ka <;> cases kb <;> simp only [ZZ, Zaa, kept, Bool.cond_false, Bool.cond_true, Bool.false_eq_true, ite_true, ite_false, List.map_cons, List.toFinset_cons, Finset.mem_insert, List.mem_toFinset, List.mem_map]
-lemma ZdH (rest : List Nat) (a b z : Nat) (ka kb : Bool) :
-    (ZZ rest a b z ka kb).length = (Zaa rest a b z ka kb).length := by
-  cases ka <;> cases kb <;> simp only [ZZ, Zaa, kept, Bool.cond_false, Bool.cond_true, Bool.false_eq_true, ite_true, ite_false, List.length_cons, List.length_map]
-lemma ZkS {rest : List Nat} {a b z x : Nat} {ka kb : Bool} (hx : x ∈ ZZ rest a b z ka kb) :
+lemma Zci (rest : List Nat) (a b z : Nat) (ka kb : Bool) :
+    ((Zaa rest a b z ka kb).map W).toFinset = (Zab rest a b z ka kb).toFinset := by
+  ext v; cases ka <;> cases kb <;> simp only [Zaa, Zab, kept, Bool.cond_false, Bool.cond_true, Bool.false_eq_true, ite_true, ite_false, List.map_cons, List.toFinset_cons, Finset.mem_insert, List.mem_toFinset, List.mem_map]
+lemma ZdG (rest : List Nat) (a b z : Nat) (ka kb : Bool) :
+    (Zaa rest a b z ka kb).length = (Zab rest a b z ka kb).length := by
+  cases ka <;> cases kb <;> simp only [Zaa, Zab, kept, Bool.cond_false, Bool.cond_true, Bool.false_eq_true, ite_true, ite_false, List.length_cons, List.length_map]
+lemma ZkD {rest : List Nat} {a b z x : Nat} {ka kb : Bool} (hx : x ∈ Zaa rest a b z ka kb) :
     x = z ∨ (ka = true ∧ x = a) ∨ (kb = true ∧ x = b) ∨ x ∈ rest := by
-  cases ka <;> cases kb <;> simp only [ZZ, Bool.cond_false, Bool.cond_true, List.mem_cons] at hx
+  cases ka <;> cases kb <;> simp only [Zaa, Bool.cond_false, Bool.cond_true, List.mem_cons] at hx
   · exact hx.elim (fun h => Or.inl h) (fun h => Or.inr (Or.inr (Or.inr h)))
   · exact hx.elim (fun h => Or.inl h) (fun h => h.elim (fun h => Or.inr (Or.inr (Or.inl ⟨rfl, h⟩))) (fun h => Or.inr (Or.inr (Or.inr h))))
   · exact hx.elim (fun h => Or.inl h) (fun h => h.elim (fun h => Or.inr (Or.inl ⟨rfl, h⟩)) (fun h => Or.inr (Or.inr (Or.inr h))))
   · exact hx.elim (fun h => Or.inl h) (fun h => h.elim (fun h => Or.inr (Or.inl ⟨rfl, h⟩)) (fun h => h.elim (fun h => Or.inr (Or.inr (Or.inl ⟨rfl, h⟩))) (fun h => Or.inr (Or.inr (Or.inr h)))))
-lemma ZhF {rest : List Nat} {a b z : Nat} {ka kb : Bool} (nk : (Zaa rest a b z ka kb).Nodup) :
-    ((ZZ rest a b z ka kb).map W).Nodup := by
+lemma Zhv {rest : List Nat} {a b z : Nat} {ka kb : Bool} (nk : (Zab rest a b z ka kb).Nodup) :
+    ((Zaa rest a b z ka kb).map W).Nodup := by
   apply List.dedup_eq_self.mp; apply (List.dedup_sublist _).eq_of_length
-  have c1 : ((ZZ rest a b z ka kb).map W).toFinset.card = (Zaa rest a b z ka kb).length := by
-    rw [Zcm, List.toFinset_card_of_nodup nk]
-  rw [List.card_toFinset] at c1; rw [c1, List.length_map, ZdH]
+  have c1 : ((Zaa rest a b z ka kb).map W).toFinset.card = (Zab rest a b z ka kb).length := by
+    rw [Zci, List.toFinset_card_of_nodup nk]
+  rw [List.card_toFinset] at c1; rw [c1, List.length_map, ZdG]
 def nth : List α → Nat → Option α
   | [], _ => none
   | x :: _, 0 => some x
   | _ :: xs, n + 1 => nth xs n
-lemma ZbA : ∀ {l : List α} {n : Nat} {x : α}, nth l n = some x → x ∈ l
+lemma Zbz : ∀ {l : List α} {n : Nat} {x : α}, nth l n = some x → x ∈ l
   | [], _, _, h => by cases h
   | _ :: _, 0, _, h => by cases h; exact List.mem_cons_self ..
-  | _ :: _, _ + 1, _, h => List.mem_cons_of_mem _ (ZbA h)
+  | _ :: _, _ + 1, _, h => List.mem_cons_of_mem _ (Zbz h)
 def asc : List Nat → Bool
   | [] => true
   | [x] => Nat.blt x (2 ^ 64)
   | x :: y :: l => Nat.blt x y && asc (y :: l)
-lemma ZjA {l : List Nat} (h : asc l = true) : l.Pairwise (· < ·) ∧ ∀ x ∈ l, x < 2 ^ 64 := by
+lemma Zjd {l : List Nat} (h : asc l = true) : l.Pairwise (· < ·) ∧ ∀ x ∈ l, x < 2 ^ 64 := by
   induction l with
   | nil => exact ⟨List.Pairwise.nil, fun _ h => by cases h⟩
   | cons x l ih =>
@@ -879,68 +882,68 @@ lemma ZjA {l : List Nat} (h : asc l = true) : l.Pairwise (· < ·) ∧ ∀ x ∈
       · rcases List.mem_cons.mp hv with rfl | hv
         · exact h.1.trans (i2 y (List.mem_cons_self ..))
         · exact i2 v hv
-lemma ZhG {l : List Nat} (h : asc l = true) : l.Nodup ∧ (l.map W).Nodup := by
-  obtain ⟨h1, h2⟩ := ZjA h
+lemma Zhw {l : List Nat} (h : asc l = true) : l.Nodup ∧ (l.map W).Nodup := by
+  obtain ⟨h1, h2⟩ := Zjd h
   have nd : l.Nodup := h1.imp (fun h => Nat.ne_of_lt h)
-  refine ⟨nd, nd.map_on fun x hx y hy e => ZcV (h2 x hx) (h2 y hy) e⟩
-def Zr (u : Bool) (T k : Nat) (Ws : List (List Nat)) : Prop :=
-  ∀ s ∈ Ws, ZF u (W T) k (s.map W).toFinset
-lemma Zq (u T k) : Zr u T k [] := fun _ h => by cases h
-private lemma Zat {z : Nat} {s : List Nat} (hnot0 : W z ≠ zero) (hnot1 : W z ≠ one) (hfresh : W z ∉ s.map W) :
-    (Nat.beq z 0 || Nat.beq z full || ZR z s) = false := by
-  cases h : Nat.beq z 0 || Nat.beq z full || ZR z s
+  refine ⟨nd, nd.map_on fun x hx y hy e => ZcQ (h2 x hx) (h2 y hy) e⟩
+def Zq (u : Bool) (T k : Nat) (Ws : List (List Nat)) : Prop :=
+  ∀ s ∈ Ws, ZB u (W T) k (s.map W).toFinset
+lemma Zr (u T k) : Zq u T k [] := fun _ h => by cases h
+private lemma Zav {z : Nat} {s : List Nat} (hnot0 : W z ≠ zero) (hnot1 : W z ≠ one) (hfresh : W z ∉ s.map W) :
+    (Nat.beq z 0 || Nat.beq z full || ZO z s) = false := by
+  cases h : Nat.beq z 0 || Nat.beq z full || ZO z s
   · rfl
   · simp only [Bool.or_eq_true] at h
     rcases h with (hz0 | hzf) | hzs
     · exact False.elim (hnot0 (by rw [Nat.eq_of_beq_eq_true hz0]; rfl))
-    · exact False.elim (hnot1 (by rw [Nat.eq_of_beq_eq_true hzf]; exact Zol))
+    · exact False.elim (hnot1 (by rw [Nat.eq_of_beq_eq_true hzf]; exact Zqe))
     · obtain ⟨y, hy, e⟩ := List.any_eq_true.mp hzs
       exact False.elim (hfresh (by rw [← Nat.eq_of_beq_eq_true e]; exact List.mem_map_of_mem hy))
-lemma Zs {u R T E K W'} (hB : Zv T R E = true) (hI : Zr u T K W')
-    (h : W'.contains (R.map xN) = true) : ZN u R T (K + 1) := by
-  apply Zzn hB
+lemma Zt {u R T E K W'} (hB : Zx T R E = true) (hI : Zq u T K W')
+    (h : W'.contains (R.map xN) = true) : ZS u R T (K + 1) := by
+  apply ZAm hB
   simp only [List.contains_eq_mem, decide_eq_true_eq] at h
   have := hI (R.map xN) h
   simpa only [Zaf, List.map_map, Function.comp_def] using this
-def Zn {R S : Type} (rows : S → R) (a : ZA R) : ZA S := fun r => a (rows r)
-lemma ZiD {R S : Type} (rows : S → R) (k : Bool) (a : ZA R) (ws) :
-    (kept k a ws).map (Zn rows) = kept k (Zn rows a) (ws.map (Zn rows)) := by cases k <;> rfl
-lemma Zbp {R S : Type} (rows : S → R) (d) (a b : ZA R) :
-    Zn rows (comb d a b) = comb d (Zn rows a) (Zn rows b) := by unfold comb; split_ifs <;> rfl
-lemma ZjB {R S : Type} {u} (rows : S → R) {goal s ws} (h : Run u goal s ws) :
-    Run u (Zn rows goal) s (ws.map (Zn rows)) := by
+def Zm {R S : Type} (rows : S → R) (a : Zv R) : Zv S := fun r => a (rows r)
+lemma Zit {R S : Type} (rows : S → R) (k : Bool) (a : Zv R) (ws) :
+    (kept k a ws).map (Zm rows) = kept k (Zm rows a) (ws.map (Zm rows)) := by cases k <;> rfl
+lemma Zbp {R S : Type} (rows : S → R) (d) (a b : Zv R) :
+    Zm rows (comb d a b) = comb d (Zm rows a) (Zm rows b) := by unfold comb; split_ifs <;> rfl
+lemma Zje {R S : Type} {u} (rows : S → R) {goal s ws} (h : Run u goal s ws) :
+    Run u (Zm rows goal) s (ws.map (Zm rows)) := by
   induction h using Run.ind with
   | stop => exact Run.stop
   | perm p _ ih => exact Run.perm (p.map _) ih
-  | two op hd ka kb _ ih => simp only [List.map_cons, ZiD, Zbp] at ih ⊢; exact Run.two op hd ka kb ih
-lemma ZdI {R S : Type} {u} (rows : S → R) {goal s ws} (h : Run u goal s ws)
-    (nc : ¬ZC (Zn rows goal)) {roots : List (ZA S)} {p bank L}
-    (hp : ZI u roots p bank) (hs : supply u bank (ws.map (Zn rows)))
-    (hl : ∀ q bs, ZI u roots q bs → Zo u bs (Zn rows goal) → L ≤ q) :
-    L + mass (ws.map (Zn rows)) ≤ p + s := by
-  obtain ⟨q, bs, hq, ht, hle⟩ := contraction nc (ZjB rows h) roots hp hs
+  | two op hd ka kb _ ih => simp only [List.map_cons, Zit, Zbp] at ih ⊢; exact Run.two op hd ka kb ih
+lemma ZdH {R S : Type} {u} (rows : S → R) {goal s ws} (h : Run u goal s ws)
+    (nc : ¬Zz (Zm rows goal)) {roots : List (Zv S)} {p bank L}
+    (hp : ZD u roots p bank) (hs : supply u bank (ws.map (Zm rows)))
+    (hl : ∀ q bs, ZD u roots q bs → Zn u bs (Zm rows goal) → L ≤ q) :
+    L + mass (ws.map (Zm rows)) ≤ p + s := by
+  obtain ⟨q, bs, hq, ht, hle⟩ := contraction nc (Zje rows h) roots hp hs
   have hqle := hl q bs hq ht
   omega
-abbrev ZB := Nat × Nat × List Nat × Bool
-def Zc (u : Bool) (R : List Nat) (T : Nat) (s : ZB) : Prop :=
+abbrev ZG := Nat × Nat × List Nat × Bool
+def Zd (u : Bool) (R : List Nat) (T : Nat) (s : ZG) : Prop :=
   (∃ (f : Row → Row) (roots : List Sig), (∀ r, bit (f r) (W s.1) = true) ∧
-    (∀ a ∈ Zaf R, Zo u (roots.map observe) (Zn f (observe a))) ∧
-    ¬ZC (Zn f (observe (W T))) ∧
-    ∀ p bank, ZI u (roots.map observe) p bank → Zo u bank (Zn f (observe (W T))) → s.2.1 ≤ p) ∧
+    (∀ a ∈ Zaf R, Zn u (roots.map observe) (Zm f (observe a))) ∧
+    ¬Zz (Zm f (observe (W T))) ∧
+    ∀ p bank, ZD u (roots.map observe) p bank → Zn u bank (Zm f (observe (W T))) → s.2.1 ≤ p) ∧
   ∀ v ∈ s.2.2.1, v ∈ R
-def ZdJ : List Nat → Bool
+def ZdI : List Nat → Bool
   | [] => true
-  | x :: xs => !(xs.contains x) && ZdJ xs
-lemma Zon {l : List Nat} (h : ZdJ l = true) : l.Nodup := by
+  | x :: xs => !(xs.contains x) && ZdI xs
+lemma Zqg {l : List Nat} (h : ZdI l = true) : l.Nodup := by
   induction l with
   | nil => exact List.nodup_nil
   | cons x xs ih =>
-    simp only [ZdJ, Bool.and_eq_true, Bool.not_eq_true', List.contains_eq_mem, decide_eq_false_iff_not] at h
+    simp only [ZdI, Bool.and_eq_true, Bool.not_eq_true', List.contains_eq_mem, decide_eq_false_iff_not] at h
     exact List.nodup_cons.mpr ⟨h.1, ih h.2⟩
 def Zbs : List Nat → Nat → Nat → Nat
   | [], w, _ => w
   | v :: vs, w, r => Zbs vs (Nat.lor w (if Nat.beq (Nat.mod r 2) 1 then Nat.pow 2 v else 0)) (r / 2)
-lemma Zcn (v i : Nat) (b : Bool) :
+lemma Zcj (v i : Nat) (b : Bool) :
     (if b = true then Nat.pow 2 v else 0 : Nat).testBit i = (b && decide (i = v)) := by
   cases b
   · simp only [Bool.false_eq_true, ↓reduceIte, Nat.zero_testBit, Bool.false_and]
@@ -948,7 +951,7 @@ lemma Zcn (v i : Nat) (b : Bool) :
     by_cases h : i = v
     · subst h; rw [Nat.testBit_two_pow_self, decide_eq_true rfl]
     · rw [Nat.testBit_two_pow, decide_eq_false (Ne.symm h), decide_eq_false h]
-lemma Zpv (vs : List Nat) (w r : Nat) (hw : w < 64) (hv : ∀ v ∈ vs, v < 6) :
+lemma Zsi (vs : List Nat) (w r : Nat) (hw : w < 64) (hv : ∀ v ∈ vs, v < 6) :
     Zbs vs w r < 64 := by
   induction vs generalizing w r with
   | nil => exact hw
@@ -960,15 +963,15 @@ lemma Zpv (vs : List Nat) (w r : Nat) (hw : w < 64) (hv : ∀ v ∈ vs, v < 6) :
     split_ifs
     · exact Nat.pow_lt_pow_right (by omega) hv6
     · decide
-lemma ZbB (vs : List Nat) (w r i : Nat) (hi : i ∉ vs) :
+lemma ZbA (vs : List Nat) (w r i : Nat) (hi : i ∉ vs) :
     (Zbs vs w r).testBit i = w.testBit i := by
   induction vs generalizing w r with
   | nil => rfl
   | cons v vs ih =>
     have hne : i ≠ v := fun h => hi (h ▸ List.mem_cons_self ..)
     have hni : i ∉ vs := fun h => hi (List.mem_cons_of_mem v h)
-    rw [Zbs, ih _ _ hni, Zam, Zcn, decide_eq_false hne, Bool.and_false, Bool.or_false]
-lemma ZjC (vs : List Nat) (w r j : Nat) (hj : j < vs.length) (nd : vs.Nodup)
+    rw [Zbs, ih _ _ hni, Zal, Zcj, decide_eq_false hne, Bool.and_false, Bool.or_false]
+lemma Zjf (vs : List Nat) (w r j : Nat) (hj : j < vs.length) (nd : vs.Nodup)
     (hw : ∀ v ∈ vs, w.testBit v = false) :
     (Zbs vs w r).testBit vs[j] = r.testBit j := by
   induction vs generalizing w r j with
@@ -978,79 +981,79 @@ lemma ZjC (vs : List Nat) (w r j : Nat) (hj : j < vs.length) (nd : vs.Nodup)
     cases j with
     | zero =>
       simp only [Zbs, List.getElem_cons_zero]
-      rw [ZbB vs _ _ v hv_not, Zam, Zcn, hw v (List.mem_cons_self ..), ZkR, decide_eq_true rfl, Bool.and_true, Bool.false_or]
+      rw [ZbA vs _ _ v hv_not, Zal, Zcj, hw v (List.mem_cons_self ..), ZkC, decide_eq_true rfl, Bool.and_true, Bool.false_or]
     | succ j =>
       simp only [Zbs, List.getElem_cons_succ]
       have hj' : j < vs.length := by simp only [List.length_cons, Nat.add_lt_add_iff_right] at hj; exact hj
       have hw' : ∀ x ∈ vs, (Nat.lor w (if Nat.beq (Nat.mod r 2) 1 = true then Nat.pow 2 v else 0)).testBit x = false := by
         intro x hx
         have hxv : x ≠ v := fun h => hv_not (h ▸ hx)
-        rw [Zam, Zcn, hw x (List.mem_cons_of_mem v hx), decide_eq_false hxv, Bool.and_false, Bool.or_false]
+        rw [Zal, Zcj, hw x (List.mem_cons_of_mem v hx), decide_eq_false hxv, Bool.and_false, Bool.or_false]
       rw [ih _ (r / 2) j hj' nd_vs hw', ← Nat.pow_one 2, ← Nat.shiftRight_eq_div_pow, Nat.testBit_shiftRight, Nat.add_comm 1 j]
-def ZjD (u : Bool) (R : List Nat) (T : Nat) (R' : List Nat) (G d : Nat) (vs : List Nat) (w : Nat) (flip : Bool) : Bool :=
+def Zjg (u : Bool) (R : List Nat) (T : Nat) (R' : List Nat) (G d : Nat) (vs : List Nat) (w : Nat) (flip : Bool) : Bool :=
   (!flip || u) &&
   Nat.blt w 64 &&
   R.all (fun i => Nat.blt i 6) &&
   vs.all (fun v => R.contains v && !(tbF w v)) &&
-  ZdJ vs &&
+  ZdI vs &&
   (List.range vs.length).all (fun j => Nat.blt j 6 && R'.contains j) &&
   (List.range 64).all (fun r => let q := Zbs vs w r; tbF d q && ((tbF T q ^^ flip) == tbF G r))
-lemma Zk {u R T E R' E' G d L vs w flip} (_hB : Zv T R E = true) (hB' : Zv G R' E' = true)
-    (hL : ZN u R' G L) (h : ZjD u R T R' G d vs w flip = true) : Zc u R T (d, L, vs, flip) := by
-  have b' := ZbG hB'
-  simp only [ZjD, Zok, Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.or_eq_true, beq_iff_eq,
+lemma Zo {u R T E R' E' G d L vs w flip} (_hB : Zx T R E = true) (hB' : Zx G R' E' = true)
+    (hL : ZS u R' G L) (h : Zjg u R T R' G d vs w flip = true) : Zd u R T (d, L, vs, flip) := by
+  have b' := ZbH hB'
+  simp only [Zjg, Zqd, Bool.and_eq_true, List.all_eq_true, List.mem_range, Bool.or_eq_true, beq_iff_eq,
     Bool.not_eq_true', Nat.blt_eq, List.contains_eq_mem, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨hfu, hw64⟩, hR6⟩, hvs⟩, hnd⟩, hR'⟩, hr⟩ := h
   have hv6 : ∀ v ∈ vs, v < 6 := fun v hv' => hR6 v (hvs v hv').1
-  have nd_vs : vs.Nodup := Zon hnd
-  let f : Row → Row := fun r => ⟨Zbs vs w r.val, Zpv vs w r.val hw64 hv6⟩
-  have fe (r : Row) (a : Nat) : bit (f r) (W a) = a.testBit (f r).val := ZG _ _
+  have nd_vs : vs.Nodup := Zqg hnd
+  let f : Row → Row := fun r => ⟨Zbs vs w r.val, Zsi vs w r.val hw64 hv6⟩
+  have fe (r : Row) (a : Nat) : bit (f r) (W a) = a.testBit (f r).val := ZC _ _
   have hdom : ∀ r, bit (f r) (W d) = true := fun r => (fe r d).trans (hr r.val r.isLt).1
-  have hav : ∀ a ∈ Zaf R, Zo u ((Zaf R').map observe) (Zn f (observe a)) := by
+  have hav : ∀ a ∈ Zaf R, Zn u ((Zaf R').map observe) (Zm f (observe a)) := by
     intro a ha
     obtain ⟨i, hi, rfl⟩ := List.mem_map.mp ha
     have hi6 : i < 6 := hR6 i hi
     by_cases hiv : i ∈ vs
     · obtain ⟨j, hj, rfl⟩ := List.mem_iff_getElem.mp hiv
       obtain ⟨hj6, hjR'⟩ := hR' j hj
-      have e : Zn f (observe (W (xN vs[j]))) = observe (W (xN j)) := by
+      have e : Zm f (observe (W (xN vs[j]))) = observe (W (xN j)) := by
         funext r
         change bit (f r) (W (xN vs[j])) = bit r (W (xN j))
-        rw [fe, ZG, Zbr ⟨vs[j], hi6⟩ (f r), Zbr ⟨j, hj6⟩ r]
-        exact ZjC vs w r.val j hj nd_vs (fun x hx => (hvs x hx).2)
+        rw [fe, ZC, Zbr ⟨vs[j], hi6⟩ (f r), Zbr ⟨j, hj6⟩ r]
+        exact Zjf vs w r.val j hj nd_vs (fun x hx => (hvs x hx).2)
       rw [e]; exact Or.inl (List.mem_map_of_mem (List.mem_map_of_mem hjR'))
-    · have e : Zn f (observe (W (xN i))) = fun _ => w.testBit i := by
+    · have e : Zm f (observe (W (xN i))) = fun _ => w.testBit i := by
         funext r
         change bit (f r) (W (xN i)) = w.testBit i
         rw [fe, Zbr ⟨i, hi6⟩ (f r)]
-        exact ZbB vs w r.val i hiv
+        exact ZbA vs w r.val i hiv
       exact Or.inr (Or.inl ⟨w.testBit i, e⟩)
   refine ⟨⟨f, Zaf R', hdom, hav, ?_, ?_⟩, fun v hv' => (hvs v hv').1⟩
   · cases flip
-    · have obs : Zn f (observe (W T)) = observe (W G) := by
-        funext r; change bit (f r) (W T) = bit r (W G); rw [fe, ZG]
+    · have obs : Zm f (observe (W T)) = observe (W G) := by
+        funext r; change bit (f r) (W T) = bit r (W G); rw [fe, ZC]
         have hq := (hr r.val r.isLt).2; simp only [Bool.xor_false] at hq; exact hq
-      rw [obs]; exact Zba b'.2.2.2.2.2
+      rw [obs]; exact Zbb b'.2.2.2.2.2
     · have hu : u = true := hfu.resolve_left (fun hh => Bool.noConfusion hh)
-      have obs : Zn f (observe (W T)) = inv (observe (W G)) := by
-        funext r; change bit (f r) (W T) = !(bit r (W G)); rw [fe, ZG]
+      have obs : Zm f (observe (W T)) = inv (observe (W G)) := by
+        funext r; change bit (f r) (W T) = !(bit r (W G)); rw [fe, ZC]
         have hq := (hr r.val r.isLt).2; simp only [Bool.xor_true] at hq
         rw [← hq, Bool.not_not]
-      rw [obs]; exact fun hc => Zba b'.2.2.2.2.2 (by rw [← ZaQ (observe (W G))]; exact Zax hc)
+      rw [obs]; exact fun hc => Zbb b'.2.2.2.2.2 (by rw [← ZaR (observe (W G))]; exact Zaz hc)
   · cases flip
-    · have obs : Zn f (observe (W T)) = observe (W G) := by
-        funext r; change bit (f r) (W T) = bit r (W G); rw [fe, ZG]
+    · have obs : Zm f (observe (W T)) = observe (W G) := by
+        funext r; change bit (f r) (W T) = bit r (W G); rw [fe, ZC]
         have hq := (hr r.val r.isLt).2; simp only [Bool.xor_false] at hq; exact hq
       rw [obs]; exact hL
     · have hu : u = true := hfu.resolve_left (fun hh => Bool.noConfusion hh)
-      have obs : Zn f (observe (W T)) = inv (observe (W G)) := by
-        funext r; change bit (f r) (W T) = !(bit r (W G)); rw [fe, ZG]
+      have obs : Zm f (observe (W T)) = inv (observe (W G)) := by
+        funext r; change bit (f r) (W T) = !(bit r (W G)); rw [fe, ZC]
         have hq := (hr r.val r.isLt).2; simp only [Bool.xor_true] at hq
         rw [← hq, Bool.not_not]
       intro p bank hrp ha
       rw [obs] at ha
-      have ha' := ZaT hu ha
-      rw [ZaQ] at ha'
+      have ha' := ZaU hu ha
+      rw [ZaR] at ha'
       exact hL p bank hrp ha'
 def av (u : Bool) (d : Nat) (P : List Nat) (v : Nat) : Bool :=
   let m := Nat.land v d
@@ -1061,65 +1064,65 @@ def cn (d v : Nat) : Nat :=
 def sumc (d : Nat) : List Nat → Nat
   | [] => 0
   | v :: l => Nat.add (cn d v) (sumc d l)
-def ZjE (u : Bool) (P : List Nat) : List (Nat × Nat × Nat) → List Nat
+def Zjh (u : Bool) (P : List Nat) : List (Nat × Nat × Nat) → List Nat
   | [] => P
-  | c :: cs => ZjE u (bif Zcl u c.1 then P ++ [nb c.1 (P.getD c.2.1 0) (P.getD c.2.2 0)] else P) cs
-def ZjF (d : Nat) (vs : List Nat) : List Nat := vs.map fun v => Nat.land (xN v) d
-abbrev RF (f : Row → Row) (v : Nat) : ZA Row := Zn f (observe (W v))
-def PS (u : Bool) (f : Row → Row) (bank : List (ZA Row)) (P : List Nat) : Prop := ∀ v ∈ P, Zo u bank (RF f v)
-lemma ZbC (f : Row → Row) (v : Nat) (r : Row) : RF f v r = v.testBit (f r).val := ZG _ _
+  | c :: cs => Zjh u (bif Zch u c.1 then P ++ [nb c.1 (P.getD c.2.1 0) (P.getD c.2.2 0)] else P) cs
+def Zji (d : Nat) (vs : List Nat) : List Nat := vs.map fun v => Nat.land (xN v) d
+abbrev RF (f : Row → Row) (v : Nat) : Zv Row := Zm f (observe (W v))
+def PS (u : Bool) (f : Row → Row) (bank : List (Zv Row)) (P : List Nat) : Prop := ∀ v ∈ P, Zn u bank (RF f v)
+lemma ZbB (f : Row → Row) (v : Nat) (r : Row) : RF f v r = v.testBit (f r).val := ZC _ _
 lemma Zgx {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) (v : Nat) : RF f (Nat.land v d) = RF f v := by
-  funext r; have h := dom r; rw [ZG] at h; rw [ZbC, ZbC]
+  funext r; have h := dom r; rw [ZC] at h; rw [ZbB, ZbB]
   have : (Nat.land v d).testBit (f r).val = (v.testBit (f r).val && d.testBit (f r).val) := Nat.testBit_and ..
   rw [this, h, Bool.and_true]
-lemma Zgy {f : Row → Row} : RF f 0 = fun _ => false := by funext r; rw [ZbC]; exact Nat.zero_testBit _
-lemma Zoo {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) : RF f d = fun _ => true := by funext r; exact dom r
-lemma Zwj {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) (m : Nat) : RF f (Nat.xor d m) = inv (RF f m) := by
-  funext r; have h := dom r; rw [ZG] at h; change RF f (Nat.xor d m) r = !(RF f m r); rw [ZbC, ZbC]
+lemma Zgy {f : Row → Row} : RF f 0 = fun _ => false := by funext r; rw [ZbB]; exact Nat.zero_testBit _
+lemma Zqh {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) : RF f d = fun _ => true := by funext r; exact dom r
+lemma ZxK {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) (m : Nat) : RF f (Nat.xor d m) = inv (RF f m) := by
+  funext r; have h := dom r; rw [ZC] at h; change RF f (Nat.xor d m) r = !(RF f m r); rw [ZbB, ZbB]
   have : (Nat.xor d m).testBit (f r).val = ((d.testBit (f r).val) ^^ (m.testBit (f r).val)) := Nat.testBit_xor ..
   rw [this, h, Bool.true_xor]
-lemma ZkT {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) (v : Nat) : cn d v ≤ cost (RF f v) := by
+lemma ZkE {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) (v : Nat) : cn d v ≤ cost (RF f v) := by
   change (bif (Nat.beq (Nat.land v d) 0 || Nat.beq (Nat.land v d) d) then 1 else 0) ≤ _
   cases h : (Nat.beq (Nat.land v d) 0 || Nat.beq (Nat.land v d) d)
   · exact Nat.zero_le _
-  · have c : ZC (RF f v) := by
+  · have c : Zz (RF f v) := by
       rw [← Zgx dom v]; rw [Bool.or_eq_true] at h
       rcases h with h | h
       · rw [Nat.eq_of_beq_eq_true h, Zgy]; exact ⟨false, rfl⟩
-      · rw [Nat.eq_of_beq_eq_true h, Zoo dom]; exact ⟨true, rfl⟩
+      · rw [Nat.eq_of_beq_eq_true h, Zqh dom]; exact ⟨true, rfl⟩
     simp only [cost, c, ↓reduceIte]; exact Nat.le_refl 1
-lemma Zzo {u} {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) {bank P v} (hP : PS u f bank P)
-    (h : av u d P v = true) : Zo u bank (RF f v) := by
+lemma ZAn {u} {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) {bank P v} (hP : PS u f bank P)
+    (h : av u d P v = true) : Zn u bank (RF f v) := by
   simp only [av, Bool.or_eq_true, List.any_eq_true, Bool.and_eq_true] at h
   rw [← Zgx dom v]
   rcases h with (h | h) | ⟨x, hx, h | ⟨hu, h⟩⟩
   · rw [Nat.eq_of_beq_eq_true h, Zgy]; exact Or.inr (Or.inl ⟨false, rfl⟩)
-  · rw [Nat.eq_of_beq_eq_true h, Zoo dom]; exact Or.inr (Or.inl ⟨true, rfl⟩)
+  · rw [Nat.eq_of_beq_eq_true h, Zqh dom]; exact Or.inr (Or.inl ⟨true, rfl⟩)
   · rw [← Nat.eq_of_beq_eq_true h]; exact hP x hx
-  · have e := hP x hx; rw [Nat.eq_of_beq_eq_true h, Zwj dom] at e
-    have e' := ZaT hu e; rwa [ZaQ] at e'
-lemma Zop {u} {f : Row → Row} {roots bank p P} (o a b : Nat) (ho : Zcl u o = true) (hr : ZI u roots p bank) (hP : PS u f bank P)
-    (ha : Zo u bank (RF f a)) (hb : Zo u bank (RF f b)) :
-    ∃ next, ZI u roots (p + 1) next ∧ PS u f next P ∧ Zo u next (RF f (nb o a b)) ∧ ∀ v, Zo u bank v → Zo u next v := by
-  obtain ⟨e, he, heq⟩ := Zpu u o ho
+  · have e := hP x hx; rw [Nat.eq_of_beq_eq_true h, ZxK dom] at e
+    have e' := ZaU hu e; rwa [ZaR] at e'
+lemma Zqi {u} {f : Row → Row} {roots bank p P} (o a b : Nat) (ho : Zch u o = true) (hr : ZD u roots p bank) (hP : PS u f bank P)
+    (ha : Zn u bank (RF f a)) (hb : Zn u bank (RF f b)) :
+    ∃ next, ZD u roots (p + 1) next ∧ PS u f next P ∧ Zn u next (RF f (nb o a b)) ∧ ∀ v, Zn u bank v → Zn u next v := by
+  obtain ⟨e, he, heq⟩ := Zsh u o ho
   have hn : RF f (nb o a b) = comb e (RF f a) (RF f b) := by unfold RF; rw [Zgw, heq, Zgu, Zbp]
-  obtain ⟨op, x, y, e1, hx, hy, _, _⟩ := ZdG (d := e) he ha hb
-  refine ⟨_, ZI.two op hr hx hy, fun v hv => ZaD _ (hP v hv), ?_, fun v hv => ZaD _ hv⟩
+  obtain ⟨op, x, y, e1, hx, hy, _, _⟩ := ZdF (d := e) he ha hb
+  refine ⟨_, ZD.two op hr hx hy, fun v hv => ZaF _ (hP v hv), ?_, fun v hv => ZaF _ hv⟩
   rw [hn, e1]; exact Or.inl (List.mem_cons_self ..)
-lemma ZkD {u} {f : Row → Row} {bank P} (hP : PS u f bank P) (i : Nat) : Zo u bank (RF f (P.getD i 0)) := by
+lemma Zkl {u} {f : Row → Row} {bank P} (hP : PS u f bank P) (i : Nat) : Zn u bank (RF f (P.getD i 0)) := by
   rw [List.getD_eq_getElem?_getD]
   cases h : P[i]? with
   | none => exact Or.inr (Or.inl ⟨false, Zgy⟩)
   | some a => exact hP a (List.mem_of_getElem? h)
-lemma Zoq {u} {f : Row → Row} {roots} (cs : List (Nat × Nat × Nat)) {bank p P} (hr : ZI u roots p bank)
-    (hP : PS u f bank P) : ∃ next, ZI u roots (p + cs.length) next ∧ PS u f next (ZjE u P cs) := by
+lemma Zqj {u} {f : Row → Row} {roots} (cs : List (Nat × Nat × Nat)) {bank p P} (hr : ZD u roots p bank)
+    (hP : PS u f bank P) : ∃ next, ZD u roots (p + cs.length) next ∧ PS u f next (Zjh u P cs) := by
   induction cs generalizing bank p P with
   | nil => exact ⟨bank, hr, hP⟩
   | cons c cs ih =>
-    have big : ∃ next, ZI u roots (p + 1) next ∧ PS u f next (bif Zcl u c.1 then P ++ [nb c.1 (P.getD c.2.1 0) (P.getD c.2.2 0)] else P) := by
-      cases ho : Zcl u c.1
-      · refine ⟨_, ZI.two false hr (Or.inr (Or.inl ⟨false, rfl⟩)) (Or.inr (Or.inl ⟨false, rfl⟩)), fun v hv => ZaD _ (hP v hv)⟩
-      · obtain ⟨next, h1, h2, h3, _⟩ := Zop c.1 _ _ ho hr hP (ZkD hP c.2.1) (ZkD hP c.2.2)
+    have big : ∃ next, ZD u roots (p + 1) next ∧ PS u f next (bif Zch u c.1 then P ++ [nb c.1 (P.getD c.2.1 0) (P.getD c.2.2 0)] else P) := by
+      cases ho : Zch u c.1
+      · refine ⟨_, ZD.two false hr (Or.inr (Or.inl ⟨false, rfl⟩)) (Or.inr (Or.inl ⟨false, rfl⟩)), fun v hv => ZaF _ (hP v hv)⟩
+      · obtain ⟨next, h1, h2, h3, _⟩ := Zqi c.1 _ _ ho hr hP (Zkl hP c.2.1) (Zkl hP c.2.2)
         refine ⟨next, h1, fun v hv => ?_⟩
         rw [Bool.cond_true] at hv
         rcases List.mem_append.mp hv with hv | hv
@@ -1128,20 +1131,20 @@ lemma Zoq {u} {f : Row → Row} {roots} (cs : List (Nat × Nat × Nat)) {bank p 
     obtain ⟨next, h1, this⟩ := big
     obtain ⟨out, o1, o2⟩ := ih h1 this
     exact ⟨out, by rw [List.length_cons, show p + (cs.length + 1) = p + 1 + cs.length by omega]; exact o1, o2⟩
-abbrev Zad := Nat × Nat × Nat × List Nat
+abbrev ZP := Nat × Nat × Nat × List Nat
 def avD (u : Bool) (d : Nat) (P : List Nat) (m : Nat) : Bool :=
   let dm := Nat.xor d m
   P.any (fun x => Nat.beq x m || (u && Nat.beq x dm))
-def ZaF (u : Bool) (d : Nat) (P : List Nat) : List Nat → Nat → Option Nat
+def Zao (u : Bool) (d : Nat) (P : List Nat) : List Nat → Nat → Option Nat
   | [], acc => some acc
   | v :: vs, acc =>
     let m := Nat.land v d
-    if Nat.beq m 0 || Nat.beq m d then ZaF u d P vs (Nat.add acc 1)
-    else if avD u d P m then ZaF u d P vs acc
+    if Nat.beq m 0 || Nat.beq m d then Zao u d P vs (Nat.add acc 1)
+    else if avD u d P m then Zao u d P vs acc
     else none
-def ZbH (d : Nat) (ka : Bool) (a : Nat) : Nat := bif ka then cn d a else 0
-def Zgz (u : Bool) (k : Nat) (rest : List Nat) (a b z : Nat) (ka kb : Bool) (c : Zad) : Bool :=
-  match ZaF u c.1 c.2.2.2 rest 0 with
+def ZbI (d : Nat) (ka : Bool) (a : Nat) : Nat := bif ka then cn d a else 0
+def Zgz (u : Bool) (k : Nat) (rest : List Nat) (a b z : Nat) (ka kb : Bool) (c : ZP) : Bool :=
+  match Zao u c.1 c.2.2.2 rest 0 with
   | none => false
   | some s0 =>
     let ma := Nat.land a c.1
@@ -1156,18 +1159,18 @@ def Zgz (u : Bool) (k : Nat) (rest : List Nat) (a b z : Nat) (ka kb : Bool) (c :
     if cz || avD u c.1 c.2.2.2 mz then Nat.blt (Nat.add k c.2.2.1) (Nat.add c.2.1 sum)
     else (ca || avD u c.1 c.2.2.2 ma) && (cb || avD u c.1 c.2.2.2 mb) &&
       Nat.blt (Nat.add (Nat.add k c.2.2.1) 1) (Nat.add c.2.1 sum)
-lemma ZbD {u} {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) {bank P} (hP : PS u f bank P) {v}
+lemma ZbC {u} {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) {bank P} (hP : PS u f bank P) {v}
     (h : (Nat.beq (Nat.land v d) 0 || Nat.beq (Nat.land v d) d || avD u d P (Nat.land v d)) = true) :
-    Zo u bank (RF f v) :=
-  Zzo dom hP (by simpa only [av, avD] using h)
+    Zn u bank (RF f v) :=
+  ZAn dom hP (by simpa only [av, avD] using h)
 lemma Zbt {u} {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) {bank P} (hP : PS u f bank P) :
-    ∀ (l : List Nat) (acc s0 : Nat), ZaF u d P l acc = some s0 →
-      (∀ v ∈ l, Zo u bank (RF f v)) ∧ acc + sumc d l = s0
+    ∀ (l : List Nat) (acc s0 : Nat), Zao u d P l acc = some s0 →
+      (∀ v ∈ l, Zn u bank (RF f v)) ∧ acc + sumc d l = s0
   | [], acc, s0, h => by
-    simp only [ZaF, Option.some.injEq] at h
+    simp only [Zao, Option.some.injEq] at h
     exact ⟨fun _ hv => (by cases hv), by rw [sumc, Nat.add_zero]; exact h⟩
   | v :: vs, acc, s0, h => by
-    unfold ZaF at h; dsimp only at h
+    unfold Zao at h; dsimp only at h
     cases hc : Nat.beq (Nat.land v d) 0 || Nat.beq (Nat.land v d) d
     · simp only [hc, Bool.false_eq_true, ↓reduceIte] at h
       cases ha : avD u d P (Nat.land v d)
@@ -1176,7 +1179,7 @@ lemma Zbt {u} {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) 
         obtain ⟨ih1, ih2⟩ := Zbt dom hP vs acc s0 h
         refine ⟨fun x hx => ?_, ?_⟩
         · rcases List.mem_cons.mp hx with rfl | hx
-          · exact ZbD dom hP (by rw [ha, Bool.or_true])
+          · exact ZbC dom hP (by rw [ha, Bool.or_true])
           · exact ih1 x hx
         · change acc + (Nat.add (bif Nat.beq (Nat.land v d) 0 || Nat.beq (Nat.land v d) d then 1 else 0) (sumc d vs)) = s0
           rw [hc]; simp only [Bool.cond_false, Nat.add_eq, Nat.zero_add]; exact ih2
@@ -1184,37 +1187,37 @@ lemma Zbt {u} {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) 
       obtain ⟨ih1, ih2⟩ := Zbt dom hP vs (Nat.add acc 1) s0 h
       refine ⟨fun x hx => ?_, ?_⟩
       · rcases List.mem_cons.mp hx with rfl | hx
-        · exact ZbD dom hP (by rw [hc, Bool.true_or])
+        · exact ZbC dom hP (by rw [hc, Bool.true_or])
         · exact ih1 x hx
       · change acc + (Nat.add (bif Nat.beq (Nat.land v d) 0 || Nat.beq (Nat.land v d) d then 1 else 0) (sumc d vs)) = s0
         rw [hc]
         simp only [Bool.cond_true, Nat.add_eq] at ih2 ⊢
         omega
-lemma ZkE {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) (l : List Nat) :
+lemma Zkm {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) (l : List Nat) :
     sumc d l ≤ mass (l.map (RF f)) := by
   induction l with
   | nil => exact Nat.le_refl 0
-  | cons v l ih => rw [List.map_cons, Zbk]; exact Nat.add_le_add (ZkT dom v) ih
-lemma ZhH {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) (ka : Bool) (a : Nat) (l : List (ZA Row)) :
-    ZbH d ka a + mass l ≤ mass (kept ka (RF f a) l) := by
+  | cons v l ih => rw [List.map_cons, Zbk]; exact Nat.add_le_add (ZkE dom v) ih
+lemma Zhx {f : Row → Row} {d : Nat} (dom : ∀ r, bit (f r) (W d) = true) (ka : Bool) (a : Nat) (l : List (Zv Row)) :
+    ZbI d ka a + mass l ≤ mass (kept ka (RF f a) l) := by
   cases ka
-  · simp only [ZbH, kept, Bool.cond_false, Bool.false_eq_true, ite_false, Nat.zero_add, Nat.le_refl]
-  · exact Nat.add_le_add_right (ZkT dom a) _
-lemma ZkF (f : Row → Row) (rest : List Nat) (a b z : Nat) (ka kb : Bool) :
-    ((Zaa rest a b z ka kb).map observe).map (Zn f) =
+  · simp only [ZbI, kept, Bool.cond_false, Bool.false_eq_true, ite_false, Nat.zero_add, Nat.le_refl]
+  · exact Nat.add_le_add_right (ZkE dom a) _
+lemma Zkn (f : Row → Row) (rest : List Nat) (a b z : Nat) (ka kb : Bool) :
+    ((Zab rest a b z ka kb).map observe).map (Zm f) =
       RF f z :: kept ka (RF f a) (kept kb (RF f b) (rest.map (RF f))) := by
-  cases ka <;> cases kb <;> simp only [Zaa, kept, Bool.false_eq_true, ite_true, ite_false, List.map_cons, List.map_map, Function.comp_def, RF]
-def Zco (u : Bool) (_R : List Nat) (T : Nat) (c : Zad) : Prop :=
-  ∃ (f : Row → Row) (roots : List Sig) (bank : List (ZA Row)), (∀ r, bit (f r) (W c.1) = true) ∧
-    ¬ZC (Zn f (observe (W T))) ∧ ZI u (roots.map observe) c.2.2.1 bank ∧ PS u f bank c.2.2.2 ∧
-    ∀ p bank, ZI u (roots.map observe) p bank → Zo u bank (Zn f (observe (W T))) → c.2.1 ≤ p
-lemma Zor {u R T c k rest a b o ka kb} (hc : Zco u R T c) (ho : Zcl u o = true)
-    (nd : (Zaa rest a b (nb o a b) ka kb).Nodup)
+  cases ka <;> cases kb <;> simp only [Zab, kept, Bool.false_eq_true, ite_true, ite_false, List.map_cons, List.map_map, Function.comp_def, RF]
+def ZbW (u : Bool) (_R : List Nat) (T : Nat) (c : ZP) : Prop :=
+  ∃ (f : Row → Row) (roots : List Sig) (bank : List (Zv Row)), (∀ r, bit (f r) (W c.1) = true) ∧
+    ¬Zz (Zm f (observe (W T))) ∧ ZD u (roots.map observe) c.2.2.1 bank ∧ PS u f bank c.2.2.2 ∧
+    ∀ p bank, ZD u (roots.map observe) p bank → Zn u bank (Zm f (observe (W T))) → c.2.1 ≤ p
+lemma Zqk {u R T c k rest a b o ka kb} (hc : ZbW u R T c) (ho : Zch u o = true)
+    (nd : (Zab rest a b (nb o a b) ka kb).Nodup)
     (h : Zgz u k rest a b (nb o a b) ka kb c = true) :
-    ZF u (W T) k (Zaa rest a b (nb o a b) ka kb).toFinset := by
+    ZB u (W T) k (Zab rest a b (nb o a b) ka kb).toFinset := by
   obtain ⟨f, roots, bank, dom, nc, hr, hP, lo⟩ := hc
   unfold Zgz at h
-  cases hr0 : ZaF u c.1 c.2.2.2 rest 0 with
+  cases hr0 : Zao u c.1 c.2.2.2 rest 0 with
   | none => rw [hr0] at h; exact Bool.noConfusion h
   | some s0 =>
     rw [hr0] at h; dsimp only at h
@@ -1239,94 +1242,94 @@ lemma Zor {u R T c k rest a b o ka kb} (hc : Zco u R T c) (ho : Zcl u o = true)
       · rfl
     simp only [show (kb && !(cb || avD u c.1 c.2.2.2 mb)) = false by cases kb; rfl; simp only [Bool.true_and, hkb rfl, Bool.not_true], Bool.false_eq_true, ↓reduceIte] at h
     have hsum : s0 + ((bif cz then 1 else 0) + ((bif ka && ca then 1 else 0) + (bif kb && cb then 1 else 0))) =
-        (sumc c.1 rest + cn c.1 (nb o a b)) + (ZbH c.1 ka a + ZbH c.1 kb b) := by
+        (sumc c.1 rest + cn c.1 (nb o a b)) + (ZbI c.1 ka a + ZbI c.1 kb b) := by
       have e1 : (bif cz then 1 else 0) = cn c.1 (nb o a b) := rfl
-      have e2 : (bif ka && ca then 1 else 0) = ZbH c.1 ka a := by cases ka <;> rfl
-      have e3 : (bif kb && cb then 1 else 0) = ZbH c.1 kb b := by cases kb <;> rfl
+      have e2 : (bif ka && ca then 1 else 0) = ZbI c.1 ka a := by cases ka <;> rfl
+      have e3 : (bif kb && cb then 1 else 0) = ZbI c.1 kb b := by cases kb <;> rfl
       rw [← hs0, e1, e2, e3]; omega
-    have key : ∃ q bank', ZI u (roots.map observe) q bank' ∧ PS u f bank' c.2.2.2 ∧ Zo u bank' (RF f (nb o a b)) ∧
-        (∀ v, Zo u bank v → Zo u bank' v) ∧
-        k + q < c.2.1 + ((sumc c.1 rest + cn c.1 (nb o a b)) + (ZbH c.1 ka a + ZbH c.1 kb b)) := by
+    have key : ∃ q bank', ZD u (roots.map observe) q bank' ∧ PS u f bank' c.2.2.2 ∧ Zn u bank' (RF f (nb o a b)) ∧
+        (∀ v, Zn u bank v → Zn u bank' v) ∧
+        k + q < c.2.1 + ((sumc c.1 rest + cn c.1 (nb o a b)) + (ZbI c.1 ka a + ZbI c.1 kb b)) := by
       cases hz : cz || avD u c.1 c.2.2.2 mz
       · simp only [hz, Bool.false_eq_true, ↓reduceIte, Bool.and_eq_true, Nat.blt_eq] at h
         obtain ⟨⟨ha', hb'⟩, hlt⟩ := h
-        obtain ⟨next, n1, n2, n3, n4⟩ := Zop o a b ho hr hP (ZbD dom hP ha') (ZbD dom hP hb')
+        obtain ⟨next, n1, n2, n3, n4⟩ := Zqi o a b ho hr hP (ZbC dom hP ha') (ZbC dom hP hb')
         refine ⟨_, next, n1, n2, n3, n4, ?_⟩
         simp only [Nat.add_eq] at hlt
         rw [hsum] at hlt
         exact hlt
       · simp only [hz, ↓reduceIte, Nat.blt_eq] at h
-        refine ⟨_, bank, hr, hP, ZbD dom hP hz, fun _ h => h, ?_⟩
+        refine ⟨_, bank, hr, hP, ZbC dom hP hz, fun _ h => h, ?_⟩
         simp only [Nat.add_eq] at h
         rw [hsum] at h
         exact h
     obtain ⟨q, bank', r1, r2, r3, hadv, r4⟩ := key
     intro k' hk run
-    have supp : supply u bank' (((Zaa rest a b (nb o a b) ka kb).map observe).map (Zn f)) := by
-      rw [ZkF]
+    have supp : supply u bank' (((Zab rest a b (nb o a b) ka kb).map observe).map (Zm f)) := by
+      rw [Zkn]
       intro v hv
       rcases List.mem_cons.mp hv with rfl | hv
       · exact r3
-      have kb' : ∀ v ∈ kept kb (RF f b) (rest.map (RF f)), Zo u bank' v := by
+      have kb' : ∀ v ∈ kept kb (RF f b) (rest.map (RF f)), Zn u bank' v := by
         intro v hv
         cases kb
         · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hv; exact hadv _ (h1 x hx)
         · rcases List.mem_cons.mp hv with rfl | hv
-          · exact ZbD dom r2 (hkb rfl)
+          · exact ZbC dom r2 (hkb rfl)
           · obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hv; exact hadv _ (h1 x hx)
       cases ka
       · exact kb' v hv
       · rcases List.mem_cons.mp hv with rfl | hv
-        · exact ZbD dom r2 (hka rfl)
+        · exact ZbC dom r2 (hka rfl)
         · exact kb' v hv
-    have bound := ZdI f (Zpt run _ nd rfl) nc r1 supp lo
-    rw [ZkF, Zbk] at bound
-    have m1 := ZhH dom ka a (kept kb (RF f b) (rest.map (RF f)))
-    have m2 := ZhH dom kb b (rest.map (RF f))
-    have m3 := ZkE dom rest
-    have m4 := ZkT dom (nb o a b)
+    have bound := ZdH f (Zsg run _ nd rfl) nc r1 supp lo
+    rw [Zkn, Zbk] at bound
+    have m1 := Zhx dom ka a (kept kb (RF f b) (rest.map (RF f)))
+    have m2 := Zhx dom kb b (rest.map (RF f))
+    have m3 := Zkm dom rest
+    have m4 := ZkE dom (nb o a b)
     omega
-def ZK (u : Bool) (Z : List ZB) (c : Nat × List (Nat × Nat × Nat)) : Zad :=
+def ZM (u : Bool) (Z : List ZG) (c : Nat × List (Nat × Nat × Nat)) : ZP :=
   let s := Z.getD c.1 (0, 0, [], false)
-  (s.1, s.2.1, c.2.length, ZjE u (ZjF s.1 s.2.2.1) c.2)
-lemma Zt {u R T} {Z : List ZB} {C : List (Nat × List (Nat × Nat × Nat))} (hZ : ∀ s ∈ Z, Zc u R T s)
-    (hC : C.all (fun c => Nat.blt c.1 Z.length) = true) : ∀ c ∈ C.map (ZK u Z), Zco u R T c := by
+  (s.1, s.2.1, c.2.length, Zjh u (Zji s.1 s.2.2.1) c.2)
+lemma Zw {u R T} {Z : List ZG} {C : List (Nat × List (Nat × Nat × Nat))} (hZ : ∀ s ∈ Z, Zd u R T s)
+    (hC : C.all (fun c => Nat.blt c.1 Z.length) = true) : ∀ c ∈ C.map (ZM u Z), ZbW u R T c := by
   intro c hc
   obtain ⟨q, hq, rfl⟩ := List.mem_map.mp hc
   have hi : q.1 < Z.length := by simpa only [Nat.blt_eq] using List.all_eq_true.mp hC q hq
   have hm : Z.getD q.1 (0, 0, [], false) ∈ Z := by
     rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem hi]; exact List.getElem_mem hi
   obtain ⟨⟨f, roots, dom, base, nc, lo⟩, hv⟩ := hZ _ hm
-  have ps : PS u f (roots.map observe) (ZjF (Z.getD q.1 (0, 0, [], false)).1 (Z.getD q.1 (0, 0, [], false)).2.2.1) := by
+  have ps : PS u f (roots.map observe) (Zji (Z.getD q.1 (0, 0, [], false)).1 (Z.getD q.1 (0, 0, [], false)).2.2.1) := by
     intro v hv'
     obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hv'
     rw [Zgx dom]
     exact base _ (List.mem_map_of_mem (hv j hj))
-  obtain ⟨bank, b1, b2⟩ := Zoq q.2 (ZI.start (u := u) (roots := roots.map observe)) ps
-  exact ⟨f, roots, bank, dom, nc, by simpa only [ZK, Nat.zero_add] using b1, b2, lo⟩
-def Zbe (_l : List Nat) (v : Nat) : Nat := v
-lemma Zos : ∀ (l : List Nat) (_hl : ∀ i ∈ l, i < 5) {a b : Nat}, W (Zbe l a) = W (Zbe l b) → W a = W b := by
+  obtain ⟨bank, b1, b2⟩ := Zqj q.2 (ZD.start (u := u) (roots := roots.map observe)) ps
+  exact ⟨f, roots, bank, dom, nc, by simpa only [ZM, Nat.zero_add] using b1, b2, lo⟩
+def Zbf (_l : List Nat) (v : Nat) : Nat := v
+lemma Zql : ∀ (l : List Nat) (_hl : ∀ i ∈ l, i < 5) {a b : Nat}, W (Zbf l a) = W (Zbf l b) → W a = W b := by
   intro l hl a b h
   exact h
-def ZiE (_T : Nat) (l : List Nat) : Bool := l.all (fun i => Nat.blt i 5) && l.isEmpty
-lemma ZkU {u T k} (l : List Nat) (hT : ZiE T l = true) (s : List Nat)
-    (h : ZF u (W T) k ((s.map (Zbe l)).map W).toFinset) : ZF u (W T) k (s.map W).toFinset := by
-  rw [show (s.map (Zbe l)) = s from List.map_id s] at h
+def Ziu (_T : Nat) (l : List Nat) : Bool := l.all (fun i => Nat.blt i 5) && l.isEmpty
+lemma ZkF {u T k} (l : List Nat) (hT : Ziu T l = true) (s : List Nat)
+    (h : ZB u (W T) k ((s.map (Zbf l)).map W).toFinset) : ZB u (W T) k (s.map W).toFinset := by
+  rw [show (s.map (Zbf l)) = s from List.map_id s] at h
   exact h
 def only (l : List Nat) (p n a : Nat) : Bool :=
   Nat.blt p 64 && Nat.blt n 64 && l.all (fun x => !(Nat.testBit x p) || Nat.testBit x n || Nat.beq x a)
 abbrev KwD := Empty
 abbrev KwM := Empty
-def Zw (q : KwD) : KwM := q
-def ZkV (_T : Nat) (_q : KwD) : Bool := false
-def Zot (_l : List Nat) (_q : KwM) : Bool := false
-lemma Zpw {T k : Nat} {l : List Nat} (nd : (l.map W).Nodup) (size : l.length = k + 1) (lt : ∀ x ∈ l, x < 2 ^ 64) (q : KwD)
-    (hT : ZkV T q = true) (h : Zot l (Zw q) = true) : ZF false (W T) k (l.map W).toFinset := by
+def Zy (q : KwD) : KwM := q
+def ZkG (_T : Nat) (_q : KwD) : Bool := false
+def Zqm (_l : List Nat) (_q : KwM) : Bool := false
+lemma Zsj {T k : Nat} {l : List Nat} (nd : (l.map W).Nodup) (size : l.length = k + 1) (lt : ∀ x ∈ l, x < 2 ^ 64) (q : KwD)
+    (hT : ZkG T q = true) (h : Zqm l (Zy q) = true) : ZB false (W T) k (l.map W).toFinset := by
   cases q
 def ofL : List Nat → Nat
   | [] => 0
   | x :: xs => Nat.add x (Nat.mul (ofL xs) 1152921504606846976)
-lemma ZcF (x y : Nat) (h : x &&& y = 0) : x + y = x ^^^ y := by
+lemma Zcz (x y : Nat) (h : x &&& y = 0) : x + y = x ^^^ y := by
   induction x using Nat.strong_induction_on generalizing y with
   | ind x ih =>
     by_cases hx : x = 0
@@ -1375,34 +1378,34 @@ lemma ZgA (a b : Nat) : b - (a &&& b) = (a &&& b) ^^^ b := by
     apply Nat.eq_of_testBit_eq; intro i
     simp only [Nat.testBit_xor, Nat.testBit_and]
     cases a.testBit i <;> cases b.testBit i <;> rfl
-  have hadd := ZcF (a &&& b) ((a &&& b) ^^^ b) h0
+  have hadd := Zcz (a &&& b) ((a &&& b) ^^^ b) h0
   rw [h1] at hadd
   omega
-lemma Zbf {a b K : Nat} (ha : a < 2 ^ K) : Nat.sub a (Nat.land a b) < 2 ^ K :=
+lemma Zbg {a b K : Nat} (ha : a < 2 ^ K) : Nat.sub a (Nat.land a b) < 2 ^ K :=
   Nat.lt_of_le_of_lt (Nat.sub_le _ _) ha
-lemma ZaL (a b i : Nat) : (Nat.sub a (Nat.land a b)).testBit i = (a.testBit i && !(b.testBit i)) := by
+lemma ZaM (a b i : Nat) : (Nat.sub a (Nat.land a b)).testBit i = (a.testBit i && !(b.testBit i)) := by
   change (a - (a &&& b)).testBit i = _
   rw [Nat.and_comm a b]
   have he := ZgA b a
   rw [he, Nat.testBit_xor, Nat.testBit_and]
   cases a.testBit i <;> cases b.testBit i <;> rfl
-lemma Zdt {K v : Nat} : Nat.sub (2 ^ K - 1) v < 2 ^ K := by
+lemma Zdo {K v : Nat} : Nat.sub (2 ^ K - 1) v < 2 ^ K := by
   change (2 ^ K - 1) - v < 2 ^ K
   have hpos : 0 < 2 ^ K := Nat.two_pow_pos K
   omega
-lemma ZjG {K v : Nat} (hv : v < 2 ^ K) : Nat.land (2 ^ K - 1) v = v := by
+lemma Zjj {K v : Nat} (hv : v < 2 ^ K) : Nat.land (2 ^ K - 1) v = v := by
   apply Nat.eq_of_testBit_eq; intro i
-  rw [ZP, Nat.testBit_two_pow_sub_one]
+  rw [ZQ, Nat.testBit_two_pow_sub_one]
   by_cases hi : i < K
   · simp only [hi, decide_true, Bool.true_and]
   · have hv0 : v.testBit i = false := Nat.testBit_eq_false_of_lt (Nat.lt_of_lt_of_le hv (Nat.pow_le_pow_right (by omega) (by omega)))
     simp only [hi, hv0, decide_false, Bool.false_and]
-lemma Zdu {K v : Nat} (hv : v < 2 ^ K) {i : Nat} (hi : i < K) :
+lemma Zdp {K v : Nat} (hv : v < 2 ^ K) {i : Nat} (hi : i < K) :
     (Nat.sub (2 ^ K - 1) v).testBit i = !(v.testBit i) := by
-  conv_lhs => rw [← ZjG hv]
-  rw [ZaL, Nat.testBit_two_pow_sub_one]
+  conv_lhs => rw [← Zjj hv]
+  rw [ZaM, Nat.testBit_two_pow_sub_one]
   simp only [hi, decide_true, Bool.true_and]
-lemma Zbb {K m : Nat} (hm : m < 2 ^ K) (hne : Nat.beq m (2 ^ K - 1) = false) :
+lemma Zbc {K m : Nat} (hm : m < 2 ^ K) (hne : Nat.beq m (2 ^ K - 1) = false) :
     ∃ idx < K, m.testBit idx = false := by
   by_contra h
   have hm_eq : m = 2 ^ K - 1 := by
@@ -1417,29 +1420,29 @@ lemma Zbb {K m : Nat} (hm : m < 2 ^ K) (hne : Nat.beq m (2 ^ K - 1) = false) :
       exact Nat.testBit_eq_false_of_lt (Nat.lt_of_lt_of_le hm (Nat.pow_le_pow_right (by omega) (by omega)))
   rw [hm_eq, Nat.beq_refl] at hne
   exact Bool.noConfusion hne
-def ZT (N : Nat) : Nat → Nat
+def ZU (N : Nat) : Nat → Nat
   | 0 => 0
-  | m + 1 => Nat.add 1 (Nat.mul (ZT N m) (Nat.pow 2 N))
-lemma ZcI (N : Nat) : ∀ (m x : Nat), x < 2 ^ N → Nat.mul x (ZT N m) < 2 ^ (m * N)
-  | 0, x, _ => by simp only [ZT, Nat.zero_mul, Nat.pow_zero]; exact Nat.zero_lt_one
+  | m + 1 => Nat.add 1 (Nat.mul (ZU N m) (Nat.pow 2 N))
+lemma ZcC (N : Nat) : ∀ (m x : Nat), x < 2 ^ N → Nat.mul x (ZU N m) < 2 ^ (m * N)
+  | 0, x, _ => by simp only [ZU, Nat.zero_mul, Nat.pow_zero]; exact Nat.zero_lt_one
   | m + 1, x, hx => by
-    have ih := ZcI N m x hx
-    change x * (1 + ZT N m * 2 ^ N) < 2 ^ ((m + 1) * N)
-    rw [Nat.mul_add, Nat.mul_one, ← Nat.mul_assoc, Nat.mul_comm x (ZT N m), Nat.succ_mul, Nat.pow_add, Nat.mul_comm (2 ^ (m * N)) (2 ^ N)]
-    have h1 : x * ZT N m + 1 ≤ 2 ^ (m * N) := ih
-    calc x + ZT N m * x * 2 ^ N < 2 ^ N + ZT N m * x * 2 ^ N := Nat.add_lt_add_right hx _
-      _ = ZT N m * x * 2 ^ N + 2 ^ N := Nat.add_comm _ _
-      _ = (x * ZT N m + 1) * 2 ^ N := by rw [Nat.mul_comm (ZT N m) x, Nat.add_mul, Nat.one_mul]
+    have ih := ZcC N m x hx
+    change x * (1 + ZU N m * 2 ^ N) < 2 ^ ((m + 1) * N)
+    rw [Nat.mul_add, Nat.mul_one, ← Nat.mul_assoc, Nat.mul_comm x (ZU N m), Nat.succ_mul, Nat.pow_add, Nat.mul_comm (2 ^ (m * N)) (2 ^ N)]
+    have h1 : x * ZU N m + 1 ≤ 2 ^ (m * N) := ih
+    calc x + ZU N m * x * 2 ^ N < 2 ^ N + ZU N m * x * 2 ^ N := Nat.add_lt_add_right hx _
+      _ = ZU N m * x * 2 ^ N + 2 ^ N := Nat.add_comm _ _
+      _ = (x * ZU N m + 1) * 2 ^ N := by rw [Nat.mul_comm (ZU N m) x, Nat.add_mul, Nat.one_mul]
       _ ≤ 2 ^ (m * N) * 2 ^ N := Nat.mul_le_mul_right _ h1
       _ = 2 ^ N * 2 ^ (m * N) := Nat.mul_comm _ _
-lemma ZcJ (N : Nat) : ∀ (m x : Nat), x < 2 ^ N → ∀ i j, i < m → j < N →
-    (Nat.mul x (ZT N m)).testBit (i * N + j) = x.testBit j
+lemma ZcD (N : Nat) : ∀ (m x : Nat), x < 2 ^ N → ∀ i j, i < m → j < N →
+    (Nat.mul x (ZU N m)).testBit (i * N + j) = x.testBit j
   | 0, _, _, i, _, hi, _ => by omega
   | m + 1, x, hx, i, j, hi, hj => by
-    have e : Nat.mul x (ZT N (m + 1)) = 2 ^ N * Nat.mul x (ZT N m) + x := by
-      change x * (1 + ZT N m * 2 ^ N) = _
-      rw [Nat.mul_add, Nat.mul_one, Nat.add_comm x, ← Nat.mul_assoc, Nat.mul_comm x (ZT N m)]
-      rw [Nat.mul_comm (ZT N m) x, Nat.mul_comm (x * ZT N m) (2 ^ N)]
+    have e : Nat.mul x (ZU N (m + 1)) = 2 ^ N * Nat.mul x (ZU N m) + x := by
+      change x * (1 + ZU N m * 2 ^ N) = _
+      rw [Nat.mul_add, Nat.mul_one, Nat.add_comm x, ← Nat.mul_assoc, Nat.mul_comm x (ZU N m)]
+      rw [Nat.mul_comm (ZU N m) x, Nat.mul_comm (x * ZU N m) (2 ^ N)]
       rfl
     rw [e, Nat.testBit_two_pow_mul_add _ hx]
     cases i with
@@ -1450,16 +1453,16 @@ lemma ZcJ (N : Nat) : ∀ (m x : Nat), x < 2 ^ N → ∀ i j, i < m → j < N �
         omega
       simp only [hge, ↓reduceIte]
       rw [Nat.succ_mul, Nat.add_assoc, Nat.add_comm N j, ← Nat.add_assoc, Nat.add_sub_cancel]
-      exact ZcJ N m x hx i' j (by omega) hj
+      exact ZcD N m x hx i' j (by omega) hj
 def Zag (blkM pow2N : Nat) (w : Nat) : List Nat → Nat
   | [] => 0
-  | m :: ms => Nat.lor (bif ZcH w m then blkM else 0) (Nat.mul (Zag blkM pow2N w ms) pow2N)
-lemma ZjH (N w : Nat) : ∀ P : List Nat,
+  | m :: ms => Nat.lor (bif ZcB w m then blkM else 0) (Nat.mul (Zag blkM pow2N w ms) pow2N)
+lemma Zjk (N w : Nat) : ∀ P : List Nat,
     Zag (Nat.sub (Nat.pow 2 N) 1) (Nat.pow 2 N) w (P.map (Nat.pow 2)) < 2 ^ (P.length * N)
   | [] => by simp only [List.map_nil, Zag, List.length_nil, Nat.zero_mul, Nat.pow_zero, Nat.lt_one_iff]
   | p :: ps => by
-    have ih := ZjH N w ps
-    simp only [List.map_cons, Zag, List.length_cons, Nat.succ_mul, ZaK]
+    have ih := Zjk N w ps
+    simp only [List.map_cons, Zag, List.length_cons, Nat.succ_mul, ZaL]
     apply Nat.or_lt_two_pow
     · have h1 : (bif w.testBit p then Nat.sub (Nat.pow 2 N) 1 else 0) < 2 ^ N := by
         cases w.testBit p
@@ -1469,11 +1472,11 @@ lemma ZjH (N w : Nat) : ∀ P : List Nat,
     · change Zag (Nat.sub (Nat.pow 2 N) 1) (Nat.pow 2 N) w (ps.map (Nat.pow 2)) * 2 ^ N < 2 ^ (ps.length * N + N)
       rw [Nat.pow_add]
       exact Nat.mul_lt_mul_of_pos_right ih (Nat.two_pow_pos N)
-lemma ZjI (N w : Nat) : ∀ (P : List Nat) i j (hi : i < P.length) (_hj : j < N),
+lemma Zjl (N w : Nat) : ∀ (P : List Nat) i j (hi : i < P.length) (_hj : j < N),
     (Zag (Nat.sub (Nat.pow 2 N) 1) (Nat.pow 2 N) w (P.map (Nat.pow 2))).testBit (i * N + j) = w.testBit P[i]
   | [], _, _, hi, _ => by simp only [List.length_nil, Nat.not_lt_zero] at hi
   | p :: ps, i, j, hi, hj => by
-    simp only [List.map_cons, Zag, Zam, ZaK]
+    simp only [List.map_cons, Zag, Zal, ZaL]
     have hblk : (bif w.testBit p then Nat.sub (Nat.pow 2 N) 1 else 0) < 2 ^ N := by
       cases w.testBit p
       · exact Nat.two_pow_pos N
@@ -1507,32 +1510,32 @@ lemma ZjI (N w : Nat) : ∀ (P : List Nat) i j (hi : i < P.length) (_hj : j < N)
       rw [decide_eq_true hge, Bool.true_and]
       have hsub : i' * N + N + j - N = i' * N + j := by omega
       rw [hsub]
-      exact ZjI N w ps i' j (by simp only [List.length_cons, Nat.add_lt_add_iff_right] at hi; exact hi) hj
-def ZO (w : Nat) : List Nat → Nat
+      exact Zjl N w ps i' j (by simp only [List.length_cons, Nat.add_lt_add_iff_right] at hi; exact hi) hj
+def ZN (w : Nat) : List Nat → Nat
   | [] => 0
-  | m :: ms => Nat.lor (bif ZcH w m then 1 else 0) (Nat.mul (ZO w ms) 2)
-lemma Zcc (w : Nat) : ∀ Q : List Nat, ZO w (Q.map (Nat.pow 2)) < 2 ^ Q.length
-  | [] => by simp only [List.map_nil, ZO, List.length_nil, Nat.pow_zero, Nat.lt_one_iff]
+  | m :: ms => Nat.lor (bif ZcB w m then 1 else 0) (Nat.mul (ZN w ms) 2)
+lemma ZbX (w : Nat) : ∀ Q : List Nat, ZN w (Q.map (Nat.pow 2)) < 2 ^ Q.length
+  | [] => by simp only [List.map_nil, ZN, List.length_nil, Nat.pow_zero, Nat.lt_one_iff]
   | q :: qs => by
-    have ih := Zcc w qs
-    simp only [List.map_cons, ZO, List.length_cons, Nat.pow_succ, ZaK]
-    change ((bif w.testBit q then 1 else 0) ||| (ZO w (qs.map (Nat.pow 2)) * 2)) < 2 ^ qs.length * 2
+    have ih := ZbX w qs
+    simp only [List.map_cons, ZN, List.length_cons, Nat.pow_succ, ZaL]
+    change ((bif w.testBit q then 1 else 0) ||| (ZN w (qs.map (Nat.pow 2)) * 2)) < 2 ^ qs.length * 2
     rw [show 2 ^ qs.length * 2 = 2 ^ (qs.length + 1) by rw [Nat.pow_succ]]
     apply Nat.or_lt_two_pow
     · have h1 : (bif w.testBit q then 1 else 0) < 2 ^ 1 := by cases w.testBit q <;> decide
       exact Nat.lt_of_lt_of_le h1 (Nat.pow_le_pow_right (by omega) (by omega))
     · rw [Nat.pow_succ]; exact Nat.mul_lt_mul_of_pos_right ih (by decide)
-lemma Zdv (w : Nat) : ∀ (Q : List Nat) j (hj : j < Q.length),
-    (ZO w (Q.map (Nat.pow 2))).testBit j = w.testBit Q[j]
+lemma Zdq (w : Nat) : ∀ (Q : List Nat) j (hj : j < Q.length),
+    (ZN w (Q.map (Nat.pow 2))).testBit j = w.testBit Q[j]
   | [], _, hj => by simp only [List.length_nil, Nat.not_lt_zero] at hj
   | q :: qs, j, hj => by
-    simp only [List.map_cons, ZO, Zam, ZaK]
+    simp only [List.map_cons, ZN, Zal, ZaL]
     cases j with
     | zero =>
       simp only [List.getElem_cons_zero]
-      have h2 : (Nat.mul (ZO w (qs.map (Nat.pow 2))) 2).testBit 0 = false := by
-        change (ZO w (qs.map (Nat.pow 2)) * 2).testBit 0 = false
-        rw [show ZO w (qs.map (Nat.pow 2)) * 2 = ZO w (qs.map (Nat.pow 2)) <<< 1 from (Nat.shiftLeft_eq _ 1).symm, Nat.testBit_shiftLeft]
+      have h2 : (Nat.mul (ZN w (qs.map (Nat.pow 2))) 2).testBit 0 = false := by
+        change (ZN w (qs.map (Nat.pow 2)) * 2).testBit 0 = false
+        rw [show ZN w (qs.map (Nat.pow 2)) * 2 = ZN w (qs.map (Nat.pow 2)) <<< 1 from (Nat.shiftLeft_eq _ 1).symm, Nat.testBit_shiftLeft]
         simp only [Nat.not_le_of_gt Nat.zero_lt_one, decide_false, Bool.false_and]
       rw [h2, Bool.or_false]
       cases w.testBit q <;> rfl
@@ -1543,10 +1546,10 @@ lemma Zdv (w : Nat) : ∀ (Q : List Nat) j (hj : j < Q.length),
         have : (bif w.testBit q then 1 else 0) < 2 ^ 1 := by cases w.testBit q <;> decide
         exact Nat.lt_of_lt_of_le this (Nat.pow_le_pow_right (by omega) (by omega))
       rw [h1, Bool.false_or]
-      change (ZO w (qs.map (Nat.pow 2)) * 2).testBit (j' + 1) = _
-      rw [show ZO w (qs.map (Nat.pow 2)) * 2 = ZO w (qs.map (Nat.pow 2)) <<< 1 from (Nat.shiftLeft_eq _ 1).symm, Nat.testBit_shiftLeft]
+      change (ZN w (qs.map (Nat.pow 2)) * 2).testBit (j' + 1) = _
+      rw [show ZN w (qs.map (Nat.pow 2)) * 2 = ZN w (qs.map (Nat.pow 2)) <<< 1 from (Nat.shiftLeft_eq _ 1).symm, Nat.testBit_shiftLeft]
       simp only [show decide (j' + 1 ≥ 1) = true by simp, Bool.true_and, Nat.add_sub_cancel]
-      exact Zdv w qs j' (by simp only [List.length_cons, Nat.add_lt_add_iff_right] at hj; exact hj)
+      exact Zdq w qs j' (by simp only [List.length_cons, Nat.add_lt_add_iff_right] at hj; exact hj)
 lemma ZgB {T k : Nat} {uB : Bool} {P Q l : List Nat} {mask : Nat}
     (hP : P.all (fun p => Nat.blt p 64 && T.testBit p) = true)
     (hQ : Q.all (fun q => Nat.blt q 64 && !(T.testBit q)) = true)
@@ -1555,8 +1558,8 @@ lemma ZgB {T k : Nat} {uB : Bool} {P Q l : List Nat} {mask : Nat}
     (hcov : ∀ i j (_hi : i < P.length) (_hj : j < Q.length), ∀ w ∈ l,
       mask.testBit (i * Q.length + j) = false →
       if uB = true then w.testBit P[i] = w.testBit Q[j] else (!(w.testBit P[i]) || w.testBit Q[j]) = true) :
-    ZF uB (W T) k (l.map W).toFinset := by
-  obtain ⟨idx, hidx, htb⟩ := Zbb hlt hne
+    ZB uB (W T) k (l.map W).toFinset := by
+  obtain ⟨idx, hidx, htb⟩ := Zbc hlt hne
   have hQpos : 0 < Q.length := by
     by_contra hq0
     have he0 : Q.length = 0 := by omega
@@ -1573,26 +1576,26 @@ lemma ZgB {T k : Nat} {uB : Bool} {P Q l : List Nat} {mask : Nat}
     fun w hw => hcov i j hi hj w hw (eidx.symm ▸ htb)
   intro k' _ run
   cases uB
-  · obtain ⟨v, hv, hvp, hvq⟩ := ZcE run rfl (r := ⟨P[i], hpi.1⟩) (s := ⟨Q[j], hqj.1⟩)
-      (by rw [ZG]; exact hpi.2) (by rw [ZG]; exact hqj.2)
+  · obtain ⟨v, hv, hvp, hvq⟩ := Zcy run rfl (r := ⟨P[i], hpi.1⟩) (s := ⟨Q[j], hqj.1⟩)
+      (by rw [ZC]; exact hpi.2) (by rw [ZC]; exact hqj.2)
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hv)
-    rw [ZG] at hvp hvq
+    rw [ZC] at hvp hvq
     have hwx := hw0 x hx
     simp only [hvp, hvq, Bool.not_true, Bool.false_or] at hwx; exact Bool.noConfusion hwx
-  · obtain ⟨v, hv, hne'⟩ := ZaZ run (r := ⟨P[i], hpi.1⟩) (s := ⟨Q[j], hqj.1⟩)
-      (by rw [ZG, ZG, hpi.2, hqj.2]; decide)
+  · obtain ⟨v, hv, hne'⟩ := Zba run (r := ⟨P[i], hpi.1⟩) (s := ⟨Q[j], hqj.1⟩)
+      (by rw [ZC, ZC, hpi.2, hqj.2]; decide)
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hv)
-    apply hne'; rw [ZG, ZG]; exact hw0 x hx
-def Zcp : Nat → List α → List α → List (List α)
+    apply hne'; rw [ZC, ZC]; exact hw0 x hx
+def Zck : Nat → List α → List α → List (List α)
   | _, acc, [] => bif acc.isEmpty then [] else [acc.reverse]
-  | 0, acc, x :: xs => acc.reverse :: Zcp 15 [x] xs
-  | n + 1, acc, x :: xs => Zcp n (x :: acc) xs
-def Zf (l : List α) : List (List α) := Zcp 16 [] l
-lemma Zou {l : List α} : ∀ {k : Nat} {acc : List α} {b : List α} {x : α},
-    b ∈ Zcp k acc l → x ∈ b → x ∈ acc ∨ x ∈ l := by
+  | 0, acc, x :: xs => acc.reverse :: Zck 15 [x] xs
+  | n + 1, acc, x :: xs => Zck n (x :: acc) xs
+def Zg (l : List α) : List (List α) := Zck 16 [] l
+lemma Zqn {l : List α} : ∀ {k : Nat} {acc : List α} {b : List α} {x : α},
+    b ∈ Zck k acc l → x ∈ b → x ∈ acc ∨ x ∈ l := by
   induction l with
   | nil =>
-    intro k acc b x hb hx; unfold Zcp at hb
+    intro k acc b x hb hx; unfold Zck at hb
     cases he : acc.isEmpty
     · rw [he, Bool.cond_false, List.mem_singleton] at hb; subst hb; exact Or.inl (List.mem_reverse.mp hx)
     · rw [he, Bool.cond_true] at hb; cases hb
@@ -1600,39 +1603,39 @@ lemma Zou {l : List α} : ∀ {k : Nat} {acc : List α} {b : List α} {x : α},
     intro k acc b x hb hx
     cases k with
     | zero =>
-      unfold Zcp at hb
+      unfold Zck at hb
       rcases List.mem_cons.mp hb with rfl | hb
       · exact Or.inl (List.mem_reverse.mp hx)
       · rcases ih hb hx with h | h
         · rw [List.mem_singleton] at h; subst h; exact Or.inr (List.mem_cons_self ..)
         · exact Or.inr (List.mem_cons_of_mem _ h)
     | succ n =>
-      unfold Zcp at hb
+      unfold Zck at hb
       rcases ih hb hx with h | h
       · rcases List.mem_cons.mp h with rfl | h
         · exact Or.inr (List.mem_cons_self ..)
         · exact Or.inl h
       · exact Or.inr (List.mem_cons_of_mem _ h)
-lemma Zov {l b : List α} {x : α} (hb : b ∈ Zf l) (hx : x ∈ b) : x ∈ l := by
-  rcases Zou hb hx with h | h
+lemma Zqo {l b : List α} {x : α} (hb : b ∈ Zg l) (hx : x ∈ b) : x ∈ l := by
+  rcases Zqn hb hx with h | h
   · cases h
   · exact h
 def Zbu (cs : List (List α)) (i : Nat) : Option α :=
   match nth cs (Nat.div i 16) with
   | some blk => nth blk (Nat.mod i 16)
   | none => none
-lemma ZcK {l : List α} {i : Nat} {x : α} (h : Zbu (Zf l) i = some x) : x ∈ l := by
+lemma ZcE {l : List α} {i : Nat} {x : α} (h : Zbu (Zg l) i = some x) : x ∈ l := by
   unfold Zbu at h
-  cases hb : nth (Zf l) (Nat.div i 16) with
+  cases hb : nth (Zg l) (Nat.div i 16) with
   | none => rw [hb] at h; cases h
-  | some blk => rw [hb] at h; exact Zov (ZbA hb) (ZbA h)
-abbrev ZH := List Zad × List KwD × List (List Nat) × List Nat × List Nat
-def ZH.cuts (t : ZH) : List Zad := t.1
-def ZH.kws (t : ZH) : List KwD := t.2.1
-def ZH.perms (t : ZH) : List (List Nat) := t.2.2.1
-def ZH.mts (t : ZH) : List Nat := t.2.2.2.1
-def ZH.xts (t : ZH) : List Nat := t.2.2.2.2
-def ZdK (u : Bool) (k n0 n1 nl : Nat) (cuts : List (List Zad)) (kwms : List (List KwM))
+  | some blk => rw [hb] at h; exact Zqo (Zbz hb) (Zbz h)
+abbrev ZL := List ZP × List KwD × List (List Nat) × List Nat × List Nat
+def ZL.cuts (t : ZL) : List ZP := t.1
+def ZL.kws (t : ZL) : List KwD := t.2.1
+def ZL.perms (t : ZL) : List (List Nat) := t.2.2.1
+def ZL.mts (t : ZL) : List Nat := t.2.2.2.1
+def ZL.xts (t : ZL) : List Nat := t.2.2.2.2
+def ZdJ (u : Bool) (k n0 n1 nl : Nat) (cuts : List (List ZP)) (kwms : List (List KwM))
     (perms : List (List Nat)) (nx : List (List (List Nat)))
     (rest : List Nat) (a b z : Nat) (ka kb : Bool) (i : Nat) : Bool :=
   bif Nat.blt i n0 then (match Zbu cuts i with
@@ -1641,28 +1644,28 @@ def ZdK (u : Bool) (k n0 n1 nl : Nat) (cuts : List (List Zad)) (kwms : List (Lis
   else bif Nat.blt i n1 then
     if !u && Nat.beq (Nat.add rest.length (Nat.add (bl ka) (bl kb))) k then
       match Zbu kwms (Nat.sub i n0) with
-      | some q => Zot (ZZ rest a b z ka kb) q
+      | some q => Zqm (Zaa rest a b z ka kb) q
       | none => false
     else false
   else
     let d := Nat.sub i n1
     match nth perms (Nat.div d nl), Zbu nx (Nat.mod d nl) with
     | some l, some s =>
-      let kd := ZZ rest a b z ka kb
+      let kd := Zaa rest a b z ka kb
       Nat.beq kd.length s.length &&
-      (bif l.isEmpty then kd.all (fun w => ZR w s) else kd.all (fun w => ZR (Zbe l w) s))
+      (bif l.isEmpty then kd.all (fun w => ZO w s) else kd.all (fun w => ZO (Zbf l w) s))
     | _, _ => false
-def ZQ : List (Nat × Nat × Nat × Nat) → List Nat
+def ZR : List (Nat × Nat × Nat × Nat) → List Nat
   | [] => [0]
-  | (_, _, _, kw) :: ws => match ZQ ws with | [] => [kw] | sf :: sfs => Nat.lor kw sf :: sf :: sfs
-def Zbv (u : Bool) (allM k rlen n0 n1 nl : Nat) (cuts : List (List Zad)) (kwms : List (List KwM))
+  | (_, _, _, kw) :: ws => match ZR ws with | [] => [kw] | sf :: sfs => Nat.lor kw sf :: sf :: sfs
+def Zbv (u : Bool) (allM k rlen n0 n1 nl : Nat) (cuts : List (List ZP)) (kwms : List (List KwM))
     (perms : List (List Nat)) (nx : List (List (List Nat)))
     (prefWs bsWs : List Nat) (a b z : Nat) (ka kb : Bool) (m : Nat) (hs : List Nat) : Option (List Nat) :=
   if Nat.blt k (Nat.add rlen (Nat.add (bl ka) (bl kb))) || !(Nat.beq m allM) then some hs
   else match hs with
-    | h :: hs' => if ZdK u k n0 n1 nl cuts kwms perms nx (prefWs ++ bsWs) a b z ka kb h then some hs' else none
+    | h :: hs' => if ZdJ u k n0 n1 nl cuts kwms perms nx (prefWs ++ bsWs) a b z ka kb h then some hs' else none
     | [] => none
-def ZY (u : Bool) (allM k rlen n0 n1 nl : Nat) (cuts : List (List Zad)) (kwms : List (List KwM))
+def ZZ (u : Bool) (allM k rlen n0 n1 nl : Nat) (cuts : List (List ZP)) (kwms : List (List KwM))
     (perms : List (List Nat)) (nx : List (List (List Nat)))
     (a b z kaM kbM kRest kz : Nat) (prefWs bsWs hs : List Nat) : Option (List Nat) :=
   let m0 := Nat.lor kRest kz
@@ -1676,38 +1679,38 @@ def ZY (u : Bool) (allM k rlen n0 n1 nl : Nat) (cuts : List (List Zad)) (kwms : 
   | none => none
   | some hs3 =>
   Zbv u allM k rlen n0 n1 nl cuts kwms perms nx prefWs bsWs a b z false false m0 hs3
-def ZaA (u : Bool) (allM k rlen n0 n1 nl : Nat) (cuts : List (List Zad)) (kwms : List (List KwM))
+def ZaC (u : Bool) (allM k rlen n0 n1 nl : Nat) (cuts : List (List ZP)) (kwms : List (List KwM))
     (perms : List (List Nat)) (nx : List (List (List Nat)))
     (s : List Nat) (a ua va kaM b ub vb kbM kRest : Nat) (prefWs bsWs hs : List Nat) : Option (List Nat) :=
   bif u then
     let z0 := Nat.land a b
-    match (if Nat.beq z0 0 || Nat.beq z0 full || ZR z0 s then some hs
-      else ZY true allM k rlen n0 n1 nl cuts kwms perms nx a b z0 kaM kbM kRest (Nat.xor (Nat.land ua ub) (Nat.land va vb)) prefWs bsWs hs) with
+    match (if Nat.beq z0 0 || Nat.beq z0 full || ZO z0 s then some hs
+      else ZZ true allM k rlen n0 n1 nl cuts kwms perms nx a b z0 kaM kbM kRest (Nat.xor (Nat.land ua ub) (Nat.land va vb)) prefWs bsWs hs) with
     | none => none
     | some hs1 =>
     let z1 := Nat.lor a b
-    match (if Nat.beq z1 0 || Nat.beq z1 full || ZR z1 s then some hs1
-      else ZY true allM k rlen n0 n1 nl cuts kwms perms nx a b z1 kaM kbM kRest (Nat.xor (Nat.lor ua ub) (Nat.lor va vb)) prefWs bsWs hs1) with
+    match (if Nat.beq z1 0 || Nat.beq z1 full || ZO z1 s then some hs1
+      else ZZ true allM k rlen n0 n1 nl cuts kwms perms nx a b z1 kaM kbM kRest (Nat.xor (Nat.lor ua ub) (Nat.lor va vb)) prefWs bsWs hs1) with
     | none => none
     | some hs2 =>
     let z2 := Nat.xor a (Nat.land a b)
-    match (if Nat.beq z2 0 || Nat.beq z2 full || ZR z2 s then some hs2
-      else ZY true allM k rlen n0 n1 nl cuts kwms perms nx a b z2 kaM kbM kRest (Nat.xor (Nat.sub ua (Nat.land ua ub)) (Nat.sub va (Nat.land va vb))) prefWs bsWs hs2) with
+    match (if Nat.beq z2 0 || Nat.beq z2 full || ZO z2 s then some hs2
+      else ZZ true allM k rlen n0 n1 nl cuts kwms perms nx a b z2 kaM kbM kRest (Nat.xor (Nat.sub ua (Nat.land ua ub)) (Nat.sub va (Nat.land va vb))) prefWs bsWs hs2) with
     | none => none
     | some hs3 =>
     let z3 := Nat.xor b (Nat.land a b)
-    if Nat.beq z3 0 || Nat.beq z3 full || ZR z3 s then some hs3
-    else ZY true allM k rlen n0 n1 nl cuts kwms perms nx a b z3 kaM kbM kRest (Nat.xor (Nat.sub ub (Nat.land ub ua)) (Nat.sub vb (Nat.land vb va))) prefWs bsWs hs3
+    if Nat.beq z3 0 || Nat.beq z3 full || ZO z3 s then some hs3
+    else ZZ true allM k rlen n0 n1 nl cuts kwms perms nx a b z3 kaM kbM kRest (Nat.xor (Nat.sub ub (Nat.land ub ua)) (Nat.sub vb (Nat.land vb va))) prefWs bsWs hs3
   else
     let z0 := Nat.land a b
-    match (if Nat.beq z0 0 || Nat.beq z0 full || ZR z0 s then some hs
-      else ZY false allM k rlen n0 n1 nl cuts kwms perms nx a b z0 kaM kbM kRest (Nat.land (Nat.land ua ub) (Nat.lor va vb)) prefWs bsWs hs) with
+    match (if Nat.beq z0 0 || Nat.beq z0 full || ZO z0 s then some hs
+      else ZZ false allM k rlen n0 n1 nl cuts kwms perms nx a b z0 kaM kbM kRest (Nat.land (Nat.land ua ub) (Nat.lor va vb)) prefWs bsWs hs) with
     | none => none
     | some hs1 =>
     let z1 := Nat.lor a b
-    if Nat.beq z1 0 || Nat.beq z1 full || ZR z1 s then some hs1
-    else ZY false allM k rlen n0 n1 nl cuts kwms perms nx a b z1 kaM kbM kRest (Nat.land (Nat.lor ua ub) (Nat.land va vb)) prefWs bsWs hs1
-def Zdz (u : Bool) (allM k rlen n0 n1 nl : Nat) (cuts : List (List Zad)) (kwms : List (List KwM))
+    if Nat.beq z1 0 || Nat.beq z1 full || ZO z1 s then some hs1
+    else ZZ false allM k rlen n0 n1 nl cuts kwms perms nx a b z1 kaM kbM kRest (Nat.land (Nat.lor ua ub) (Nat.land va vb)) prefWs bsWs hs1
+def Zdv (u : Bool) (allM k rlen n0 n1 nl : Nat) (cuts : List (List ZP)) (kwms : List (List KwM))
     (perms : List (List Nat)) (nx : List (List (List Nat)))
     (s : List Nat) (a ua va kaM : Nat) (prefWs : List Nat) :
     List (Nat × Nat × Nat × Nat) → List Nat → List Nat → Nat → List Nat → Option (List Nat)
@@ -1715,59 +1718,59 @@ def Zdz (u : Bool) (allM k rlen n0 n1 nl : Nat) (cuts : List (List Zad)) (kwms :
   | (b, ub, vb, kbM) :: bs, _ :: bsWs, _ :: sfs, prefK, hs =>
     let sfAfter := match sfs with | x :: _ => x | [] => 0
     let kRest := Nat.lor prefK sfAfter
-    match ZaA u allM k rlen n0 n1 nl cuts kwms perms nx s a ua va kaM b ub vb kbM kRest prefWs bsWs hs with
+    match ZaC u allM k rlen n0 n1 nl cuts kwms perms nx s a ua va kaM b ub vb kbM kRest prefWs bsWs hs with
     | none => none
-    | some hs' => Zdz u allM k rlen n0 n1 nl cuts kwms perms nx s a ua va kaM (b :: prefWs) bs bsWs sfs (Nat.lor prefK kbM) hs'
+    | some hs' => Zdv u allM k rlen n0 n1 nl cuts kwms perms nx s a ua va kaM (b :: prefWs) bs bsWs sfs (Nat.lor prefK kbM) hs'
   | _, _, _, _, hs => some hs
-def ZgC (u : Bool) (allM k rlen n0 n1 nl : Nat) (cuts : List (List Zad)) (kwms : List (List KwM))
+def ZgC (u : Bool) (allM k rlen n0 n1 nl : Nat) (cuts : List (List ZP)) (kwms : List (List KwM))
     (perms : List (List Nat)) (nx : List (List (List Nat)))
     (s : List Nat) (prefWs : List Nat) :
     List (Nat × Nat × Nat × Nat) → List Nat → List Nat → Nat → List Nat → Option (List Nat)
   | [], _, _, _, hs => some hs
   | (a, ua, va, kaM) :: as, _ :: asWs, _ :: sfs, prefK, hs =>
-    match Zdz u allM k rlen n0 n1 nl cuts kwms perms nx s a ua va kaM prefWs as asWs sfs prefK hs with
+    match Zdv u allM k rlen n0 n1 nl cuts kwms perms nx s a ua va kaM prefWs as asWs sfs prefK hs with
     | none => none
     | some hs' => ZgC u allM k rlen n0 n1 nl cuts kwms perms nx s (a :: prefWs) as asWs sfs (Nat.lor prefK kaM) hs'
   | _, _, _, _, hs => some hs
-def Zwk (u : Bool) (blkM pow2N repM allM : Nat) (PM QM : List Nat) (w : Nat) : Nat × Nat × Nat × Nat :=
+def ZxL (u : Bool) (blkM pow2N repM allM : Nat) (PM QM : List Nat) (w : Nat) : Nat × Nat × Nat × Nat :=
   let uw := Zag blkM pow2N w PM
-  let vw := Nat.mul (ZO w QM) repM
+  let vw := Nat.mul (ZN w QM) repM
   let vw' := bif u then vw else Nat.sub allM vw
   (w, uw, vw', bif u then Nat.xor uw vw' else Nat.land uw vw')
-def ZkW (u : Bool) (T : Nat) (k n0 n1 nl blkM pow2N repM allM : Nat) (PM QM : List Nat)
-    (cuts : List (List Zad)) (kwms : List (List KwM))
+def ZkH (u : Bool) (T : Nat) (k n0 n1 nl blkM pow2N repM allM : Nat) (PM QM : List Nat)
+    (cuts : List (List ZP)) (kwms : List (List KwM))
     (perms : List (List Nat)) (nx : List (List (List Nat)))
     (s hs : List Nat) : Option (List Nat) :=
-  if !(asc s && !(ZR T s)) then none
+  if !(asc s && !(ZO T s)) then none
   else
-    let winfo := s.map (Zwk u blkM pow2N repM allM PM QM)
-    ZgC u allM k (s.length - 2) n0 n1 nl cuts kwms perms nx s [] winfo s (ZQ winfo) 0 hs
-def ZbI (u : Bool) (T k n0 n1 nl blkM pow2N repM allM : Nat) (PM QM : List Nat)
-    (cuts : List (List Zad)) (kwms : List (List KwM)) (perms : List (List Nat)) (nx : List (List (List Nat))) :
+    let winfo := s.map (ZxL u blkM pow2N repM allM PM QM)
+    ZgC u allM k (s.length - 2) n0 n1 nl cuts kwms perms nx s [] winfo s (ZR winfo) 0 hs
+def ZbJ (u : Bool) (T k n0 n1 nl blkM pow2N repM allM : Nat) (PM QM : List Nat)
+    (cuts : List (List ZP)) (kwms : List (List KwM)) (perms : List (List Nat)) (nx : List (List (List Nat))) :
     List (List Nat) → List Nat → Bool
   | [], _ => true
   | s :: ss, hs =>
-    match ZkW u T k n0 n1 nl blkM pow2N repM allM PM QM cuts kwms perms nx s hs with
+    match ZkH u T k n0 n1 nl blkM pow2N repM allM PM QM cuts kwms perms nx s hs with
     | none => false
-    | some hs' => ZbI u T k n0 n1 nl blkM pow2N repM allM PM QM cuts kwms perms nx ss hs'
-abbrev ZE (u : Bool) (R : List Nat) (T : Nat) (t : ZH) : Prop :=
-  (∀ c ∈ t.cuts, Zco u R T c) ∧ t.kws.all (ZkV T) = true ∧ t.perms.all (ZiE T) = true ∧
+    | some hs' => ZbJ u T k n0 n1 nl blkM pow2N repM allM PM QM cuts kwms perms nx ss hs'
+abbrev ZH (u : Bool) (R : List Nat) (T : Nat) (t : ZL) : Prop :=
+  (∀ c ∈ t.cuts, ZbW u R T c) ∧ t.kws.all (ZkG T) = true ∧ t.perms.all (Ziu T) = true ∧
   t.mts.all (fun p => Nat.blt p 64 && T.testBit p) = true ∧
   t.xts.all (fun n => Nat.blt n 64 && !(T.testBit n)) = true
-def ZdL (T : Nat) (t : ZH) : Bool :=
-  t.kws.all (ZkV T) && t.perms.all (ZiE T) &&
+def ZdK (T : Nat) (t : ZL) : Bool :=
+  t.kws.all (ZkG T) && t.perms.all (Ziu T) &&
   t.mts.all (fun p => Nat.blt p 64 && tbF T p) &&
   t.xts.all (fun n => Nat.blt n 64 && !(tbF T n))
-lemma Zy {u R T t} (hc : ∀ c ∈ t.cuts, Zco u R T c) (h : ZdL T t = true) : ZE u R T t := by
-  simp only [ZdL, Zok, Bool.and_eq_true] at h
+lemma ZF {u R T t} (hc : ∀ c ∈ t.cuts, ZbW u R T c) (h : ZdK T t = true) : ZH u R T t := by
+  simp only [ZdK, Zqd, Bool.and_eq_true] at h
   exact ⟨hc, h.1.1.1, h.1.1.2, h.1.2, h.2⟩
-lemma ZkX {u R T t k next o rest a b ja jb i} (ht : ZE u R T t)
-    (hn : ∀ s ∈ next, ZF u (W T) k (s.map W).toFinset)
-    (ho4 : Zcl u o = true) (nk : (Zaa rest a b (nb o a b) ja jb).Nodup)
-    (sub : ∀ x ∈ ZZ rest a b (nb o a b) ja jb, x < 2 ^ 64)
-    (hi : ZdK u k t.cuts.length (t.cuts.length + t.kws.length) next.length (Zf t.cuts) (Zf (t.kws.map Zw)) t.perms (Zf next) rest a b (nb o a b) ja jb i = true) :
-    ZF u (W T) k (Zaa rest a b (nb o a b) ja jb).toFinset := by
-  unfold ZdK at hi
+lemma ZkI {u R T t k next o rest a b ja jb i} (ht : ZH u R T t)
+    (hn : ∀ s ∈ next, ZB u (W T) k (s.map W).toFinset)
+    (ho4 : Zch u o = true) (nk : (Zab rest a b (nb o a b) ja jb).Nodup)
+    (sub : ∀ x ∈ Zaa rest a b (nb o a b) ja jb, x < 2 ^ 64)
+    (hi : ZdJ u k t.cuts.length (t.cuts.length + t.kws.length) next.length (Zg t.cuts) (Zg (t.kws.map Zy)) t.perms (Zg next) rest a b (nb o a b) ja jb i = true) :
+    ZB u (W T) k (Zab rest a b (nb o a b) ja jb).toFinset := by
+  unfold ZdJ at hi
   dsimp only at hi
   cases h1 : Nat.blt i t.cuts.length
   · rw [h1, Bool.cond_false] at hi
@@ -1776,25 +1779,25 @@ lemma ZkX {u R T t k next o rest a b ja jb i} (ht : ZE u R T t)
       cases hp1 : nth t.perms (Nat.div (Nat.sub i (t.cuts.length + t.kws.length)) next.length) with
       | none => rw [hp1] at hi; exact Bool.noConfusion hi
       | some l =>
-        cases hn1 : Zbu (Zf next) (Nat.mod (Nat.sub i (t.cuts.length + t.kws.length)) next.length) with
+        cases hn1 : Zbu (Zg next) (Nat.mod (Nat.sub i (t.cuts.length + t.kws.length)) next.length) with
         | none => rw [hp1, hn1] at hi; exact Bool.noConfusion hi
         | some s =>
           rw [hp1, hn1] at hi
           dsimp only at hi
           simp only [Bool.and_eq_true] at hi
           obtain ⟨hlen, hall0⟩ := hi
-          have hall : ∀ x ∈ ZZ rest a b (nb o a b) ja jb, ZR (Zbe l x) s = true := by
+          have hall : ∀ x ∈ Zaa rest a b (nb o a b) ja jb, ZO (Zbf l x) s = true := by
             cases hel : l.isEmpty
             · rw [hel, Bool.cond_false, List.all_eq_true] at hall0; exact hall0
             · rw [hel, Bool.cond_true, List.all_eq_true] at hall0
               have hl0 : l = [] := by cases l with | nil => rfl | cons _ _ => exact False.elim (Bool.false_ne_true hel)
               subst hl0; exact hall0
-          have hsym := List.all_eq_true.mp ht.2.2.1 l (ZbA hp1)
+          have hsym := List.all_eq_true.mp ht.2.2.1 l (Zbz hp1)
           have hlt5 : ∀ j ∈ l, j < 5 := by
-            simp only [ZiE, Bool.and_eq_true, List.all_eq_true, Nat.blt_eq] at hsym; exact hsym.1
-          rw [← Zcm]
-          apply ZkU l hsym
-          have hsub : (((ZZ rest a b (nb o a b) ja jb).map (Zbe l)).map W).toFinset ⊆ (s.map W).toFinset := by
+            simp only [Ziu, Bool.and_eq_true, List.all_eq_true, Nat.blt_eq] at hsym; exact hsym.1
+          rw [← Zci]
+          apply ZkF l hsym
+          have hsub : (((Zaa rest a b (nb o a b) ja jb).map (Zbf l)).map W).toFinset ⊆ (s.map W).toFinset := by
             intro v hv
             rw [List.mem_toFinset, List.mem_map] at hv
             obtain ⟨y, hy, rfl⟩ := hv
@@ -1804,8 +1807,8 @@ lemma ZkX {u R T t k next o rest a b ja jb i} (ht : ZE u R T t)
             obtain ⟨y, hy, he⟩ := List.any_eq_true.mp hm
             rw [List.mem_toFinset]
             exact List.mem_map.mpr ⟨y, hy, by rw [Nat.eq_of_beq_eq_true he]⟩
-          have ndp : (((ZZ rest a b (nb o a b) ja jb).map (Zbe l)).map W).Nodup := by
-            have hgen : ∀ kr : List Nat, (kr.map W).Nodup → ((kr.map (Zbe l)).map W).Nodup := by
+          have ndp : (((Zaa rest a b (nb o a b) ja jb).map (Zbf l)).map W).Nodup := by
+            have hgen : ∀ kr : List Nat, (kr.map W).Nodup → ((kr.map (Zbf l)).map W).Nodup := by
               intro kr
               induction kr with
               | nil => intro _; exact List.nodup_nil
@@ -1814,40 +1817,40 @@ lemma ZkX {u R T t k next o rest a b ja jb i} (ht : ZE u R T t)
                 simp only [List.map_cons, List.nodup_cons, List.mem_map] at hd ⊢
                 refine ⟨?_, ih hd.2⟩
                 rintro ⟨_, ⟨y, hy, rfl⟩, he⟩
-                exact hd.1 ⟨y, hy, Zos l hlt5 he⟩
-            exact hgen _ (ZhF nk)
-          have hcard : (s.map W).toFinset.card ≤ (((ZZ rest a b (nb o a b) ja jb).map (Zbe l)).map W).toFinset.card := by
+                exact hd.1 ⟨y, hy, Zql l hlt5 he⟩
+            exact hgen _ (Zhv nk)
+          have hcard : (s.map W).toFinset.card ≤ (((Zaa rest a b (nb o a b) ja jb).map (Zbf l)).map W).toFinset.card := by
             rw [List.toFinset_card_of_nodup ndp, List.length_map, List.length_map, Nat.eq_of_beq_eq_true hlen]
             have hle := List.toFinset_card_le (s.map W)
             rw [List.length_map] at hle
             exact hle
           rw [Finset.eq_of_subset_of_card_le hsub hcard]
-          exact hn s (ZcK hn1)
+          exact hn s (ZcE hn1)
     · rw [h2, Bool.cond_true] at hi
       by_cases hkwu : (!u && Nat.beq (Nat.add rest.length (Nat.add (bl ja) (bl jb))) k) = true
       · simp only [hkwu, ite_true] at hi
-        cases hg : Zbu (Zf (t.kws.map Zw)) (Nat.sub i t.cuts.length) with
+        cases hg : Zbu (Zg (t.kws.map Zy)) (Nat.sub i t.cuts.length) with
         | none => rw [hg] at hi; exact Bool.noConfusion hi
         | some qm =>
           rw [hg] at hi
           dsimp only at hi
-          rw [← Zcm]
-          obtain ⟨q, hq, rfl⟩ := List.mem_map.mp (ZcK hg)
-          have hqok : ZkV T q = true := List.all_eq_true.mp ht.2.1 q hq
+          rw [← Zci]
+          obtain ⟨q, hq, rfl⟩ := List.mem_map.mp (ZcE hg)
+          have hqok : ZkG T q = true := List.all_eq_true.mp ht.2.1 q hq
           simp only [Bool.and_eq_true, Bool.not_eq_true'] at hkwu
           obtain ⟨hu, hlen⟩ := hkwu
-          have hlen' : (ZZ rest a b (nb o a b) ja jb).length = k + 1 := by
-            rw [ZdH]
+          have hlen' : (Zaa rest a b (nb o a b) ja jb).length = k + 1 := by
+            rw [ZdG]
             have e := Nat.eq_of_beq_eq_true hlen
-            cases ja <;> cases jb <;> simp only [Zaa, kept, Bool.false_eq_true, ite_true, ite_false, List.length_cons, List.length_map, bl, Bool.cond_true, Bool.cond_false, Nat.add_eq] at e ⊢ <;> omega
+            cases ja <;> cases jb <;> simp only [Zab, kept, Bool.false_eq_true, ite_true, ite_false, List.length_cons, List.length_map, bl, Bool.cond_true, Bool.cond_false, Nat.add_eq] at e ⊢ <;> omega
           subst hu
-          exact Zpw (ZhF nk) hlen' sub q hqok hi
+          exact Zsj (Zhv nk) hlen' sub q hqok hi
       · simp only [hkwu] at hi; exact False.elim (Bool.noConfusion hi)
   · rw [h1, Bool.cond_true] at hi
-    cases hg : Zbu (Zf t.cuts) i with
+    cases hg : Zbu (Zg t.cuts) i with
     | none => rw [hg] at hi; exact Bool.noConfusion hi
-    | some q => rw [hg] at hi; exact Zor (ht.1 q (ZcK hg)) ho4 nk hi
-def ZaW (u : Bool) (P Q : List Nat) (x : Nat × Nat × Nat × Nat) : Prop :=
+    | some q => rw [hg] at hi; exact Zqk (ht.1 q (ZcE hg)) ho4 nk hi
+def ZaX (u : Bool) (P Q : List Nat) (x : Nat × Nat × Nat × Nat) : Prop :=
   x.2.1 < 2 ^ (P.length * Q.length) ∧
   x.2.2.1 < 2 ^ (P.length * Q.length) ∧
   x.2.2.2 < 2 ^ (P.length * Q.length) ∧
@@ -1856,21 +1859,21 @@ def ZaW (u : Bool) (P Q : List Nat) (x : Nat × Nat × Nat × Nat) : Prop :=
     x.2.1.testBit (i * Q.length + j) = x.1.testBit P[i] ∧
     x.2.2.1.testBit (i * Q.length + j) = (if u = true then x.1.testBit Q[j] else !(x.1.testBit Q[j])) ∧
     x.2.2.2.testBit (i * Q.length + j) = (if u = true then (x.1.testBit P[i] != x.1.testBit Q[j]) else (x.1.testBit P[i] && !(x.1.testBit Q[j])))
-def ZL (u : Bool) (P Q : List Nat) (mask : Nat) (l : List Nat) : Prop :=
+def ZI (u : Bool) (P Q : List Nat) (mask : Nat) (l : List Nat) : Prop :=
   mask < 2 ^ (P.length * Q.length) ∧
   ∀ i j (_hi : i < P.length) (_hj : j < Q.length), ∀ w ∈ l,
     mask.testBit (i * Q.length + j) = false →
     if u = true then w.testBit P[i] = w.testBit Q[j] else (!(w.testBit P[i]) || w.testBit Q[j]) = true
-lemma ZdM (u : Bool) (P Q : List Nat) : ZL u P Q 0 [] :=
+lemma ZdL (u : Bool) (P Q : List Nat) : ZI u P Q 0 [] :=
   ⟨Nat.two_pow_pos _, fun _ _ _ _ _ hw => by cases hw⟩
-lemma ZV {u P Q m1 m2 l1 l2} (h1 : ZL u P Q m1 l1) (h2 : ZL u P Q m2 l2) :
-    ZL u P Q (Nat.lor m1 m2) (l1 ++ l2) := by
+lemma ZW {u P Q m1 m2 l1 l2} (h1 : ZI u P Q m1 l1) (h2 : ZI u P Q m2 l2) :
+    ZI u P Q (Nat.lor m1 m2) (l1 ++ l2) := by
   refine ⟨Nat.or_lt_two_pow h1.1 h2.1, fun i j hi hj w hw hm => ?_⟩
-  rw [Zam, Bool.or_eq_false_iff] at hm
+  rw [Zal, Bool.or_eq_false_iff] at hm
   rcases List.mem_append.mp hw with hw | hw
   · exact h1.2 i j hi hj w hw hm.1
   · exact h2.2 i j hi hj w hw hm.2
-lemma ZaB {u P Q x} (hx : ZaW u P Q x) : ZL u P Q x.2.2.2 [x.1] := by
+lemma ZaD {u P Q x} (hx : ZaX u P Q x) : ZI u P Q x.2.2.2 [x.1] := by
   refine ⟨hx.2.2.1, fun i j hi hj w hw hm => ?_⟩
   rw [List.mem_singleton] at hw; subst hw
   have htb := (hx.2.2.2.2 i j hi hj).2.2
@@ -1880,32 +1883,32 @@ lemma ZaB {u P Q x} (hx : ZaW u P Q x) : ZL u P Q x.2.2.2 [x.1] := by
       (first | rfl | exact Bool.noConfusion (by simp only [hx1, hx2] at htb; exact htb))
   · cases hx1 : x.1.testBit P[i] <;> cases hx2 : x.1.testBit Q[j] <;>
       (first | rfl | exact Bool.noConfusion (by simp only [hx1, hx2] at htb; exact htb))
-lemma ZrL (u : Bool) (P Q : List Nat) {w : Nat} (hw : w < 2 ^ 64) :
-    let vw := Nat.mul (ZO w (Q.map (Nat.pow 2))) (ZT Q.length P.length)
+lemma Zua (u : Bool) (P Q : List Nat) {w : Nat} (hw : w < 2 ^ 64) :
+    let vw := Nat.mul (ZN w (Q.map (Nat.pow 2))) (ZU Q.length P.length)
     let vw' := bif u then vw else Nat.sub (Nat.sub (Nat.pow 2 (Nat.mul P.length Q.length)) 1) vw
-    ZaW u P Q (w, Zag (Nat.sub (Nat.pow 2 Q.length) 1) (Nat.pow 2 Q.length) w (P.map (Nat.pow 2)),
+    ZaX u P Q (w, Zag (Nat.sub (Nat.pow 2 Q.length) 1) (Nat.pow 2 Q.length) w (P.map (Nat.pow 2)),
       vw',
       bif u then Nat.xor (Zag (Nat.sub (Nat.pow 2 Q.length) 1) (Nat.pow 2 Q.length) w (P.map (Nat.pow 2))) vw'
       else Nat.land (Zag (Nat.sub (Nat.pow 2 Q.length) 1) (Nat.pow 2 Q.length) w (P.map (Nat.pow 2))) vw') := by
   set M := P.length; set N := Q.length
   set uw := Zag (Nat.sub (Nat.pow 2 N) 1) (Nat.pow 2 N) w (P.map (Nat.pow 2))
-  set vw := Nat.mul (ZO w (Q.map (Nat.pow 2))) (ZT N M)
+  set vw := Nat.mul (ZN w (Q.map (Nat.pow 2))) (ZU N M)
   set vw' := bif u then vw else Nat.sub (Nat.sub (Nat.pow 2 (Nat.mul M N)) 1) vw
-  have huw : uw < 2 ^ (M * N) := ZjH N w P
-  have hvw : vw < 2 ^ (M * N) := ZcI N M (ZO w (Q.map (Nat.pow 2))) (Zcc w Q)
+  have huw : uw < 2 ^ (M * N) := Zjk N w P
+  have hvw : vw < 2 ^ (M * N) := ZcC N M (ZN w (Q.map (Nat.pow 2))) (ZbX w Q)
   have hall : Nat.sub (Nat.pow 2 (Nat.mul M N)) 1 = 2 ^ (M * N) - 1 := rfl
   have hvw' : vw' < 2 ^ (M * N) := by
     cases hu : u
-    · simp only [vw', hu, Bool.cond_false, hall]; exact Zdt
+    · simp only [vw', hu, Bool.cond_false, hall]; exact Zdo
     · simp only [vw', hu, Bool.cond_true]; exact hvw
   have hkw : (bif u then Nat.xor uw vw' else Nat.land uw vw') < 2 ^ (M * N) := by
     cases u
     · exact Nat.and_lt_two_pow _ hvw'
     · exact Nat.xor_lt_two_pow huw hvw'
   refine ⟨huw, hvw', hkw, hw, fun i j hi hj => ?_⟩
-  have etu := ZjI N w P i j hi hj
+  have etu := Zjl N w P i j hi hj
   have etv : vw.testBit (i * N + j) = w.testBit Q[j] := by
-    rw [ZcJ N M (ZO w (Q.map (Nat.pow 2))) (Zcc w Q) i j hi hj, Zdv w Q j hj]
+    rw [ZcD N M (ZN w (Q.map (Nat.pow 2))) (ZbX w Q) i j hi hj, Zdq w Q j hj]
   have hlt_idx : i * N + j < M * N := by
     calc i * N + j < i * N + N := Nat.add_lt_add_left hj _
       _ = (i + 1) * N := by rw [Nat.succ_mul]
@@ -1913,41 +1916,41 @@ lemma ZrL (u : Bool) (P Q : List Nat) {w : Nat} (hw : w < 2 ^ 64) :
   have etv' : vw'.testBit (i * N + j) = (if u = true then w.testBit Q[j] else !(w.testBit Q[j])) := by
     cases hu : u
     · simp only [vw', hu, Bool.cond_false, Bool.false_eq_true, ↓reduceIte]
-      rw [hall, Zdu hvw hlt_idx, etv]
+      rw [hall, Zdp hvw hlt_idx, etv]
     · simp only [vw', hu, Bool.cond_true, ↓reduceIte]; exact etv
   refine ⟨etu, etv', ?_⟩
   cases u
   · dsimp only [M, N, vw'] at etu etv' ⊢
-    rw [Bool.cond_false, ZP, etu, etv']
+    rw [Bool.cond_false, ZQ, etu, etv']
     simp only [Bool.false_eq_true, ↓reduceIte]
   · dsimp only [M, N, vw'] at etu etv' ⊢
-    rw [Bool.cond_true, ZaV, etu, etv']
+    rw [Bool.cond_true, ZaW, etu, etv']
     simp only [↓reduceIte]
-lemma ZhI (u : Bool) (P Q : List Nat) : ∀ (ws : List (Nat × Nat × Nat × Nat)),
-    (∀ x ∈ ws, ZaW u P Q x) →
-    ZL u P Q ((ZQ ws).headD 0) (ws.map Prod.fst)
-  | [], _ => ZdM u P Q
+lemma Zhy (u : Bool) (P Q : List Nat) : ∀ (ws : List (Nat × Nat × Nat × Nat)),
+    (∀ x ∈ ws, ZaX u P Q x) →
+    ZI u P Q ((ZR ws).headD 0) (ws.map Prod.fst)
+  | [], _ => ZdL u P Q
   | x :: xs, hxs => by
-    have ih := ZhI u P Q xs (fun y hy => hxs y (List.mem_cons_of_mem _ hy))
-    have hx := ZaB (hxs x (List.mem_cons_self ..))
-    unfold ZQ
-    cases hs : ZQ xs with
+    have ih := Zhy u P Q xs (fun y hy => hxs y (List.mem_cons_of_mem _ hy))
+    have hx := ZaD (hxs x (List.mem_cons_self ..))
+    unfold ZR
+    cases hs : ZR xs with
     | nil =>
       rw [hs] at ih
       simp only [List.headD_nil] at ih ⊢
-      have hlz : Nat.lor x.2.2.2 0 = x.2.2.2 := Nat.eq_of_testBit_eq fun i => by rw [Zam, Nat.zero_testBit, Bool.or_false]
+      have hlz : Nat.lor x.2.2.2 0 = x.2.2.2 := Nat.eq_of_testBit_eq fun i => by rw [Zal, Nat.zero_testBit, Bool.or_false]
       rw [List.headD_cons, List.map_cons, ← hlz, ← List.singleton_append]
-      exact ZV hx ih
+      exact ZW hx ih
     | cons sf tl =>
       rw [hs] at ih
       simp only [List.headD_cons] at ih ⊢
-      simpa only [List.map_cons, List.singleton_append] using ZV hx ih
-lemma ZdN {u : Bool} {P Q : List Nat} {z kz : Nat}
+      simpa only [List.map_cons, List.singleton_append] using ZW hx ih
+lemma ZdM {u : Bool} {P Q : List Nat} {z kz : Nat}
     (hk_lt : kz < 2 ^ (P.length * Q.length))
     (hz_bit : ∀ i j (_hi : i < P.length) (_hj : j < Q.length),
       kz.testBit (i * Q.length + j) =
         (if u = true then (z.testBit P[i] != z.testBit Q[j]) else (z.testBit P[i] && !(z.testBit Q[j])))) :
-    ZL u P Q kz [z] := by
+    ZI u P Q kz [z] := by
   refine ⟨hk_lt, fun i j hi hj w hw hm => ?_⟩
   rw [List.mem_singleton] at hw; subst hw
   have eb := hz_bit i j hi hj
@@ -1957,15 +1960,15 @@ lemma ZdN {u : Bool} {P Q : List Nat} {z kz : Nat}
       (first | rfl | exact Bool.noConfusion (by simp only [h1, h2] at eb; exact eb))
   · cases h1 : w.testBit P[i] <;> cases h2 : w.testBit Q[j] <;>
       (first | rfl | exact Bool.noConfusion (by simp only [h1, h2] at eb; exact eb))
-lemma ZdO {u : Bool} {P Q : List Nat} {z uz vz : Nat}
+lemma ZdN {u : Bool} {P Q : List Nat} {z uz vz : Nat}
     (hu_lt : uz < 2 ^ (P.length * Q.length)) (hv_lt : vz < 2 ^ (P.length * Q.length))
     (hz_bit : ∀ i j (_hi : i < P.length) (_hj : j < Q.length),
       uz.testBit (i * Q.length + j) = z.testBit P[i] ∧ vz.testBit (i * Q.length + j) = z.testBit Q[j]) :
-    ZL u P Q (bif u then Nat.xor uz vz else Nat.land uz (Nat.sub (2 ^ (P.length * Q.length) - 1) vz)) [z] := by
+    ZI u P Q (bif u then Nat.xor uz vz else Nat.land uz (Nat.sub (2 ^ (P.length * Q.length) - 1) vz)) [z] := by
   set K := P.length * Q.length
   have hk_lt : (bif u then Nat.xor uz vz else Nat.land uz (Nat.sub (2 ^ K - 1) vz)) < 2 ^ K := by
     cases u
-    · exact Nat.and_lt_two_pow _ Zdt
+    · exact Nat.and_lt_two_pow _ Zdo
     · exact Nat.xor_lt_two_pow hu_lt hv_lt
   refine ⟨hk_lt, fun i j hi hj w hw hm => ?_⟩
   rw [List.mem_singleton] at hw; subst hw
@@ -1975,28 +1978,28 @@ lemma ZdO {u : Bool} {P Q : List Nat} {z uz vz : Nat}
       _ = (i + 1) * Q.length := by rw [Nat.succ_mul]
       _ ≤ P.length * Q.length := Nat.mul_le_mul_right Q.length hi
   cases hu : u <;> simp only [hu, Bool.cond_false, Bool.cond_true, Bool.false_eq_true, ite_false, ite_true] at hm ⊢
-  · rw [ZP, Zdu hv_lt hlt_idx, eu, ev] at hm
+  · rw [ZQ, Zdp hv_lt hlt_idx, eu, ev] at hm
     cases h1 : w.testBit P[i] <;> cases h2 : w.testBit Q[j] <;>
       (first | rfl | exact Bool.noConfusion (by simp only [h1, h2] at hm; exact hm))
-  · rw [ZaV, eu, ev] at hm
+  · rw [ZaW, eu, ev] at hm
     cases h1 : w.testBit P[i] <;> cases h2 : w.testBit Q[j] <;>
       (first | rfl | exact Bool.noConfusion (by simp only [h1, h2] at hm; exact hm))
-lemma Zaw (rest : List Nat) (a b z : Nat) (ja jb : Bool) :
-    ((rest ++ z :: kept ja a (kept jb b [])).map W).toFinset = (Zaa rest a b z ja jb).toFinset := by
-  ext v; cases ja <;> cases jb <;> simp only [Zaa, kept, Bool.false_eq_true, ite_true, ite_false, List.map_append, List.map_cons, List.map_nil, List.toFinset_append, List.toFinset_cons, List.toFinset_nil, Finset.mem_union, Finset.mem_insert, Finset.notMem_empty, or_false] <;> simp only [or_comm, or_left_comm, or_assoc]
-lemma Zcq {u : Bool} {R : List Nat} {T0 : Nat} {t : ZH} {k : Nat}
+lemma Zay (rest : List Nat) (a b z : Nat) (ja jb : Bool) :
+    ((rest ++ z :: kept ja a (kept jb b [])).map W).toFinset = (Zab rest a b z ja jb).toFinset := by
+  ext v; cases ja <;> cases jb <;> simp only [Zab, kept, Bool.false_eq_true, ite_true, ite_false, List.map_append, List.map_cons, List.map_nil, List.toFinset_append, List.toFinset_cons, List.toFinset_nil, Finset.mem_union, Finset.mem_insert, Finset.notMem_empty, or_false] <;> simp only [or_comm, or_left_comm, or_assoc]
+lemma Zcl {u : Bool} {R : List Nat} {T0 : Nat} {t : ZL} {k : Nat}
     {next : List (List Nat)} {s : List Nat} {a b o : Nat} {ja jb : Bool}
     {m : Nat} {prefWs bsWs hs hs' : List Nat} {extra : List Nat}
-    (ht : ZE u R T0 t) (hn : ∀ sx ∈ next, ZF u (W T0) k (sx.map W).toFinset)
-    (ho4 : Zcl u o = true) (nk : (Zaa (prefWs ++ bsWs) a b (nb o a b) ja jb).Nodup)
-    (sub : ∀ x ∈ ZZ (prefWs ++ bsWs) a b (nb o a b) ja jb, x < 2 ^ 64)
+    (ht : ZH u R T0 t) (hn : ∀ sx ∈ next, ZB u (W T0) k (sx.map W).toFinset)
+    (ho4 : Zch u o = true) (nk : (Zab (prefWs ++ bsWs) a b (nb o a b) ja jb).Nodup)
+    (sub : ∀ x ∈ Zaa (prefWs ++ bsWs) a b (nb o a b) ja jb, x < 2 ^ 64)
     (rlen_eq : s.length - 2 = (prefWs ++ bsWs).length) (hfit : (prefWs ++ bsWs).length + (bl ja + bl jb) ≤ k)
-    (hmc : ZL u t.mts t.xts m ((prefWs ++ bsWs) ++ extra))
-    (hefin : (((prefWs ++ bsWs) ++ extra).map W).toFinset = (Zaa (prefWs ++ bsWs) a b (nb o a b) ja jb).toFinset)
+    (hmc : ZI u t.mts t.xts m ((prefWs ++ bsWs) ++ extra))
+    (hefin : (((prefWs ++ bsWs) ++ extra).map W).toFinset = (Zab (prefWs ++ bsWs) a b (nb o a b) ja jb).toFinset)
     (hbr : Zbv u (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
-      t.cuts.length (t.cuts.length + t.kws.length) next.length (Zf t.cuts) (Zf (t.kws.map Zw)) t.perms (Zf next)
+      t.cuts.length (t.cuts.length + t.kws.length) next.length (Zg t.cuts) (Zg (t.kws.map Zy)) t.perms (Zg next)
       prefWs bsWs a b (nb o a b) ja jb m hs = some hs') :
-    ZF u (W T0) k (Zaa (prefWs ++ bsWs) a b (nb o a b) ja jb).toFinset := by
+    ZB u (W T0) k (Zab (prefWs ++ bsWs) a b (nb o a b) ja jb).toFinset := by
   unfold Zbv at hbr
   cases hc : Nat.blt k (Nat.add (s.length - 2) (Nat.add (bl ja) (bl jb))) || !(Nat.beq m (2 ^ (t.mts.length * t.xts.length) - 1))
   · simp only [hc, Bool.false_eq_true, ↓reduceIte] at hbr
@@ -2004,57 +2007,57 @@ lemma Zcq {u : Bool} {R : List Nat} {T0 : Nat} {t : ZH} {k : Nat}
     | nil => cases hbr
     | cons h hs'' =>
       dsimp only at hbr
-      cases hi : ZdK u k t.cuts.length (t.cuts.length + t.kws.length) next.length (Zf t.cuts) (Zf (t.kws.map Zw)) t.perms (Zf next) (prefWs ++ bsWs) a b (nb o a b) ja jb h
+      cases hi : ZdJ u k t.cuts.length (t.cuts.length + t.kws.length) next.length (Zg t.cuts) (Zg (t.kws.map Zy)) t.perms (Zg next) (prefWs ++ bsWs) a b (nb o a b) ja jb h
       · rw [hi] at hbr; cases hbr
-      · exact ZkX ht hn ho4 nk sub hi
+      · exact ZkI ht hn ho4 nk sub hi
   · simp only [Bool.or_eq_true, Bool.not_eq_true'] at hc
     rcases hc with hsz | hkm
     · exfalso; rw [Nat.blt_eq] at hsz; change k < s.length - 2 + (bl ja + bl jb) at hsz; rw [rlen_eq] at hsz; omega
     · rw [← hefin]; exact ZgB ht.2.2.2.1 ht.2.2.2.2 hmc.1 hkm hmc.2
-lemma ZjJ {u : Bool} {R : List Nat} {T0 : Nat} {t : ZH} {k : Nat}
+lemma Zjm {u : Bool} {R : List Nat} {T0 : Nat} {t : ZL} {k : Nat}
     {next : List (List Nat)} {s : List Nat} {a b o : Nat} {ja jb : Bool}
     {kaM kbM kRest kz : Nat} {prefWs bsWs hs hs' : List Nat}
-    (ht : ZE u R T0 t) (hn : ∀ sx ∈ next, ZF u (W T0) k (sx.map W).toFinset)
+    (ht : ZH u R T0 t) (hn : ∀ sx ∈ next, ZB u (W T0) k (sx.map W).toFinset)
     (ndW : (s.map W).Nodup) (hlt_s : ∀ x ∈ s, x < 2 ^ 64) (ho4 : allowed u o)
     (hperm : (a :: b :: (prefWs ++ bsWs)).Perm s)
     (hfit : (prefWs ++ bsWs).length + (bl ja + bl jb) ≤ k)
     (ha_lt : a < 2 ^ 64) (hb_lt : b < 2 ^ 64)
     (hfresh : W (nb o a b) ∉ s.map W)
-    (hkR : ZL u t.mts t.xts kRest (prefWs ++ bsWs))
-    (hka : ZL u t.mts t.xts kaM [a]) (hkb : ZL u t.mts t.xts kbM [b])
-    (hkz : ZL u t.mts t.xts kz [nb o a b])
-    (hchk : ZY u (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
-      t.cuts.length (t.cuts.length + t.kws.length) next.length (Zf t.cuts) (Zf (t.kws.map Zw)) t.perms (Zf next)
+    (hkR : ZI u t.mts t.xts kRest (prefWs ++ bsWs))
+    (hka : ZI u t.mts t.xts kaM [a]) (hkb : ZI u t.mts t.xts kbM [b])
+    (hkz : ZI u t.mts t.xts kz [nb o a b])
+    (hchk : ZZ u (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
+      t.cuts.length (t.cuts.length + t.kws.length) next.length (Zg t.cuts) (Zg (t.kws.map Zy)) t.perms (Zg next)
       a b (nb o a b) kaM kbM kRest kz prefWs bsWs hs = some hs') :
-    ZF u (W T0) k (Zaa (prefWs ++ bsWs) a b (nb o a b) ja jb).toFinset := by
+    ZB u (W T0) k (Zab (prefWs ++ bsWs) a b (nb o a b) ja jb).toFinset := by
   have _ := R
   set z := nb o a b
-  have opk : Zcl u o = true := by
+  have opk : Zch u o = true := by
     cases u
     · rcases ho4 with h | ⟨h, _⟩
-      · simpa only [Zcl, Bool.false_or, Nat.blt_eq] using h
+      · simpa only [Zch, Bool.false_or, Nat.blt_eq] using h
       · exact Bool.noConfusion h
     · rfl
   have ndp : ((a :: b :: (prefWs ++ bsWs)).map W).Nodup := (hperm.map W).nodup_iff.mpr ndW
   simp only [List.map_cons, List.nodup_cons, List.mem_cons, not_or] at ndp
-  have nk : (Zaa (prefWs ++ bsWs) a b z ja jb).Nodup := by
-    have n1 := ZaE jb (W b) _ ndp.2.2 ndp.2.1
+  have nk : (Zab (prefWs ++ bsWs) a b z ja jb).Nodup := by
+    have n1 := ZaG jb (W b) _ ndp.2.2 ndp.2.1
     have n2 : W a ∉ kept jb (W b) ((prefWs ++ bsWs).map W) := by
       cases jb
       · exact ndp.1.2
       · simp only [kept, ite_true, List.mem_cons, not_or]; exact ndp.1
-    refine List.nodup_cons.mpr ⟨?_, ZaE ja _ _ n1 n2⟩
+    refine List.nodup_cons.mpr ⟨?_, ZaG ja _ _ n1 n2⟩
     intro hm; apply hfresh
     have sub : W z ∈ (a :: b :: (prefWs ++ bsWs)).map W := by
-      rcases Zay hm with h | h
+      rcases ZaA hm with h | h
       · rw [h]; exact List.mem_cons_self ..
-      · rcases Zay h with h | h
+      · rcases ZaA h with h | h
         · rw [h]; exact List.mem_cons_of_mem _ (List.mem_cons_self ..)
         · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)
     exact (hperm.map W).mem_iff.mp sub
-  have sub : ∀ x ∈ ZZ (prefWs ++ bsWs) a b z ja jb, x < 2 ^ 64 := by
+  have sub : ∀ x ∈ Zaa (prefWs ++ bsWs) a b z ja jb, x < 2 ^ 64 := by
     intro x hx'
-    rcases ZkS hx' with rfl | ⟨_, rfl⟩ | ⟨_, rfl⟩ | hx'
+    rcases ZkD hx' with rfl | ⟨_, rfl⟩ | ⟨_, rfl⟩ | hx'
     · have la : Nat.land a b < 2 ^ 64 := Nat.lt_of_le_of_lt (Nat.and_le_left) ha_lt
       dsimp only [z, nb]
       cases Nat.beq o 0 <;> cases Nat.beq o 1 <;> cases Nat.beq o 2 <;>
@@ -2062,7 +2065,7 @@ lemma ZjJ {u : Bool} {R : List Nat} {T0 : Nat} {t : ZH} {k : Nat}
     · exact ha_lt
     · exact hb_lt
     · exact hlt_s x (hperm.mem_iff.mp (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ hx')))
-  unfold ZY at hchk
+  unfold ZZ at hchk
   dsimp only at hchk
   have rlen_eq : s.length - 2 = (prefWs ++ bsWs).length := by
     have hp := hperm.length_eq; simp only [List.length_cons] at hp; omega
@@ -2070,9 +2073,9 @@ lemma ZjJ {u : Bool} {R : List Nat} {T0 : Nat} {t : ZH} {k : Nat}
   set n0 := t.cuts.length
   set n1 := t.cuts.length + t.kws.length
   set nl := next.length
-  set cuts := Zf t.cuts
-  set kwms := Zf (t.kws.map Zw)
-  set nx := Zf next
+  set cuts := Zg t.cuts
+  set kwms := Zg (t.kws.map Zy)
+  set nx := Zg next
   set m0 := Nat.lor kRest kz
   cases h1 : Zbv u allM k (s.length - 2) n0 n1 nl cuts kwms t.perms nx prefWs bsWs a b z true true (Nat.lor m0 (Nat.lor kaM kbM)) hs with
   | none => rw [h1] at hchk; cases hchk
@@ -2087,37 +2090,37 @@ lemma ZjJ {u : Bool} {R : List Nat} {T0 : Nat} {t : ZH} {k : Nat}
       | some hs3 =>
         rw [h3] at hchk; dsimp only at hchk
         cases ja <;> cases jb
-        · exact Zcq ht hn opk nk sub rlen_eq hfit (ZV hkR hkz) (Zaw (prefWs ++ bsWs) a b z false false) hchk
-        · exact Zcq ht hn opk nk sub rlen_eq hfit (by have h := ZV (ZV hkR hkz) hkb; rwa [List.append_assoc] at h) (Zaw (prefWs ++ bsWs) a b z false true) h3
-        · exact Zcq ht hn opk nk sub rlen_eq hfit (by have h := ZV (ZV hkR hkz) hka; rwa [List.append_assoc] at h) (Zaw (prefWs ++ bsWs) a b z true false) h2
-        · exact Zcq ht hn opk nk sub rlen_eq hfit (by have h := ZV (ZV hkR hkz) (ZV hka hkb); rwa [List.append_assoc] at h) (Zaw (prefWs ++ bsWs) a b z true true) h1
-lemma Zkv {u : Bool} {R : List Nat} {T : Nat} {t : ZH} {k : Nat}
+        · exact Zcl ht hn opk nk sub rlen_eq hfit (ZW hkR hkz) (Zay (prefWs ++ bsWs) a b z false false) hchk
+        · exact Zcl ht hn opk nk sub rlen_eq hfit (by have h := ZW (ZW hkR hkz) hkb; rwa [List.append_assoc] at h) (Zay (prefWs ++ bsWs) a b z false true) h3
+        · exact Zcl ht hn opk nk sub rlen_eq hfit (by have h := ZW (ZW hkR hkz) hka; rwa [List.append_assoc] at h) (Zay (prefWs ++ bsWs) a b z true false) h2
+        · exact Zcl ht hn opk nk sub rlen_eq hfit (by have h := ZW (ZW hkR hkz) (ZW hka hkb); rwa [List.append_assoc] at h) (Zay (prefWs ++ bsWs) a b z true true) h1
+lemma Zke {u : Bool} {R : List Nat} {T : Nat} {t : ZL} {k : Nat}
     {next : List (List Nat)} {s : List Nat} {a ua va kaM b ub vb kbM kRest o : Nat} {ja jb : Bool}
     {prefWs bsWs hs hs_out : List Nat}
-    (ht : ZE u R T t) (hn : ∀ sx ∈ next, ZF u (W T) k (sx.map W).toFinset)
+    (ht : ZH u R T t) (hn : ∀ sx ∈ next, ZB u (W T) k (sx.map W).toFinset)
     (ndW : (s.map W).Nodup) (hlt_s : ∀ x ∈ s, x < 2 ^ 64) (ho4 : allowed u o)
     (hperm : (a :: b :: (prefWs ++ bsWs)).Perm s) (hfit : (prefWs ++ bsWs).length + (bl ja + bl jb) ≤ k)
-    (ha : ZaW u t.mts t.xts (a, ua, va, kaM)) (hb : ZaW u t.mts t.xts (b, ub, vb, kbM))
-    (hkR : ZL u t.mts t.xts kRest (prefWs ++ bsWs))
+    (ha : ZaX u t.mts t.xts (a, ua, va, kaM)) (hb : ZaX u t.mts t.xts (b, ub, vb, kbM))
+    (hkR : ZI u t.mts t.xts kRest (prefWs ++ bsWs))
     (hfresh : W (nb o a b) ∉ s.map W) (hnot0 : W (nb o a b) ≠ zero) (hnot1 : W (nb o a b) ≠ one)
-    (hpk : ZaA u (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
-      t.cuts.length (t.cuts.length + t.kws.length) next.length (Zf t.cuts) (Zf (t.kws.map Zw)) t.perms (Zf next)
+    (hpk : ZaC u (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
+      t.cuts.length (t.cuts.length + t.kws.length) next.length (Zg t.cuts) (Zg (t.kws.map Zy)) t.perms (Zg next)
       s a ua va kaM b ub vb kbM kRest prefWs bsWs hs = some hs_out) :
-    ZF u (W T) k (Zaa (prefWs ++ bsWs) a b (nb o a b) ja jb).toFinset := by
+    ZB u (W T) k (Zab (prefWs ++ bsWs) a b (nb o a b) ja jb).toFinset := by
   have chk1 := fun hs1 hs2 kz hkz hchk =>
-    ZjJ ht hn ndW hlt_s ho4 hperm hfit ha.2.2.2.1 hb.2.2.2.1 hfresh hkR (ZaB ha) (ZaB hb) (kz := kz) hkz (hs := hs1) (hs' := hs2) hchk
+    Zjm ht hn ndW hlt_s ho4 hperm hfit ha.2.2.2.1 hb.2.2.2.1 hfresh hkR (ZaD ha) (ZaD hb) (kz := kz) hkz (hs := hs1) (hs' := hs2) hchk
   have ha_u := fun i j hi hj => (ha.2.2.2.2 i j hi hj).1
   have ha_v := fun i j hi hj => (ha.2.2.2.2 i j hi hj).2.1
   have hb_u := fun i j hi hj => (hb.2.2.2.2 i j hi hj).1
   have hb_v := fun i j hi hj => (hb.2.2.2.2 i j hi hj).2.1
   dsimp only at ha_u ha_v hb_u hb_v
-  unfold ZaA at hpk
+  unfold ZaC at hpk
   cases u
   · simp only [Bool.cond_false] at hpk
     simp only [Bool.false_eq_true, ↓reduceIte] at ha_v hb_v
-    cases hr0 : (if Nat.beq (Nat.land a b) 0 || Nat.beq (Nat.land a b) full || ZR (Nat.land a b) s then some hs
-        else ZY false (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
-          t.cuts.length (t.cuts.length + t.kws.length) next.length (Zf t.cuts) (Zf (t.kws.map Zw)) t.perms (Zf next)
+    cases hr0 : (if Nat.beq (Nat.land a b) 0 || Nat.beq (Nat.land a b) full || ZO (Nat.land a b) s then some hs
+        else ZZ false (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
+          t.cuts.length (t.cuts.length + t.kws.length) next.length (Zg t.cuts) (Zg (t.kws.map Zy)) t.perms (Zg next)
           a b (Nat.land a b) kaM kbM kRest (Nat.land (Nat.land ua ub) (Nat.lor va vb)) prefWs bsWs hs) with
     | none => rw [hr0] at hpk; cases hpk
     | some hs1 =>
@@ -2125,95 +2128,95 @@ lemma Zkv {u : Bool} {R : List Nat} {T : Nat} {t : ZH} {k : Nat}
       rcases ho4 with ho2 | ⟨hf, _⟩
       · have ho01 : o = 0 ∨ o = 1 := by omega
         rcases ho01 with rfl | rfl
-        · have hns := Zat hnot0 hnot1 hfresh
-          change (Nat.beq (Nat.land a b) 0 || Nat.beq (Nat.land a b) full || ZR (Nat.land a b) s) = false at hns
+        · have hns := Zav hnot0 hnot1 hfresh
+          change (Nat.beq (Nat.land a b) 0 || Nat.beq (Nat.land a b) full || ZO (Nat.land a b) s) = false at hns
           simp only [hns, Bool.false_eq_true, ↓reduceIte] at hr0
-          have hkz := ZdN (u := false) (z := nb 0 a b) (kz := Nat.land (Nat.land ua ub) (Nat.lor va vb))
+          have hkz := ZdM (u := false) (z := nb 0 a b) (kz := Nat.land (Nat.land ua ub) (Nat.lor va vb))
             (Nat.and_lt_two_pow (Nat.land ua ub) (Nat.or_lt_two_pow ha.2.1 hb.2.1)) (fun i j hi hj => by
-            rw [ZP, ZP, Zam, ha_u i j hi hj, hb_u i j hi hj, ha_v i j hi hj, hb_v i j hi hj]
+            rw [ZQ, ZQ, Zal, ha_u i j hi hj, hb_u i j hi hj, ha_v i j hi hj, hb_v i j hi hj]
             change _ = (if false = true then _ else ((Nat.land a b).testBit _ && !((Nat.land a b).testBit _)))
-            rw [ZP, ZP]; cases a.testBit t.mts[i] <;> cases b.testBit t.mts[i] <;> cases a.testBit t.xts[j] <;> cases b.testBit t.xts[j] <;> rfl)
+            rw [ZQ, ZQ]; cases a.testBit t.mts[i] <;> cases b.testBit t.mts[i] <;> cases a.testBit t.xts[j] <;> cases b.testBit t.xts[j] <;> rfl)
           exact chk1 hs hs1 _ hkz hr0
-        · have hns := Zat hnot0 hnot1 hfresh
-          change (Nat.beq (Nat.lor a b) 0 || Nat.beq (Nat.lor a b) full || ZR (Nat.lor a b) s) = false at hns
+        · have hns := Zav hnot0 hnot1 hfresh
+          change (Nat.beq (Nat.lor a b) 0 || Nat.beq (Nat.lor a b) full || ZO (Nat.lor a b) s) = false at hns
           simp only [hns, Bool.false_eq_true, ↓reduceIte] at hpk
-          have hkz := ZdN (u := false) (z := nb 1 a b) (kz := Nat.land (Nat.lor ua ub) (Nat.land va vb))
+          have hkz := ZdM (u := false) (z := nb 1 a b) (kz := Nat.land (Nat.lor ua ub) (Nat.land va vb))
             (Nat.and_lt_two_pow (Nat.lor ua ub) (Nat.and_lt_two_pow va hb.2.1)) (fun i j hi hj => by
-            rw [ZP, Zam, ZP, ha_u i j hi hj, hb_u i j hi hj, ha_v i j hi hj, hb_v i j hi hj]
+            rw [ZQ, Zal, ZQ, ha_u i j hi hj, hb_u i j hi hj, ha_v i j hi hj, hb_v i j hi hj]
             change _ = (if false = true then _ else ((Nat.lor a b).testBit _ && !((Nat.lor a b).testBit _)))
-            rw [Zam, Zam]; cases a.testBit t.mts[i] <;> cases b.testBit t.mts[i] <;> cases a.testBit t.xts[j] <;> cases b.testBit t.xts[j] <;> rfl)
+            rw [Zal, Zal]; cases a.testBit t.mts[i] <;> cases b.testBit t.mts[i] <;> cases a.testBit t.xts[j] <;> cases b.testBit t.xts[j] <;> rfl)
           exact chk1 hs1 hs_out _ hkz hpk
       · exact Bool.noConfusion hf
   · simp only [Bool.cond_true] at hpk
     simp only [↓reduceIte] at ha_v hb_v
-    cases hr0 : (if Nat.beq (Nat.land a b) 0 || Nat.beq (Nat.land a b) full || ZR (Nat.land a b) s then some hs
-        else ZY true (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
-          t.cuts.length (t.cuts.length + t.kws.length) next.length (Zf t.cuts) (Zf (t.kws.map Zw)) t.perms (Zf next)
+    cases hr0 : (if Nat.beq (Nat.land a b) 0 || Nat.beq (Nat.land a b) full || ZO (Nat.land a b) s then some hs
+        else ZZ true (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
+          t.cuts.length (t.cuts.length + t.kws.length) next.length (Zg t.cuts) (Zg (t.kws.map Zy)) t.perms (Zg next)
           a b (Nat.land a b) kaM kbM kRest (Nat.xor (Nat.land ua ub) (Nat.land va vb)) prefWs bsWs hs) with
     | none => rw [hr0] at hpk; cases hpk
     | some hs1 =>
       rw [hr0] at hpk; dsimp only at hpk
-      cases hr1 : (if Nat.beq (Nat.lor a b) 0 || Nat.beq (Nat.lor a b) full || ZR (Nat.lor a b) s then some hs1
-          else ZY true (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
-            t.cuts.length (t.cuts.length + t.kws.length) next.length (Zf t.cuts) (Zf (t.kws.map Zw)) t.perms (Zf next)
+      cases hr1 : (if Nat.beq (Nat.lor a b) 0 || Nat.beq (Nat.lor a b) full || ZO (Nat.lor a b) s then some hs1
+          else ZZ true (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
+            t.cuts.length (t.cuts.length + t.kws.length) next.length (Zg t.cuts) (Zg (t.kws.map Zy)) t.perms (Zg next)
             a b (Nat.lor a b) kaM kbM kRest (Nat.xor (Nat.lor ua ub) (Nat.lor va vb)) prefWs bsWs hs1) with
       | none => rw [hr1] at hpk; cases hpk
       | some hs2 =>
         rw [hr1] at hpk; dsimp only at hpk
-        cases hr2 : (if Nat.beq (Nat.xor a (Nat.land a b)) 0 || Nat.beq (Nat.xor a (Nat.land a b)) full || ZR (Nat.xor a (Nat.land a b)) s then some hs2
-            else ZY true (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
-              t.cuts.length (t.cuts.length + t.kws.length) next.length (Zf t.cuts) (Zf (t.kws.map Zw)) t.perms (Zf next)
+        cases hr2 : (if Nat.beq (Nat.xor a (Nat.land a b)) 0 || Nat.beq (Nat.xor a (Nat.land a b)) full || ZO (Nat.xor a (Nat.land a b)) s then some hs2
+            else ZZ true (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
+              t.cuts.length (t.cuts.length + t.kws.length) next.length (Zg t.cuts) (Zg (t.kws.map Zy)) t.perms (Zg next)
               a b (Nat.xor a (Nat.land a b)) kaM kbM kRest (Nat.xor (Nat.sub ua (Nat.land ua ub)) (Nat.sub va (Nat.land va vb))) prefWs bsWs hs2) with
         | none => rw [hr2] at hpk; cases hpk
         | some hs3 =>
           rw [hr2] at hpk; dsimp only at hpk
           have ho03 : o = 0 ∨ o = 1 ∨ o = 2 ∨ o = 3 := by rcases ho4 with h | ⟨_, h⟩ <;> omega
           rcases ho03 with rfl | rfl | rfl | rfl
-          · have hns := Zat hnot0 hnot1 hfresh
-            change (Nat.beq (Nat.land a b) 0 || Nat.beq (Nat.land a b) full || ZR (Nat.land a b) s) = false at hns
+          · have hns := Zav hnot0 hnot1 hfresh
+            change (Nat.beq (Nat.land a b) 0 || Nat.beq (Nat.land a b) full || ZO (Nat.land a b) s) = false at hns
             simp only [hns, Bool.false_eq_true, ↓reduceIte] at hr0
-            have hkz := ZdO (u := true) (z := nb 0 a b) (Nat.and_lt_two_pow ua hb.1) (Nat.and_lt_two_pow va hb.2.1) (fun i j hi hj => by
+            have hkz := ZdN (u := true) (z := nb 0 a b) (Nat.and_lt_two_pow ua hb.1) (Nat.and_lt_two_pow va hb.2.1) (fun i j hi hj => by
               dsimp only; rw [Nat.testBit_and, Nat.testBit_and, ha_u i j hi hj, hb_u i j hi hj, ha_v i j hi hj, hb_v i j hi hj]
               change _ = (Nat.land a b).testBit _ ∧ _ = (Nat.land a b).testBit _
-              rw [ZP, ZP]; exact ⟨rfl, rfl⟩)
+              rw [ZQ, ZQ]; exact ⟨rfl, rfl⟩)
             exact chk1 hs hs1 _ hkz hr0
-          · have hns := Zat hnot0 hnot1 hfresh
-            change (Nat.beq (Nat.lor a b) 0 || Nat.beq (Nat.lor a b) full || ZR (Nat.lor a b) s) = false at hns
+          · have hns := Zav hnot0 hnot1 hfresh
+            change (Nat.beq (Nat.lor a b) 0 || Nat.beq (Nat.lor a b) full || ZO (Nat.lor a b) s) = false at hns
             simp only [hns, Bool.false_eq_true, ↓reduceIte] at hr1
-            have hkz := ZdO (u := true) (z := nb 1 a b) (Nat.or_lt_two_pow ha.1 hb.1) (Nat.or_lt_two_pow ha.2.1 hb.2.1) (fun i j hi hj => by
+            have hkz := ZdN (u := true) (z := nb 1 a b) (Nat.or_lt_two_pow ha.1 hb.1) (Nat.or_lt_two_pow ha.2.1 hb.2.1) (fun i j hi hj => by
               dsimp only; rw [Nat.testBit_or, Nat.testBit_or, ha_u i j hi hj, hb_u i j hi hj, ha_v i j hi hj, hb_v i j hi hj]
               change _ = (Nat.lor a b).testBit _ ∧ _ = (Nat.lor a b).testBit _
-              rw [Zam, Zam]; exact ⟨rfl, rfl⟩)
+              rw [Zal, Zal]; exact ⟨rfl, rfl⟩)
             exact chk1 hs1 hs2 _ hkz hr1
-          · have hns := Zat hnot0 hnot1 hfresh
-            change (Nat.beq (Nat.xor a (Nat.land a b)) 0 || Nat.beq (Nat.xor a (Nat.land a b)) full || ZR (Nat.xor a (Nat.land a b)) s) = false at hns
+          · have hns := Zav hnot0 hnot1 hfresh
+            change (Nat.beq (Nat.xor a (Nat.land a b)) 0 || Nat.beq (Nat.xor a (Nat.land a b)) full || ZO (Nat.xor a (Nat.land a b)) s) = false at hns
             simp only [hns, Bool.false_eq_true, ↓reduceIte] at hr2
-            have hkz := ZdO (u := true) (z := nb 2 a b) (@Zbf ua ub _ ha.1) (@Zbf va vb _ ha.2.1) (fun i j hi hj => by
-              rw [ZaL, ZaL, ha_u i j hi hj, hb_u i j hi hj, ha_v i j hi hj, hb_v i j hi hj]
+            have hkz := ZdN (u := true) (z := nb 2 a b) (@Zbg ua ub _ ha.1) (@Zbg va vb _ ha.2.1) (fun i j hi hj => by
+              rw [ZaM, ZaM, ha_u i j hi hj, hb_u i j hi hj, ha_v i j hi hj, hb_v i j hi hj]
               change _ = (Nat.xor a (Nat.land a b)).testBit _ ∧ _ = (Nat.xor a (Nat.land a b)).testBit _
-              rw [ZaV, ZP, ZaV, ZP]
+              rw [ZaW, ZQ, ZaW, ZQ]
               exact ⟨by cases a.testBit t.mts[i] <;> cases b.testBit t.mts[i] <;> rfl, by cases a.testBit t.xts[j] <;> cases b.testBit t.xts[j] <;> rfl⟩)
             exact chk1 hs2 hs3 _ hkz hr2
-          · have hns := Zat hnot0 hnot1 hfresh
-            change (Nat.beq (Nat.xor b (Nat.land a b)) 0 || Nat.beq (Nat.xor b (Nat.land a b)) full || ZR (Nat.xor b (Nat.land a b)) s) = false at hns
+          · have hns := Zav hnot0 hnot1 hfresh
+            change (Nat.beq (Nat.xor b (Nat.land a b)) 0 || Nat.beq (Nat.xor b (Nat.land a b)) full || ZO (Nat.xor b (Nat.land a b)) s) = false at hns
             simp only [hns, Bool.false_eq_true, ↓reduceIte] at hpk
-            have hkz := ZdO (u := true) (z := nb 3 a b) (@Zbf ub ua _ hb.1) (@Zbf vb va _ hb.2.1) (fun i j hi hj => by
-              rw [ZaL, ZaL, hb_u i j hi hj, ha_u i j hi hj, hb_v i j hi hj, ha_v i j hi hj]
+            have hkz := ZdN (u := true) (z := nb 3 a b) (@Zbg ub ua _ hb.1) (@Zbg vb va _ hb.2.1) (fun i j hi hj => by
+              rw [ZaM, ZaM, hb_u i j hi hj, ha_u i j hi hj, hb_v i j hi hj, ha_v i j hi hj]
               change _ = (Nat.xor b (Nat.land a b)).testBit _ ∧ _ = (Nat.xor b (Nat.land a b)).testBit _
-              rw [ZaV, ZP, ZaV, ZP]
+              rw [ZaW, ZQ, ZaW, ZQ]
               exact ⟨by cases a.testBit t.mts[i] <;> cases b.testBit t.mts[i] <;> rfl, by cases a.testBit t.xts[j] <;> cases b.testBit t.xts[j] <;> rfl⟩)
             exact chk1 hs3 hs_out _ hkz hpk
-lemma ZkG {u : Bool} {allM k rlen n0 n1 nl : Nat} {cuts : List (List Zad)} {kwms : List (List KwM)}
+lemma Zko {u : Bool} {allM k rlen n0 n1 nl : Nat} {cuts : List (List ZP)} {kwms : List (List KwM)}
     {perms : List (List Nat)} {nx : List (List (List Nat))} {s : List Nat} {P Q : List Nat}
     {a ua va kaM : Nat} :
     ∀ (ws : List (Nat × Nat × Nat × Nat)) (wsWs prefWs : List Nat) (prefK : Nat) (hs hs_out : List Nat),
     wsWs = ws.map Prod.fst →
-    (∀ x ∈ ws, ZaW u P Q x) → ZL u P Q prefK prefWs →
-    Zdz u allM k rlen n0 n1 nl cuts kwms perms nx s a ua va kaM prefWs ws wsWs (ZQ ws) prefK hs = some hs_out →
+    (∀ x ∈ ws, ZaX u P Q x) → ZI u P Q prefK prefWs →
+    Zdv u allM k rlen n0 n1 nl cuts kwms perms nx s a ua va kaM prefWs ws wsWs (ZR ws) prefK hs = some hs_out →
     ∀ w ∈ ws, ∃ (pW bW : List Nat) (kRest : Nat) (hs' hs_r : List Nat),
       (w.1 :: (pW ++ bW)).Perm (prefWs ++ ws.map Prod.fst) ∧
-      ZL u P Q kRest (pW ++ bW) ∧
-      ZaA u allM k rlen n0 n1 nl cuts kwms perms nx s a ua va kaM w.1 w.2.1 w.2.2.1 w.2.2.2 kRest pW bW hs' = some hs_r := by
+      ZI u P Q kRest (pW ++ bW) ∧
+      ZaC u allM k rlen n0 n1 nl cuts kwms perms nx s a ua va kaM w.1 w.2.1 w.2.2.1 w.2.2.2 kRest pW bW hs' = some hs_r := by
   intro ws
   induction ws with
   | nil => intro _ _ _ _ _ _ _ _ _ w hw; cases hw
@@ -2223,23 +2226,23 @@ lemma ZkG {u : Bool} {allM k rlen n0 n1 nl : Nat} {cuts : List (List Zad)} {kwms
     | nil => cases hwsWs
     | cons b0 tlWs =>
       have htlWs : tlWs = tl.map Prod.fst := (List.cons.inj hwsWs).2
-      have hhd : ZaW u P Q hd := hws hd (List.mem_cons_self ..)
-      have htl : ∀ x ∈ tl, ZaW u P Q x := fun x hx => hws x (List.mem_cons_of_mem _ hx)
-      have hsuf := ZhI u P Q tl htl
-      unfold Zdz at hgo
-      cases hst : ZQ tl with
+      have hhd : ZaX u P Q hd := hws hd (List.mem_cons_self ..)
+      have htl : ∀ x ∈ tl, ZaX u P Q x := fun x hx => hws x (List.mem_cons_of_mem _ hx)
+      have hsuf := Zhy u P Q tl htl
+      unfold Zdv at hgo
+      cases hst : ZR tl with
       | nil =>
-        have : ∀ l : List (Nat × Nat × Nat × Nat), ZQ l ≠ [] := fun l => by
-          cases l with | nil => decide | cons hd tl => unfold ZQ; cases ZQ tl <;> exact List.cons_ne_nil _ _
+        have : ∀ l : List (Nat × Nat × Nat × Nat), ZR l ≠ [] := fun l => by
+          cases l with | nil => decide | cons hd tl => unfold ZR; cases ZR tl <;> exact List.cons_ne_nil _ _
         exact False.elim (this tl hst)
       | cons sf sfs =>
-        have hsuf_eq : ZQ (hd :: tl) = (Nat.lor hd.2.2.2 sf) :: sf :: sfs := by
-          unfold ZQ; rw [hst]
+        have hsuf_eq : ZR (hd :: tl) = (Nat.lor hd.2.2.2 sf) :: sf :: sfs := by
+          unfold ZR; rw [hst]
         rw [hsuf_eq] at hgo
         dsimp only at hgo
-        have hsf_cov : ZL u P Q sf (tl.map Prod.fst) := by simp only [hst, List.headD_cons] at hsuf; exact hsuf
-        have hkR := ZV hkP hsf_cov
-        cases hpk_eq : ZaA u allM k rlen n0 n1 nl cuts kwms perms nx s a ua va kaM hd.1 hd.2.1 hd.2.2.1 hd.2.2.2 (Nat.lor prefK sf) prefWs tlWs hs with
+        have hsf_cov : ZI u P Q sf (tl.map Prod.fst) := by simp only [hst, List.headD_cons] at hsuf; exact hsuf
+        have hkR := ZW hkP hsf_cov
+        cases hpk_eq : ZaC u allM k rlen n0 n1 nl cuts kwms perms nx s a ua va kaM hd.1 hd.2.1 hd.2.2.1 hd.2.2.2 (Nat.lor prefK sf) prefWs tlWs hs with
         | none => rw [hpk_eq] at hgo; cases hgo
         | some hs1 =>
           rw [hpk_eq] at hgo; dsimp only at hgo
@@ -2247,30 +2250,30 @@ lemma ZkG {u : Bool} {allM k rlen n0 n1 nl : Nat} {cuts : List (List Zad)} {kwms
           · refine ⟨prefWs, tlWs, Nat.lor prefK sf, hs, hs1, ?_, ?_, hpk_eq⟩
             · rw [htlWs, List.map_cons]; exact List.perm_middle.symm
             · rw [htlWs]; exact hkR
-          · have hkP' : ZL u P Q (Nat.lor prefK hd.2.2.2) (hd.1 :: prefWs) := by
-              have hc := ZV (ZaB hhd) hkP
+          · have hkP' : ZI u P Q (Nat.lor prefK hd.2.2.2) (hd.1 :: prefWs) := by
+              have hc := ZW (ZaD hhd) hkP
               rwa [show Nat.lor hd.2.2.2 prefK = Nat.lor prefK hd.2.2.2 from Nat.or_comm _ _] at hc
-            have hgo'' : Zdz u allM k rlen n0 n1 nl cuts kwms perms nx s a ua va kaM (hd.1 :: prefWs) tl tlWs (ZQ tl) (Nat.lor prefK hd.2.2.2) hs1 = some hs_out := by
+            have hgo'' : Zdv u allM k rlen n0 n1 nl cuts kwms perms nx s a ua va kaM (hd.1 :: prefWs) tl tlWs (ZR tl) (Nat.lor prefK hd.2.2.2) hs1 = some hs_out := by
               rw [hst]; exact hgo
             obtain ⟨pW, bW, kRest, hs', hs_r, hp', hk', hpk'⟩ := ih tlWs (hd.1 :: prefWs) (Nat.lor prefK hd.2.2.2) hs1 hs_out htlWs htl hkP' hgo'' w hw
             refine ⟨pW, bW, kRest, hs', hs_r, hp'.trans ?_, hk', hpk'⟩
             rw [List.map_cons]
             exact List.perm_middle.symm
-lemma ZrM {u : Bool} {allM k rlen n0 n1 nl : Nat} {cuts : List (List Zad)} {kwms : List (List KwM)}
+lemma Zub {u : Bool} {allM k rlen n0 n1 nl : Nat} {cuts : List (List ZP)} {kwms : List (List KwM)}
     {perms : List (List Nat)} {nx : List (List (List Nat))} {s : List Nat} {P Q : List Nat} :
     ∀ (ws : List (Nat × Nat × Nat × Nat)) (wsWs prefWs : List Nat) (prefK : Nat) (hs hs_out : List Nat),
     wsWs = ws.map Prod.fst →
-    (∀ x ∈ ws, ZaW u P Q x) → ZL u P Q prefK prefWs →
-    ZgC u allM k rlen n0 n1 nl cuts kwms perms nx s prefWs ws wsWs (ZQ ws) prefK hs = some hs_out →
+    (∀ x ∈ ws, ZaX u P Q x) → ZI u P Q prefK prefWs →
+    ZgC u allM k rlen n0 n1 nl cuts kwms perms nx s prefWs ws wsWs (ZR ws) prefK hs = some hs_out →
     ∀ x ∈ ws, ∀ y ∈ ws, x.1 ≠ y.1 →
       (∃ (pW bW : List Nat) (kRest : Nat) (hs' hs_r : List Nat),
         (x.1 :: y.1 :: (pW ++ bW)).Perm (prefWs ++ ws.map Prod.fst) ∧
-        ZL u P Q kRest (pW ++ bW) ∧
-        ZaA u allM k rlen n0 n1 nl cuts kwms perms nx s x.1 x.2.1 x.2.2.1 x.2.2.2 y.1 y.2.1 y.2.2.1 y.2.2.2 kRest pW bW hs' = some hs_r) ∨
+        ZI u P Q kRest (pW ++ bW) ∧
+        ZaC u allM k rlen n0 n1 nl cuts kwms perms nx s x.1 x.2.1 x.2.2.1 x.2.2.2 y.1 y.2.1 y.2.2.1 y.2.2.2 kRest pW bW hs' = some hs_r) ∨
       (∃ (pW bW : List Nat) (kRest : Nat) (hs' hs_r : List Nat),
         (y.1 :: x.1 :: (pW ++ bW)).Perm (prefWs ++ ws.map Prod.fst) ∧
-        ZL u P Q kRest (pW ++ bW) ∧
-        ZaA u allM k rlen n0 n1 nl cuts kwms perms nx s y.1 y.2.1 y.2.2.1 y.2.2.2 x.1 x.2.1 x.2.2.1 x.2.2.2 kRest pW bW hs' = some hs_r) := by
+        ZI u P Q kRest (pW ++ bW) ∧
+        ZaC u allM k rlen n0 n1 nl cuts kwms perms nx s y.1 y.2.1 y.2.2.1 y.2.2.2 x.1 x.2.1 x.2.2.1 x.2.2.2 kRest pW bW hs' = some hs_r) := by
   intro ws
   induction ws with
   | nil => intro _ _ _ _ _ _ _ _ _ x hx; cases hx
@@ -2280,75 +2283,75 @@ lemma ZrM {u : Bool} {allM k rlen n0 n1 nl : Nat} {cuts : List (List Zad)} {kwms
     | nil => cases hwsWs
     | cons a0 tlWs =>
       have htlWs : tlWs = tl.map Prod.fst := (List.cons.inj hwsWs).2
-      have hhd : ZaW u P Q hd := hws hd (List.mem_cons_self ..)
-      have htl : ∀ z ∈ tl, ZaW u P Q z := fun z hz => hws z (List.mem_cons_of_mem _ hz)
+      have hhd : ZaX u P Q hd := hws hd (List.mem_cons_self ..)
+      have htl : ∀ z ∈ tl, ZaX u P Q z := fun z hz => hws z (List.mem_cons_of_mem _ hz)
       unfold ZgC at hgo
-      cases hst : ZQ tl with
+      cases hst : ZR tl with
       | nil =>
-        have : ∀ l : List (Nat × Nat × Nat × Nat), ZQ l ≠ [] := fun l => by
-          cases l with | nil => decide | cons hd tl => unfold ZQ; cases ZQ tl <;> exact List.cons_ne_nil _ _
+        have : ∀ l : List (Nat × Nat × Nat × Nat), ZR l ≠ [] := fun l => by
+          cases l with | nil => decide | cons hd tl => unfold ZR; cases ZR tl <;> exact List.cons_ne_nil _ _
         exact False.elim (this tl hst)
       | cons sf sfs =>
-        have hsuf_eq : ZQ (hd :: tl) = (Nat.lor hd.2.2.2 sf) :: sf :: sfs := by
-          unfold ZQ; rw [hst]
+        have hsuf_eq : ZR (hd :: tl) = (Nat.lor hd.2.2.2 sf) :: sf :: sfs := by
+          unfold ZR; rw [hst]
         rw [hsuf_eq] at hgo
         dsimp only at hgo
-        cases hbk0 : Zdz u allM k rlen n0 n1 nl cuts kwms perms nx s hd.1 hd.2.1 hd.2.2.1 hd.2.2.2 prefWs tl tlWs (sf :: sfs) prefK hs with
+        cases hbk0 : Zdv u allM k rlen n0 n1 nl cuts kwms perms nx s hd.1 hd.2.1 hd.2.2.1 hd.2.2.2 prefWs tl tlWs (sf :: sfs) prefK hs with
         | none => rw [hbk0] at hgo; cases hgo
         | some hs1 =>
           rw [hbk0] at hgo; dsimp only at hgo
-          have hbk : Zdz u allM k rlen n0 n1 nl cuts kwms perms nx s hd.1 hd.2.1 hd.2.2.1 hd.2.2.2 prefWs tl tlWs (ZQ tl) prefK hs = some hs1 := by
+          have hbk : Zdv u allM k rlen n0 n1 nl cuts kwms perms nx s hd.1 hd.2.1 hd.2.2.1 hd.2.2.2 prefWs tl tlWs (ZR tl) prefK hs = some hs1 := by
             rw [hst]; exact hbk0
           rcases List.mem_cons.mp hx with rfl | hx' <;> rcases List.mem_cons.mp hy with rfl | hy'
           · exact absurd rfl hxy
-          · obtain ⟨pW, bW, kRest, hs', hs_r, hp', hk', hpk'⟩ := ZkG tl tlWs prefWs prefK hs hs1 htlWs htl hkP hbk y hy'
+          · obtain ⟨pW, bW, kRest, hs', hs_r, hp', hk', hpk'⟩ := Zko tl tlWs prefWs prefK hs hs1 htlWs htl hkP hbk y hy'
             refine Or.inl ⟨pW, bW, kRest, hs', hs_r, (List.Perm.cons x.1 hp').trans ?_, hk', hpk'⟩
             rw [List.map_cons]; exact List.perm_middle.symm
-          · obtain ⟨pW, bW, kRest, hs', hs_r, hp', hk', hpk'⟩ := ZkG tl tlWs prefWs prefK hs hs1 htlWs htl hkP hbk x hx'
+          · obtain ⟨pW, bW, kRest, hs', hs_r, hp', hk', hpk'⟩ := Zko tl tlWs prefWs prefK hs hs1 htlWs htl hkP hbk x hx'
             refine Or.inr ⟨pW, bW, kRest, hs', hs_r, (List.Perm.cons y.1 hp').trans ?_, hk', hpk'⟩
             rw [List.map_cons]; exact List.perm_middle.symm
-          · have hkP' : ZL u P Q (Nat.lor prefK hd.2.2.2) (hd.1 :: prefWs) := by
-              have hc := ZV (ZaB hhd) hkP
+          · have hkP' : ZI u P Q (Nat.lor prefK hd.2.2.2) (hd.1 :: prefWs) := by
+              have hc := ZW (ZaD hhd) hkP
               rwa [show Nat.lor hd.2.2.2 prefK = Nat.lor prefK hd.2.2.2 from Nat.or_comm _ _] at hc
-            have hgo' : ZgC u allM k rlen n0 n1 nl cuts kwms perms nx s (hd.1 :: prefWs) tl tlWs (ZQ tl) (Nat.lor prefK hd.2.2.2) hs1 = some hs_out := by rw [hst]; exact hgo
+            have hgo' : ZgC u allM k rlen n0 n1 nl cuts kwms perms nx s (hd.1 :: prefWs) tl tlWs (ZR tl) (Nat.lor prefK hd.2.2.2) hs1 = some hs_out := by rw [hst]; exact hgo
             have res := ih tlWs (hd.1 :: prefWs) (Nat.lor prefK hd.2.2.2) hs1 hs_out htlWs htl hkP' hgo' x hx' y hy' hxy
             have hm : ((hd.1 :: prefWs) ++ tl.map Prod.fst).Perm (prefWs ++ (hd :: tl).map Prod.fst) := by
               rw [List.map_cons]; exact List.perm_middle.symm
             rcases res with ⟨pW, bW, kRest, hs', hs_r, hp', hk', hpk'⟩ | ⟨pW, bW, kRest, hs', hs_r, hp', hk', hpk'⟩
             · exact Or.inl ⟨pW, bW, kRest, hs', hs_r, hp'.trans hm, hk', hpk'⟩
             · exact Or.inr ⟨pW, bW, kRest, hs', hs_r, hp'.trans hm, hk', hpk'⟩
-lemma Zwl {u R T E t k next s hs hs_out} (hB : Zv T R E = true) (ht : ZE u R T t)
-    (hn : ∀ sx ∈ next, ZF u (W T) k (sx.map W).toFinset)
-    (h : ZkW u T k t.cuts.length (t.cuts.length + t.kws.length) next.length
-      (Nat.sub (Nat.pow 2 t.xts.length) 1) (Nat.pow 2 t.xts.length) (ZT t.xts.length t.mts.length)
+lemma ZxM {u R T E t k next s hs hs_out} (hB : Zx T R E = true) (ht : ZH u R T t)
+    (hn : ∀ sx ∈ next, ZB u (W T) k (sx.map W).toFinset)
+    (h : ZkH u T k t.cuts.length (t.cuts.length + t.kws.length) next.length
+      (Nat.sub (Nat.pow 2 t.xts.length) 1) (Nat.pow 2 t.xts.length) (ZU t.xts.length t.mts.length)
       (Nat.sub (Nat.pow 2 (Nat.mul t.mts.length t.xts.length)) 1) (t.mts.map (Nat.pow 2)) (t.xts.map (Nat.pow 2))
-      (Zf t.cuts) (Zf (t.kws.map Zw)) t.perms (Zf next) s hs = some hs_out) :
-    ZF u (W T) (k + 1) (s.map W).toFinset := by
-  have b := ZbG hB
-  unfold ZkW at h
+      (Zg t.cuts) (Zg (t.kws.map Zy)) t.perms (Zg next) s hs = some hs_out) :
+    ZB u (W T) (k + 1) (s.map W).toFinset := by
+  have b := ZbH hB
+  unfold ZkH at h
   dsimp only at h
-  cases hpre : asc s && !(ZR T s)
+  cases hpre : asc s && !(ZO T s)
   · simp only [hpre, Bool.not_false, ↓reduceIte] at h; cases h
   · simp only [hpre, Bool.not_true, Bool.false_eq_true, ↓reduceIte] at h
     simp only [Bool.and_eq_true, Bool.not_eq_true'] at hpre
     obtain ⟨ha, hT⟩ := hpre
-    obtain ⟨nd, ndW⟩ := ZhG ha
-    have lt := (ZjA ha).2
+    obtain ⟨nd, ndW⟩ := Zhw ha
+    have lt := (Zjd ha).2
     have hTm : W T ∉ s.map W := by
       intro hm; obtain ⟨x, hx, e⟩ := List.mem_map.mp hm
-      have := ZcV (lt x hx) b.1 e; subst this
-      have : ZR x s = true := List.any_eq_true.mpr ⟨x, hx, Nat.beq_refl x⟩
+      have := ZcQ (lt x hx) b.1 e; subst this
+      have : ZO x s = true := List.any_eq_true.mpr ⟨x, hx, Nat.beq_refl x⟩
       rw [hT] at this; exact Bool.noConfusion this
-    let winfo := s.map (Zwk u (Nat.sub (Nat.pow 2 t.xts.length) 1) (Nat.pow 2 t.xts.length)
-      (ZT t.xts.length t.mts.length) (Nat.sub (Nat.pow 2 (Nat.mul t.mts.length t.xts.length)) 1)
+    let winfo := s.map (ZxL u (Nat.sub (Nat.pow 2 t.xts.length) 1) (Nat.pow 2 t.xts.length)
+      (ZU t.xts.length t.mts.length) (Nat.sub (Nat.pow 2 (Nat.mul t.mts.length t.xts.length)) 1)
       (t.mts.map (Nat.pow 2)) (t.xts.map (Nat.pow 2)))
     have hfst : winfo.map Prod.fst = s := by
       rw [List.map_map]; exact (List.map_congr_left fun _ _ => rfl).trans (List.map_id s)
-    have hwinfo : ∀ x ∈ winfo, ZaW u t.mts t.xts x := by
+    have hwinfo : ∀ x ∈ winfo, ZaX u t.mts t.xts x := by
       intro x hx
       obtain ⟨w, hw, rfl⟩ := List.mem_map.mp hx
-      exact ZrL u t.mts t.xts (lt w hw)
-    apply Zom ndW hTm
+      exact Zua u t.mts t.xts (lt w hw)
+    apply Zqf ndW hTm
     intro a' ha' b' hb' d hd ka kb hab fresh hprop hlen
     obtain ⟨a, ham, rfl⟩ := List.mem_map.mp ha'
     obtain ⟨c, hcm, rfl⟩ := List.mem_map.mp hb'
@@ -2366,21 +2369,21 @@ lemma Zwl {u R T E t k next s hs hs_out} (hB : Zv T R E = true) (ht : ZE u R T t
     have hne_xc : xa.1 ≠ xc.1 := by rw [exa, exc]; exact hac
     have allM_eq : Nat.sub (Nat.pow 2 (Nat.mul t.mts.length t.xts.length)) 1 = 2 ^ (t.mts.length * t.xts.length) - 1 := rfl
     have hgo' : ZgC u (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
-        t.cuts.length (t.cuts.length + t.kws.length) next.length (Zf t.cuts) (Zf (t.kws.map Zw)) t.perms (Zf next)
-        s [] winfo s (ZQ winfo) 0 hs = some hs_out := by rw [← allM_eq]; exact h
-    have hpairs := ZrM winfo s [] 0 hs hs_out hfst.symm hwinfo (ZdM u t.mts t.xts) hgo' xa hxa xc hxc hne_xc
+        t.cuts.length (t.cuts.length + t.kws.length) next.length (Zg t.cuts) (Zg (t.kws.map Zy)) t.perms (Zg next)
+        s [] winfo s (ZR winfo) 0 hs = some hs_out := by rw [← allM_eq]; exact h
+    have hpairs := Zub winfo s [] 0 hs hs_out hfst.symm hwinfo (ZdL u t.mts t.xts) hgo' xa hxa xc hxc hne_xc
     have runPair : ∀ {p1 p2 u1 v1 k1 u2 v2 k2 pW bW kRest hs' hs_r o ja jb},
-        ZaW u t.mts t.xts (p1, u1, v1, k1) → ZaW u t.mts t.xts (p2, u2, v2, k2) →
+        ZaX u t.mts t.xts (p1, u1, v1, k1) → ZaX u t.mts t.xts (p2, u2, v2, k2) →
         (p1 :: p2 :: (pW ++ bW)).Perm s →
-        ZL u t.mts t.xts kRest (pW ++ bW) →
-        ZaA u (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
-          t.cuts.length (t.cuts.length + t.kws.length) next.length (Zf t.cuts) (Zf (t.kws.map Zw)) t.perms (Zf next)
+        ZI u t.mts t.xts kRest (pW ++ bW) →
+        ZaC u (2 ^ (t.mts.length * t.xts.length) - 1) k (s.length - 2)
+          t.cuts.length (t.cuts.length + t.kws.length) next.length (Zg t.cuts) (Zg (t.kws.map Zy)) t.perms (Zg next)
           s p1 u1 v1 k1 p2 u2 v2 k2 kRest pW bW hs' = some hs_r →
         allowed u o → W (nb o p1 p2) = bin d (W a) (W c) →
         ((pW ++ bW).length + (bl ja + bl jb) ≤ k) →
-        ZF u (W T) k (Zaa (pW ++ bW) p1 p2 (nb o p1 p2) ja jb).toFinset := by
+        ZB u (W T) k (Zab (pW ++ bW) p1 p2 (nb o p1 p2) ja jb).toFinset := by
       intro p1 p2 u1 v1 k1 u2 v2 k2 pW bW kRest hs' hs_r o ja jb hp1 hp2 hperm hkR hpk ho4 hW hfit
-      exact Zkv ht hn ndW lt ho4 hperm hfit hp1 hp2 hkR (hW ▸ fresh) (hW ▸ hprop.1) (hW ▸ hprop.2) hpk
+      exact Zke ht hn ndW lt ho4 hperm hfit hp1 hp2 hkR (hW ▸ fresh) (hW ▸ hprop.1) (hW ▸ hprop.2) hpk
     rw [Nat.add_sub_cancel]
     rcases hpairs with ⟨pW, bW, kRest, hs', hs_r, hperm, hkR, hpk⟩ | ⟨pW, bW, kRest, hs', hs_r, hperm, hkR, hpk⟩
     · rw [hfst, List.nil_append, exa, exc] at hperm
@@ -2393,8 +2396,8 @@ lemma Zwl {u R T E t k next s hs hs_out} (hB : Zv T R E = true) (ht : ZE u R T t
         have h := hlen; unfold Zaj at h
         cases ka <;> cases kb <;> simp only [kept, Bool.false_eq_true, ite_true, ite_false, List.length_cons, lenr] at h <;> simp only [bl, Bool.cond_true, Bool.cond_false] <;> omega
       have r := runPair (exa ▸ hwinfo xa hxa) (exc ▸ hwinfo xc hxc) hperm hkR hpk hd (Zgw d a c) fits
-      have e : (Zaj (s.map W) (W a) (W c) d ka kb).toFinset = (Zaa (pW ++ bW) a c (nb d a c) ka kb).toFinset := by
-        unfold Zaj Zaa; rw [Zgw]; ext v; cases ka <;> cases kb <;> simp only [kept, Bool.false_eq_true, ite_true, ite_false, List.toFinset_cons, Finset.mem_insert, List.mem_toFinset, rp.mem_iff]
+      have e : (Zaj (s.map W) (W a) (W c) d ka kb).toFinset = (Zab (pW ++ bW) a c (nb d a c) ka kb).toFinset := by
+        unfold Zaj Zab; rw [Zgw]; ext v; cases ka <;> cases kb <;> simp only [kept, Bool.false_eq_true, ite_true, ite_false, List.toFinset_cons, Finset.mem_insert, List.mem_toFinset, rp.mem_iff]
       rw [e]; exact r
     · rw [hfst, List.nil_append, exa, exc] at hperm
       rw [exa, exc] at hpk
@@ -2406,71 +2409,71 @@ lemma Zwl {u R T E t k next s hs hs_out} (hB : Zv T R E = true) (ht : ZE u R T t
       have fits : (pW ++ bW).length + (bl kb + bl ka) ≤ k := by
         have h := hlen; unfold Zaj at h
         cases ka <;> cases kb <;> simp only [kept, Bool.false_eq_true, ite_true, ite_false, List.length_cons, lenr] at h <;> simp only [bl, Bool.cond_true, Bool.cond_false] <;> omega
-      have hfl := Zod hd
-      have r := runPair (exc ▸ hwinfo xc hxc) (exa ▸ hwinfo xa hxa) hperm hkR hpk hfl.1 (by rw [Zgw]; exact (Zjv hd _ _).symm) fits
-      have e : (Zaj (s.map W) (W a) (W c) d ka kb).toFinset = (Zaa (pW ++ bW) c a (nb (Zcd d) c a) kb ka).toFinset := by
-        unfold Zaj Zaa; rw [Zgw, Zjv hd]; ext v; cases ka <;> cases kb <;> simp only [kept, Bool.false_eq_true, ite_true, ite_false, List.toFinset_cons, Finset.mem_insert, List.mem_toFinset, rp.mem_iff, or_left_comm]
+      have hfl := ZpW hd
+      have r := runPair (exc ▸ hwinfo xc hxc) (exa ▸ hwinfo xa hxa) hperm hkR hpk hfl.1 (by rw [Zgw]; exact (ZiY hd _ _).symm) fits
+      have e : (Zaj (s.map W) (W a) (W c) d ka kb).toFinset = (Zab (pW ++ bW) c a (nb (ZbZ d) c a) kb ka).toFinset := by
+        unfold Zaj Zab; rw [Zgw, ZiY hd]; ext v; cases ka <;> cases kb <;> simp only [kept, Bool.false_eq_true, ite_true, ite_false, List.toFinset_cons, Finset.mem_insert, List.mem_toFinset, rp.mem_iff, or_left_comm]
       rw [e]; exact r
-lemma ZcL {u R T E t k next} (hB : Zv T R E = true) (ht : ZE u R T t)
-    (hn : ∀ sx ∈ next, ZF u (W T) k (sx.map W).toFinset) :
+lemma ZcF {u R T E t k next} (hB : Zx T R E = true) (ht : ZH u R T t)
+    (hn : ∀ sx ∈ next, ZB u (W T) k (sx.map W).toFinset) :
     ∀ (Ws : List (List Nat)) (hs : List Nat),
-    ZbI u T k t.cuts.length (t.cuts.length + t.kws.length) next.length
-      (Nat.sub (Nat.pow 2 t.xts.length) 1) (Nat.pow 2 t.xts.length) (ZT t.xts.length t.mts.length)
+    ZbJ u T k t.cuts.length (t.cuts.length + t.kws.length) next.length
+      (Nat.sub (Nat.pow 2 t.xts.length) 1) (Nat.pow 2 t.xts.length) (ZU t.xts.length t.mts.length)
       (Nat.sub (Nat.pow 2 (Nat.mul t.mts.length t.xts.length)) 1) (t.mts.map (Nat.pow 2)) (t.xts.map (Nat.pow 2))
-      (Zf t.cuts) (Zf (t.kws.map Zw)) t.perms (Zf next) Ws hs = true →
-    Zr u T (k + 1) Ws
+      (Zg t.cuts) (Zg (t.kws.map Zy)) t.perms (Zg next) Ws hs = true →
+    Zq u T (k + 1) Ws
   | [], _, _, _, h => by cases h
   | s :: ss, hs, hl, st, hst => by
-    unfold ZbI at hl
-    cases h1 : ZkW u T k t.cuts.length (t.cuts.length + t.kws.length) next.length
-        (Nat.sub (Nat.pow 2 t.xts.length) 1) (Nat.pow 2 t.xts.length) (ZT t.xts.length t.mts.length)
+    unfold ZbJ at hl
+    cases h1 : ZkH u T k t.cuts.length (t.cuts.length + t.kws.length) next.length
+        (Nat.sub (Nat.pow 2 t.xts.length) 1) (Nat.pow 2 t.xts.length) (ZU t.xts.length t.mts.length)
         (Nat.sub (Nat.pow 2 (Nat.mul t.mts.length t.xts.length)) 1) (t.mts.map (Nat.pow 2)) (t.xts.map (Nat.pow 2))
-        (Zf t.cuts) (Zf (t.kws.map Zw)) t.perms (Zf next) s hs with
+        (Zg t.cuts) (Zg (t.kws.map Zy)) t.perms (Zg next) s hs with
     | none => rw [h1] at hl; cases hl
     | some hs' =>
       rw [h1] at hl; dsimp only at hl
       rcases List.mem_cons.mp hst with rfl | hst
-      · exact Zwl hB ht hn h1
-      · exact ZcL hB ht hn ss hs' hl st hst
-def Zow (t : ZH) (n0 n1 blkM M N pow2N repM allM : Nat) (PM QM : List Nat) : Bool :=
+      · exact ZxM hB ht hn h1
+      · exact ZcF hB ht hn ss hs' hl st hst
+def Zqp (t : ZL) (n0 n1 blkM M N pow2N repM allM : Nat) (PM QM : List Nat) : Bool :=
   Nat.beq n0 t.cuts.length && Nat.beq n1 (Nat.add t.cuts.length t.kws.length) &&
   Nat.beq M t.mts.length && Nat.beq N t.xts.length &&
   Nat.beq pow2N (Nat.pow 2 t.xts.length) &&
   Nat.beq blkM (Nat.sub (Nat.pow 2 t.xts.length) 1) &&
-  Nat.beq repM (ZT t.xts.length t.mts.length) &&
+  Nat.beq repM (ZU t.xts.length t.mts.length) &&
   Nat.beq allM (Nat.sub (Nat.pow 2 (Nat.mul t.mts.length t.xts.length)) 1) &&
   (PM == t.mts.map (Nat.pow 2)) && (QM == t.xts.map (Nat.pow 2))
-def ZD (u : Bool) (R : List Nat) (T : Nat) (E : List (Nat × Nat × Nat)) (t : ZH)
-    (n0 n1 blkM M N pow2N repM allM : Nat) (PM QM : List Nat) (cuts : List (List Zad)) (kwms : List (List KwM)) : Prop :=
-  Zv T R E = true ∧ ZE u R T t ∧
+def ZJ (u : Bool) (R : List Nat) (T : Nat) (E : List (Nat × Nat × Nat)) (t : ZL)
+    (n0 n1 blkM M N pow2N repM allM : Nat) (PM QM : List Nat) (cuts : List (List ZP)) (kwms : List (List KwM)) : Prop :=
+  Zx T R E = true ∧ ZH u R T t ∧
   n0 = t.cuts.length ∧ n1 = t.cuts.length + t.kws.length ∧
   M = t.mts.length ∧ N = t.xts.length ∧
   pow2N = Nat.pow 2 t.xts.length ∧
   blkM = Nat.sub (Nat.pow 2 t.xts.length) 1 ∧
-  repM = ZT t.xts.length t.mts.length ∧
+  repM = ZU t.xts.length t.mts.length ∧
   allM = Nat.sub (Nat.pow 2 (Nat.mul t.mts.length t.xts.length)) 1 ∧
   PM = t.mts.map (Nat.pow 2) ∧ QM = t.xts.map (Nat.pow 2) ∧
-  cuts = Zf t.cuts ∧ kwms = Zf (t.kws.map Zw)
-lemma Zu {u R T E t n0 n1 blkM M N pow2N repM allM PM QM} (hB : Zv T R E = true) (ht : ZE u R T t)
-    (hc : Zow t n0 n1 blkM M N pow2N repM allM PM QM = true) :
-    ZD u R T E t n0 n1 blkM M N pow2N repM allM PM QM (Zf t.cuts) (Zf (t.kws.map Zw)) := by
-  simp only [Zow, Bool.and_eq_true, beq_iff_eq] at hc
+  cuts = Zg t.cuts ∧ kwms = Zg (t.kws.map Zy)
+lemma ZA {u R T E t n0 n1 blkM M N pow2N repM allM PM QM} (hB : Zx T R E = true) (ht : ZH u R T t)
+    (hc : Zqp t n0 n1 blkM M N pow2N repM allM PM QM = true) :
+    ZJ u R T E t n0 n1 blkM M N pow2N repM allM PM QM (Zg t.cuts) (Zg (t.kws.map Zy)) := by
+  simp only [Zqp, Bool.and_eq_true, beq_iff_eq] at hc
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, hM⟩, hN⟩, hpow⟩, hblk⟩, hrep⟩, hall⟩, hPM⟩, hQM⟩ := hc
   exact ⟨hB, ht, Nat.eq_of_beq_eq_true h0, Nat.eq_of_beq_eq_true h1,
     Nat.eq_of_beq_eq_true hM, Nat.eq_of_beq_eq_true hN, Nat.eq_of_beq_eq_true hpow,
     Nat.eq_of_beq_eq_true hblk, Nat.eq_of_beq_eq_true hrep, Nat.eq_of_beq_eq_true hall,
     hPM, hQM, rfl, rfl⟩
-lemma Zi {u R T E t k next Wpart n0 n1 nl blkM M N pow2N repM allM PM QM cuts kwms nx}
-    (hs : List Nat) (hC : ZD u R T E t n0 n1 blkM M N pow2N repM allM PM QM cuts kwms)
-    (hI : Zr u T k next) (hnl : nl = next.length) (hnx : nx = Zf next)
-    (h : ZbI u T k n0 n1 nl blkM pow2N repM allM PM QM cuts kwms t.perms nx Wpart hs = true) :
-    Zr u T (k + 1) Wpart := by
+lemma Zj {u R T E t k next Wpart n0 n1 nl blkM M N pow2N repM allM PM QM cuts kwms nx}
+    (hs : List Nat) (hC : ZJ u R T E t n0 n1 blkM M N pow2N repM allM PM QM cuts kwms)
+    (hI : Zq u T k next) (hnl : nl = next.length) (hnx : nx = Zg next)
+    (h : ZbJ u T k n0 n1 nl blkM pow2N repM allM PM QM cuts kwms t.perms nx Wpart hs = true) :
+    Zq u T (k + 1) Wpart := by
   obtain ⟨hB, ht, e0, e1, _eM, _eN, epow, eblk, erep, eall, ePM, eQM, ecuts, ekwms⟩ := hC
   subst e0 e1 epow eblk erep eall ePM eQM ecuts ekwms hnl hnx
-  exact ZcL hB ht hI Wpart hs h
-def ZdP (cs : List (List Nat)) (i : Nat) : Nat :=
+  exact ZcF hB ht hI Wpart hs h
+def ZdO (cs : List (List Nat)) (i : Nat) : Nat :=
   match Zbu cs i with | some v => v | none => 0
-def ZjK : List Nat → List Nat
+def Zjn : List Nat → List Nat
   | [] => []
   | w :: ws =>
     let w1 := Nat.div w 16; let w2 := Nat.div w1 16; let w3 := Nat.div w2 16
@@ -2481,7 +2484,7 @@ def ZjK : List Nat → List Nat
     Nat.mod w 16 :: Nat.mod w1 16 :: Nat.mod w2 16 :: Nat.mod w3 16 ::
     Nat.mod w4 16 :: Nat.mod w5 16 :: Nat.mod w6 16 :: Nat.mod w7 16 ::
     Nat.mod w8 16 :: Nat.mod w9 16 :: Nat.mod w10 16 :: Nat.mod w11 16 ::
-    Nat.mod w12 16 :: Nat.mod w13 16 :: Nat.mod w14 16 :: w15 :: ZjK ws
+    Nat.mod w12 16 :: Nat.mod w13 16 :: Nat.mod w14 16 :: w15 :: Zjn ws
 def ZgD (v : Nat) : Nat → List Nat → List Nat
   | 0, acc => acc
   | n + 1, acc => ZgD v n (v :: acc)
@@ -2490,12 +2493,12 @@ def Zbw (pal : List (List Nat)) (prev : Nat) : Nat → List Nat → List Nat →
   | _ + 1, [], acc => acc.reverse
   | n + 1, b :: bs, acc =>
     if Nat.blt b 11 then
-      let h := ZdP pal b
+      let h := ZdO pal b
       Zbw pal h n bs (h :: acc)
     else if Nat.blt b 14 then
       match bs with
       | x :: rest =>
-        let h := ZdP pal (Nat.add 11 (Nat.add (Nat.mul 16 (Nat.sub b 11)) x))
+        let h := ZdO pal (Nat.add 11 (Nat.add (Nat.mul 16 (Nat.sub b 11)) x))
         Zbw pal h n rest (h :: acc)
       | [] => acc.reverse
     else if Nat.beq b 14 then
@@ -2514,7 +2517,7 @@ def Zbw (pal : List (List Nat)) (prev : Nat) : Nat → List Nat → List Nat →
         if Nat.blt a 13 then
           match rest with
           | b2 :: rest2 =>
-            let h := ZdP pal (Nat.add 59 (Nat.add (Nat.mul 16 a) b2))
+            let h := ZdO pal (Nat.add 59 (Nat.add (Nat.mul 16 a) b2))
             Zbw pal h n rest2 (h :: acc)
           | [] => acc.reverse
         else if Nat.beq a 13 then
@@ -2537,13 +2540,13 @@ def Zbw (pal : List (List Nat)) (prev : Nat) : Nat → List Nat → List Nat →
           | _ => acc.reverse
       | [] => acc.reverse
 def Zb (pal : List (List Nat)) (tokens : Nat) (ws : List Nat) : List Nat :=
-  Zbw pal 0 tokens (ZjK ws) []
+  Zbw pal 0 tokens (Zjn ws) []
 def fOf (T : Nat) (x : Fin 6 → Bool) : Bool := T.testBit (PEqualNP.MetaComplexity.tableIndex x)
-def ZW : List Sig := Zaf [0, 1, 2, 3, 4, 5]
-def sample (r : Row) (i : Fin 6) : Bool := bit r (ZW.getD i.val zero)
-lemma ZrN : List.ofFn (fun i : Fin 6 => ZW.getD i.val zero) = ZW := rfl
-lemma sampled (r : Row) : List.ofFn (sample r) = ZW.map (bit r) := by rw [← ZrN, List.map_ofFn]; rfl
-lemma Zox : ∀ p : Fin 64, PEqualNP.MetaComplexity.tableIndex (fun i : Fin 6 => (p : Nat).testBit i) = p := by
+def ZX : List Sig := Zaf [0, 1, 2, 3, 4, 5]
+def sample (r : Row) (i : Fin 6) : Bool := bit r (ZX.getD i.val zero)
+lemma Zuc : List.ofFn (fun i : Fin 6 => ZX.getD i.val zero) = ZX := rfl
+lemma sampled (r : Row) : List.ofFn (sample r) = ZX.map (bit r) := by rw [← Zuc, List.map_ofFn]; rfl
+lemma Zqq : ∀ p : Fin 64, PEqualNP.MetaComplexity.tableIndex (fun i : Fin 6 => (p : Nat).testBit i) = p := by
   intro p
   unfold PEqualNP.MetaComplexity.tableIndex
   rw [Fin.sum_univ_six]
@@ -2556,29 +2559,29 @@ lemma Zox : ∀ p : Fin 64, PEqualNP.MetaComplexity.tableIndex (fun i : Fin 6 =>
     rcases Nat.mod_two_eq_zero_or_one (p.val / 2 ^ k) with h | h <;> rw [h] <;> simp
   simp only [hb]
   omega
-lemma ZhJ (r : Row) (i : Fin 6) : sample r i = r.val.testBit i.val := by
+lemma Zhz (r : Row) (i : Fin 6) : sample r i = r.val.testBit i.val := by
   match i with
-  | ⟨0, _⟩ => exact (ZG r (xN 0)).trans (Zbr 0 r)
-  | ⟨1, _⟩ => exact (ZG r (xN 1)).trans (Zbr 1 r)
-  | ⟨2, _⟩ => exact (ZG r (xN 2)).trans (Zbr 2 r)
-  | ⟨3, _⟩ => exact (ZG r (xN 3)).trans (Zbr 3 r)
-  | ⟨4, _⟩ => exact (ZG r (xN 4)).trans (Zbr 4 r)
-  | ⟨5, _⟩ => exact (ZG r (xN 5)).trans (Zbr 5 r)
-lemma Zoy (r : Row) : PEqualNP.MetaComplexity.tableIndex (sample r) = r.val := by
-  have he : sample r = fun i : Fin 6 => r.val.testBit i.val := funext (ZhJ r)
-  rw [he]; exact Zox r
-lemma ZjL (T : Nat) : ∀ r : Row, bit r (W T) = fOf T (sample r) := by
-  intro r; rw [ZG]; simp only [fOf, Zoy]
-lemma ZkH (C : Circuit) (h : PEqualNP.MetaComplexity.FanInTwo C) (i : Nat) (r : Row) :
-    bit r ((execute C.gates ZW).getD i zero) = (C.wires (List.ofFn (sample r))).getD i false := by
-  rw [← Zoi, Zjy _ _ _ (fun g hg => (h g hg).1), sampled]; rfl
-def ZiF (b0 b1 b2 b3 b4 b5 : Bool) : Row :=
+  | ⟨0, _⟩ => exact (ZC r (xN 0)).trans (Zbr 0 r)
+  | ⟨1, _⟩ => exact (ZC r (xN 1)).trans (Zbr 1 r)
+  | ⟨2, _⟩ => exact (ZC r (xN 2)).trans (Zbr 2 r)
+  | ⟨3, _⟩ => exact (ZC r (xN 3)).trans (Zbr 3 r)
+  | ⟨4, _⟩ => exact (ZC r (xN 4)).trans (Zbr 4 r)
+  | ⟨5, _⟩ => exact (ZC r (xN 5)).trans (Zbr 5 r)
+lemma Zqr (r : Row) : PEqualNP.MetaComplexity.tableIndex (sample r) = r.val := by
+  have he : sample r = fun i : Fin 6 => r.val.testBit i.val := funext (Zhz r)
+  rw [he]; exact Zqq r
+lemma Zjo (T : Nat) : ∀ r : Row, bit r (W T) = fOf T (sample r) := by
+  intro r; rw [ZC]; simp only [fOf, Zqr]
+lemma Zkp (C : Circuit) (h : PEqualNP.MetaComplexity.FanInTwo C) (i : Nat) (r : Row) :
+    bit r ((execute C.gates ZX).getD i zero) = (C.wires (List.ofFn (sample r))).getD i false := by
+  rw [← Zqb, Zjb _ _ _ (fun g hg => (h g hg).1), sampled]; rfl
+def Ziv (b0 b1 b2 b3 b4 b5 : Bool) : Row :=
   ⟨((bif b0 then 1 else 0) + (bif b1 then 2 else 0) + (bif b2 then 4 else 0) +
     (bif b3 then 8 else 0) + (bif b4 then 16 else 0) + (bif b5 then 32 else 0)) % 64, Nat.mod_lt _ (by decide)⟩
-lemma ZjM (b0 b1 b2 b3 b4 b5 : Bool) (i : Fin 6) :
-    sample (ZiF b0 b1 b2 b3 b4 b5) i =
+lemma Zjp (b0 b1 b2 b3 b4 b5 : Bool) (i : Fin 6) :
+    sample (Ziv b0 b1 b2 b3 b4 b5) i =
       (match i with | ⟨0, _⟩ => b0 | ⟨1, _⟩ => b1 | ⟨2, _⟩ => b2 | ⟨3, _⟩ => b3 | ⟨4, _⟩ => b4 | ⟨5, _⟩ => b5) := by
-  rw [ZhJ]
+  rw [Zhz]
   change (((bif b0 then 1 else 0) + (bif b1 then 2 else 0) + (bif b2 then 4 else 0) +
     (bif b3 then 8 else 0) + (bif b4 then 16 else 0) + (bif b5 then 32 else 0)) % 64).testBit i.val = _
   set a0 := bif b0 then 1 else 0
@@ -2606,27 +2609,27 @@ lemma ZjM (b0 b1 b2 b3 b4 b5 : Bool) (i : Fin 6) :
   | ⟨3, _⟩ => change ((a0 + 2 * a1 + 4 * a2 + 8 * a3 + 16 * a4 + 32 * a5) / 8 % 2 != 0) = b3; rw [show (a0 + 2 * a1 + 4 * a2 + 8 * a3 + 16 * a4 + 32 * a5) / 8 % 2 = a3 by omega]; cases b3 <;> rfl
   | ⟨4, _⟩ => change ((a0 + 2 * a1 + 4 * a2 + 8 * a3 + 16 * a4 + 32 * a5) / 16 % 2 != 0) = b4; rw [show (a0 + 2 * a1 + 4 * a2 + 8 * a3 + 16 * a4 + 32 * a5) / 16 % 2 = a4 by omega]; cases b4 <;> rfl
   | ⟨5, _⟩ => change ((a0 + 2 * a1 + 4 * a2 + 8 * a3 + 16 * a4 + 32 * a5) / 32 % 2 != 0) = b5; rw [show (a0 + 2 * a1 + 4 * a2 + 8 * a3 + 16 * a4 + 32 * a5) / 32 % 2 = a5 by omega]; cases b5 <;> rfl
-lemma Zkw (x : Fin 6 → Bool) :
-    sample (ZiF (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)) = x := by
-  funext i; rw [ZjM]
+lemma Zkf (x : Fin 6 → Bool) :
+    sample (Ziv (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)) = x := by
+  funext i; rw [Zjp]
   match i with
   | ⟨0, _⟩ => rfl | ⟨1, _⟩ => rfl | ⟨2, _⟩ => rfl | ⟨3, _⟩ => rfl | ⟨4, _⟩ => rfl | ⟨5, _⟩ => rfl
-lemma Zkx {C : Circuit} {T : Nat} (h : PEqualNP.MetaComplexity.FanInTwo C)
-    (heq : ((execute C.gates ZW).getD C.output zero == W T) = true) :
+lemma Zkg {C : Circuit} {T : Nat} (h : PEqualNP.MetaComplexity.FanInTwo C)
+    (heq : ((execute C.gates ZX).getD C.output zero == W T) = true) :
     ∀ x : Fin 6 → Bool, C.eval (List.ofFn x) = fOf T x := by
-  have heq' : (execute C.gates ZW).getD C.output zero = W T := eq_of_beq heq
+  have heq' : (execute C.gates ZX).getD C.output zero = W T := eq_of_beq heq
   intro x
-  rw [← Zkw x]
-  change (C.wires (List.ofFn (sample (ZiF (x 0) (x 1) (x 2) (x 3) (x 4) (x 5))))).getD C.output false = _
-  rw [← ZkH C h C.output (ZiF (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)), heq', ZjL]
-lemma Zoz (g : Gate) (hg : g.op = GateOp.and ∨ g.op = GateOp.or) (a b : List Bool)
+  rw [← Zkf x]
+  change (C.wires (List.ofFn (sample (Ziv (x 0) (x 1) (x 2) (x 3) (x 4) (x 5))))).getD C.output false = _
+  rw [← Zkp C h C.output (Ziv (x 0) (x 1) (x 2) (x 3) (x 4) (x 5)), heq', Zjo]
+lemma Zqs (g : Gate) (hg : g.op = GateOp.and ∨ g.op = GateOp.or) (a b : List Bool)
     (hle : ∀ i, a.getD i false = true → b.getD i false = true) :
     g.op.eval (g.inputs.map fun i => a.getD i false) = true →
     g.op.eval (g.inputs.map fun i => b.getD i false) = true := by
   rcases hg with h | h <;> rw [h]
   · simp only [GateOp.eval, List.all_eq_true, List.mem_map, id_eq]; rintro h1 _ ⟨i, hi, rfl⟩; exact hle i (h1 _ ⟨i, hi, rfl⟩)
   · simp only [GateOp.eval, List.any_eq_true, List.mem_map, id_eq]; rintro ⟨_, ⟨i, hi, rfl⟩, h1⟩; exact ⟨_, ⟨i, hi, rfl⟩, hle i h1⟩
-lemma ZaG (gs : List Gate) (hgs : ∀ g ∈ gs, g.op = GateOp.and ∨ g.op = GateOp.or)
+lemma ZaH (gs : List Gate) (hgs : ∀ g ∈ gs, g.op = GateOp.and ∨ g.op = GateOp.or)
     (a b : List Bool) (hlen : a.length = b.length) (hle : ∀ i, a.getD i false = true → b.getD i false = true) :
     ∀ i, (gs.foldl (fun w g => w ++ [g.op.eval (g.inputs.map fun j => w.getD j false)]) a).getD i false = true →
     (gs.foldl (fun w g => w ++ [g.op.eval (g.inputs.map fun j => w.getD j false)]) b).getD i false = true := by
@@ -2647,10 +2650,10 @@ lemma ZaG (gs : List Gate) (hgs : ∀ g ∈ gs, g.op = GateOp.and ∨ g.op = Gat
       rw [List.getD_eq_getElem _ _ (by simp only [List.length_append, List.length_cons, List.length_nil, Nat.lt_add_one]), List.getElem_append_right (Nat.le_refl _)] at hj
       rw [hlen, List.getD_eq_getElem _ _ (by simp only [List.length_append, List.length_cons, List.length_nil, Nat.lt_add_one]), List.getElem_append_right (Nat.le_refl _)]
       simp only [Nat.sub_self, List.getElem_cons_zero] at hj ⊢
-      exact Zoz g (hgs g (List.mem_cons_self ..)) a b hle hj
-private lemma Zbc (gs : List Gate)
+      exact Zqs g (hgs g (List.mem_cons_self ..)) a b hle hj
+private lemma Zbd (gs : List Gate)
     (legal : ∀ g ∈ gs, g.op ∈ ({GateOp.and, GateOp.or, GateOp.not} : Set GateOp) ∧ g.inputs.length ≤ 2)
-    (hno : ∀ g ∈ gs, ZM g = false) :
+    (hno : ∀ g ∈ gs, ZK g = false) :
     ∀ g ∈ gs, g.op = GateOp.and ∨ g.op = GateOp.or := by
   intro g hg
   rcases (legal g hg).1 with h | h | h
@@ -2658,15 +2661,15 @@ private lemma Zbc (gs : List Gate)
   · exact Or.inr h
   · simp only [Set.mem_singleton_iff] at h
     have := hno g hg
-    simp only [ZM, h, Bool.true_eq_false] at this
-private lemma ZdQ (gs : List Gate) (h : gs.countP ZM = 1) :
-    ∃ pre g post, gs = pre ++ g :: post ∧ ZM g = true ∧
-      (∀ x ∈ pre, ZM x = false) ∧ (∀ x ∈ post, ZM x = false) := by
+    simp only [ZK, h, Bool.true_eq_false] at this
+private lemma ZdP (gs : List Gate) (h : gs.countP ZK = 1) :
+    ∃ pre g post, gs = pre ++ g :: post ∧ ZK g = true ∧
+      (∀ x ∈ pre, ZK x = false) ∧ (∀ x ∈ post, ZK x = false) := by
   induction gs with
   | nil => simp only [List.countP_nil] at h; exact absurd h (by decide)
   | cons g gs ih =>
     rw [List.countP_cons] at h
-    cases hg : ZM g
+    cases hg : ZK g
     · simp only [hg, Bool.false_eq_true, ↓reduceIte] at h
       obtain ⟨pre, g', post, eq, hg', hp, hq⟩ := ih h
       refine ⟨g :: pre, g', post, by rw [eq]; rfl, hg', ?_, hq⟩
@@ -2677,17 +2680,17 @@ private lemma ZdQ (gs : List Gate) (h : gs.countP ZM = 1) :
     · simp only [hg, ↓reduceIte] at h
       refine ⟨[], g, gs, rfl, hg, fun _ h' => False.elim (List.not_mem_nil h'), ?_⟩
       intro x hx
-      have hz0 : gs.countP ZM = 0 := by omega
+      have hz0 : gs.countP ZK = 0 := by omega
       rw [List.countP_eq_zero] at hz0
-      cases hqx : ZM x
+      cases hqx : ZK x
       · rfl
       · exact absurd hqx (hz0 x hx)
-private lemma ZbJ (gs : List Gate) (a : List Bool) :
+private lemma ZbK (gs : List Gate) (a : List Bool) :
     (gs.foldl (fun w g => w ++ [g.op.eval (g.inputs.map fun j => w.getD j false)]) a).length = a.length + gs.length := by
   induction gs generalizing a with
   | nil => exact Nat.add_zero _
   | cons g gs ih => simp only [List.foldl_cons, ih, List.length_append, List.length_cons, List.length_nil]; omega
-private lemma ZbK (p q : Nat) (hle : p &&& q = p) :
+private lemma ZbL (p q : Nat) (hle : p &&& q = p) :
     ∀ i, (List.ofFn fun j : Fin 6 => p.testBit j).getD i false = true →
       (List.ofFn fun j : Fin 6 => q.testBit j).getD i false = true := by
   intro i hi
@@ -2700,7 +2703,7 @@ private lemma ZbK (p q : Nat) (hle : p &&& q = p) :
   have he : (p &&& q).testBit i = p.testBit i := congrArg (fun z => z.testBit i) hle
   rw [Nat.testBit_and, hi, Bool.true_and] at he
   exact he
-private lemma ZdR {wa wb : List Bool} {va vb : Bool} (hlen : wa.length = wb.length)
+private lemma ZdQ {wa wb : List Bool} {va vb : Bool} (hlen : wa.length = wb.length)
     (hle : ∀ i, wa.getD i false = true → wb.getD i false = true) (hveq : va = vb) :
     ∀ i, (wa ++ [va]).getD i false = true → (wb ++ [vb]).getD i false = true := by
   intro i hi
@@ -2731,31 +2734,31 @@ private lemma Zbq (g : Gate) (hg : g.op = GateOp.not) {wa wb : List Bool}
     have hwa : wa.getD idx false = true := by cases hq : wa.getD idx false; exact absurd hq hwt; rfl
     rw [hle idx hwa] at hv
     exact Bool.noConfusion hv
-private lemma ZjN (gs : List Gate) :
-    gs.countP ZM + gs.countP (fun q => !ZM q) = gs.length := by
+private lemma Zjq (gs : List Gate) :
+    gs.countP ZK + gs.countP (fun q => !ZK q) = gs.length := by
   induction gs with
   | nil => exact rfl
   | cons g gs ih =>
     rw [List.countP_cons, List.countP_cons]
-    cases ZM g <;> simp only [Bool.false_eq_true, Bool.not_false, Bool.not_true, ite_true, ite_false, List.length_cons] <;> omega
-def ZkY (T p0 p1 p2 p3 : Nat) : Bool :=
+    cases ZK g <;> simp only [Bool.false_eq_true, Bool.not_false, Bool.not_true, ite_true, ite_false, List.length_cons] <;> omega
+def ZkJ (T p0 p1 p2 p3 : Nat) : Bool :=
   Nat.blt p0 64 && Nat.blt p1 64 && Nat.blt p2 64 && Nat.blt p3 64 &&
   Nat.beq (Nat.land p0 p1) p0 && Nat.beq (Nat.land p1 p2) p1 && Nat.beq (Nat.land p2 p3) p2 &&
   T.testBit p0 && !(T.testBit p1) && T.testBit p2 && !(T.testBit p3)
-def ZJ (T : Sig) : Nat → Nat → Nat → Finset Sig → Prop
+def ZE (T : Sig) : Nat → Nat → Nat → Finset Sig → Prop
   | 0, _, _, S => S = {T} ∧ proper T
   | n + 1, k, m, S => (S = {T} ∧ proper T) ∨
       (∃ (U : Finset Sig) (a b : Sig) (d : Nat), d < 2 ∧ 0 < k ∧ S = insert a (insert b U) ∧ proper a ∧ proper b ∧
-        a ≠ b ∧ bin d a b ∉ insert a (insert b U) ∧ ZJ T n (k - 1) m (insert (bin d a b) U)) ∨
+        a ≠ b ∧ bin d a b ∉ insert a (insert b U) ∧ ZE T n (k - 1) m (insert (bin d a b) U)) ∨
       (∃ (U : Finset Sig) (a : Sig), 0 < m ∧ S = insert a U ∧ proper a ∧ neg a ∉ insert a U ∧
-        ZJ T n k (m - 1) (insert (neg a) U))
-lemma ZJ.ind {T : Sig} {motive : Nat → Nat → Finset Sig → Prop}
+        ZE T n k (m - 1) (insert (neg a) U))
+lemma ZE.ind {T : Sig} {motive : Nat → Nat → Finset Sig → Prop}
     (stop : ∀ k m, proper T → motive k m {T})
     (two : ∀ {k m U a b d}, d < 2 → 0 < k → proper a → proper b → a ≠ b → bin d a b ∉ insert a (insert b U) →
       motive (k - 1) m (insert (bin d a b) U) → motive k m (insert a (insert b U)))
     (one : ∀ {k m U a}, 0 < m → proper a → neg a ∉ insert a U → motive k (m - 1) (insert (neg a) U) →
       motive k m (insert a U)) :
-    ∀ {n k m S}, ZJ T n k m S → motive k m S := by
+    ∀ {n k m S}, ZE T n k m S → motive k m S := by
   intro n
   induction n with
   | zero => intro k m S h; obtain ⟨rfl, hp⟩ := h; exact stop k m hp
@@ -2765,18 +2768,18 @@ lemma ZJ.ind {T : Sig} {motive : Nat → Nat → Finset Sig → Prop}
     · exact stop k m hp
     · exact two hd hk ha hb hab hf (ih t)
     · exact one hm ha hf (ih t)
-lemma ZJ.stop' {T : Sig} (n k m : Nat) (hp : proper T) : ZJ T n k m {T} := by
+lemma ZE.stop' {T : Sig} (n k m : Nat) (hp : proper T) : ZE T n k m {T} := by
   cases n
   · exact ⟨rfl, hp⟩
   · exact Or.inl ⟨rfl, hp⟩
-lemma ZJ.two' {T : Sig} {n k m U a b d} (hd : d < 2) (ha : proper a) (hb : proper b) (hab : a ≠ b)
-    (hf : bin d a b ∉ insert a (insert b U)) (t : ZJ T n k m (insert (bin d a b) U)) :
-    ZJ T (n + 1) (k + 1) m (insert a (insert b U)) :=
+lemma ZE.two' {T : Sig} {n k m U a b d} (hd : d < 2) (ha : proper a) (hb : proper b) (hab : a ≠ b)
+    (hf : bin d a b ∉ insert a (insert b U)) (t : ZE T n k m (insert (bin d a b) U)) :
+    ZE T (n + 1) (k + 1) m (insert a (insert b U)) :=
   Or.inr (Or.inl ⟨U, a, b, d, hd, Nat.succ_pos _, rfl, ha, hb, hab, hf, by simpa only [Nat.add_sub_cancel] using t⟩)
-lemma ZJ.one' {T : Sig} {n k m U a} (ha : proper a) (hf : neg a ∉ insert a U)
-    (t : ZJ T n k m (insert (neg a) U)) : ZJ T (n + 1) k (m + 1) (insert a U) :=
+lemma ZE.one' {T : Sig} {n k m U a} (ha : proper a) (hf : neg a ∉ insert a U)
+    (t : ZE T n k m (insert (neg a) U)) : ZE T (n + 1) k (m + 1) (insert a U) :=
   Or.inr (Or.inr ⟨U, a, Nat.succ_pos _, rfl, ha, hf, by simpa only [Nat.add_sub_cancel] using t⟩)
-lemma ZJ.mono {T : Sig} : ∀ {n k m S}, ZJ T n k m S → ∀ {k' m'}, k ≤ k' → m ≤ m' → ZJ T n k' m' S := by
+lemma ZE.mono {T : Sig} : ∀ {n k m S}, ZE T n k m S → ∀ {k' m'}, k ≤ k' → m ≤ m' → ZE T n k' m' S := by
   intro n
   induction n with
   | zero => intro k m S h k' m' _ _; exact h
@@ -2786,8 +2789,8 @@ lemma ZJ.mono {T : Sig} : ∀ {n k m S}, ZJ T n k m S → ∀ {k' m'}, k ≤ k' 
     · exact Or.inl h
     · exact Or.inr (Or.inl ⟨U, a, b, d, hd, by omega, rfl, ha, hb, hab, hf, ih t (by omega) hm⟩)
     · exact Or.inr (Or.inr ⟨U, a, by omega, rfl, ha, hf, ih t hk (by omega)⟩)
-lemma ZJ.proper_mem {T : Sig} {n k m S} (h : ZJ T n k m S) : ∀ x ∈ S, proper x := by
-  refine ZJ.ind (motive := fun _ _ S => ∀ x ∈ S, proper x) ?_ ?_ ?_ h
+lemma ZE.proper_mem {T : Sig} {n k m S} (h : ZE T n k m S) : ∀ x ∈ S, proper x := by
+  refine ZE.ind (motive := fun _ _ S => ∀ x ∈ S, proper x) ?_ ?_ ?_ h
   · intro _ _ hp x hx; rw [Finset.mem_singleton.mp hx]; exact hp
   · intro k m U a b d _ _ ha hb _ _ ih x hx
     rcases Finset.mem_insert.mp hx with rfl | hx
@@ -2799,8 +2802,8 @@ lemma ZJ.proper_mem {T : Sig} {n k m S} (h : ZJ T n k m S) : ∀ x ∈ S, proper
     rcases Finset.mem_insert.mp hx with rfl | hx
     · exact ha
     · exact ih x (Finset.mem_insert_of_mem hx)
-lemma ZJ.size {T : Sig} {n k m S} (h : ZJ T n k m S) : S.card ≤ k + 1 := by
-  refine ZJ.ind (motive := fun k _ S => S.card ≤ k + 1) ?_ ?_ ?_ h
+lemma ZE.size {T : Sig} {n k m S} (h : ZE T n k m S) : S.card ≤ k + 1 := by
+  refine ZE.ind (motive := fun k _ S => S.card ≤ k + 1) ?_ ?_ ?_ h
   · intro _ _ _; simp only [Finset.card_singleton]; omega
   · intro k m U a b d _ hk _ _ _ hf ih
     have hu : bin d a b ∉ U := fun hm => hf (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hm))
@@ -2813,16 +2816,16 @@ lemma ZJ.size {T : Sig} {n k m S} (h : ZJ T n k m S) : S.card ≤ k + 1 := by
     rw [Finset.card_insert_of_notMem hu] at ih
     have h1 := Finset.card_insert_le (a := a) (s := U)
     omega
-lemma ZJ.diff {T : Sig} {n k m S} (h : ZJ T n k m S) :
+lemma ZE.diff {T : Sig} {n k m S} (h : ZE T n k m S) :
     ∀ r s : Row, bit r T ≠ bit s T → ∃ a ∈ S, bit r a ≠ bit s a := by
-  refine ZJ.ind (motive := fun _ _ S => ∀ r s : Row, bit r T ≠ bit s T → ∃ a ∈ S, bit r a ≠ bit s a) ?_ ?_ ?_ h
+  refine ZE.ind (motive := fun _ _ S => ∀ r s : Row, bit r T ≠ bit s T → ∃ a ∈ S, bit r a ≠ bit s a) ?_ ?_ ?_ h
   · intro _ _ _ r s hd; exact ⟨T, Finset.mem_singleton_self _, hd⟩
   · intro k m U a b d _ _ _ _ _ _ ih r s hd
     obtain ⟨v, hv, hne⟩ := ih r s hd
     rcases Finset.mem_insert.mp hv with rfl | hv
     · by_cases ea : bit r a = bit s a
       · refine ⟨b, Finset.mem_insert_of_mem (Finset.mem_insert_self _ _), fun eb => hne ?_⟩
-        rw [Zas, Zas, ea, eb]
+        rw [Zau, Zau, ea, eb]
       · exact ⟨a, Finset.mem_insert_self _ _, ea⟩
     · exact ⟨v, Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hv), hne⟩
   · intro k m U a _ _ _ ih r s hd
@@ -2832,24 +2835,24 @@ lemma ZJ.diff {T : Sig} {n k m S} (h : ZJ T n k m S) :
       rw [Zai, Zai, e]
     · exact ⟨v, Finset.mem_insert_of_mem hv, hne⟩
 def LeS (S : Finset Sig) (r s : Row) : Prop := ∀ e ∈ S, bit r e = true → bit s e = true
-lemma ZcW {U : Finset Sig} {a b : Sig} {d : Nat} (hd : d < 2) {r s : Row}
+lemma ZcR {U : Finset Sig} {a b : Sig} {d : Nat} (hd : d < 2) {r s : Row}
     (h : LeS (insert a (insert b U)) r s) : LeS (insert (bin d a b) U) r s := by
   intro e he hr
   rcases Finset.mem_insert.mp he with rfl | he
   · have ha := h a (Finset.mem_insert_self _ _)
     have hb := h b (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
-    rw [Zas] at hr ⊢
+    rw [Zau] at hr ⊢
     have : d = 0 ∨ d = 1 := by omega
     rcases this with rfl | rfl
     · simp only [ite_true, Bool.and_eq_true] at hr ⊢; exact ⟨ha hr.1, hb hr.2⟩
     · simp only [Nat.reduceEqDiff, ite_false, ite_true, Bool.or_eq_true] at hr ⊢
       exact hr.imp ha hb
   · exact h e (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem he)) hr
-lemma ZJ.markov {T : Sig} {n k m S} (h : ZJ T n k m S) :
+lemma ZE.markov {T : Sig} {n k m S} (h : ZE T n k m S) :
     (m = 0 → ∀ r s, LeS S r s → bit r T = true → bit s T = true) ∧
     (m ≤ 1 → ∀ r1 r2 r3 r4, LeS S r1 r2 → LeS S r2 r3 → LeS S r3 r4 →
       bit r1 T = true → bit r2 T = false → bit r3 T = true → bit r4 T = false → False) := by
-  refine ZJ.ind (motive := fun _ m S => (m = 0 → ∀ r s, LeS S r s → bit r T = true → bit s T = true) ∧
+  refine ZE.ind (motive := fun _ m S => (m = 0 → ∀ r s, LeS S r s → bit r T = true → bit s T = true) ∧
     (m ≤ 1 → ∀ r1 r2 r3 r4, LeS S r1 r2 → LeS S r2 r3 → LeS S r3 r4 →
       bit r1 T = true → bit r2 T = false → bit r3 T = true → bit r4 T = false → False)) ?_ ?_ ?_ h
   · intro _ _ _
@@ -2857,8 +2860,8 @@ lemma ZJ.markov {T : Sig} {n k m S} (h : ZJ T n k m S) :
     intro _ r1 r2 _ _ h12 _ _ t1 t2 _ _
     rw [h12 T (Finset.mem_singleton_self _) t1] at t2; exact Bool.noConfusion t2
   · intro k m U a b d hd _ _ _ _ _ ih
-    exact ⟨fun hm r s hl => ih.1 hm r s (ZcW hd hl),
-      fun hm r1 r2 r3 r4 h12 h23 h34 => ih.2 hm r1 r2 r3 r4 (ZcW hd h12) (ZcW hd h23) (ZcW hd h34)⟩
+    exact ⟨fun hm r s hl => ih.1 hm r s (ZcR hd hl),
+      fun hm r1 r2 r3 r4 h12 h23 h34 => ih.2 hm r1 r2 r3 r4 (ZcR hd h12) (ZcR hd h23) (ZcR hd h34)⟩
   · intro k m U a hm0 _ _ ih
     refine ⟨fun hm => absurd hm (by omega), fun hm r1 r2 r3 r4 h12 h23 h34 t1 t2 t3 t4 => ?_⟩
     have m1 : m - 1 = 0 := by omega
@@ -2884,151 +2887,151 @@ lemma ZJ.markov {T : Sig} {n k m S} (h : ZJ T n k m S) :
         · rw [Zai, e3] at hr; exact Bool.noConfusion hr
         · exact sub h34 e he hr
       have := mono r3 r4 l t3; rw [t4] at this; exact Bool.noConfusion this
-noncomputable def fmass (f : Row → Row) (S : Finset Sig) : Nat := ∑ s ∈ S, cost (Zn f (observe s))
-lemma ZaX (f : Row → Row) (x : Sig) (V : Finset Sig) :
-    fmass f (insert x V) ≤ cost (Zn f (observe x)) + fmass f V := by
+noncomputable def fmass (f : Row → Row) (S : Finset Sig) : Nat := ∑ s ∈ S, cost (Zm f (observe s))
+lemma ZaY (f : Row → Row) (x : Sig) (V : Finset Sig) :
+    fmass f (insert x V) ≤ cost (Zm f (observe x)) + fmass f V := by
   classical
   by_cases hx : x ∈ V
   · rw [Finset.insert_eq_of_mem hx]; omega
   · unfold fmass; rw [Finset.sum_insert hx]
-lemma ZcM (f : Row → Row) {x : Sig} {V : Finset Sig} (hx : x ∉ V) :
-    fmass f (insert x V) = cost (Zn f (observe x)) + fmass f V := by
+lemma ZcG (f : Row → Row) {x : Sig} {V : Finset Sig} (hx : x ∉ V) :
+    fmass f (insert x V) = cost (Zm f (observe x)) + fmass f V := by
   classical
   unfold fmass; rw [Finset.sum_insert hx]
-lemma Zaq (f : Row → Row) (a : Sig) :
-    Zn f (observe (neg a)) = inv (Zn f (observe a)) := by
-  rw [ZkC]; rfl
-lemma ZJ.contract {T : Sig} {n k m S} (h : ZJ T n k m S) (f : Row → Row)
-    (nc : ¬ZC (Zn f (observe T))) :
-    ∀ {roots : List (ZA Row)} {p bank}, ZI true roots p bank →
-      (∀ s ∈ S, Zo true bank (Zn f (observe s))) →
-      ∃ q next, ZI true roots q next ∧ Zo true next (Zn f (observe T)) ∧ q + fmass f S ≤ p + k := by
-  refine ZJ.ind (motive := fun k _ S => ∀ {roots : List (ZA Row)} {p bank}, ZI true roots p bank →
-      (∀ s ∈ S, Zo true bank (Zn f (observe s))) →
-      ∃ q next, ZI true roots q next ∧ Zo true next (Zn f (observe T)) ∧ q + fmass f S ≤ p + k) ?_ ?_ ?_ h
+lemma Zar (f : Row → Row) (a : Sig) :
+    Zm f (observe (neg a)) = inv (Zm f (observe a)) := by
+  rw [Zkk]; rfl
+lemma ZE.contract {T : Sig} {n k m S} (h : ZE T n k m S) (f : Row → Row)
+    (nc : ¬Zz (Zm f (observe T))) :
+    ∀ {roots : List (Zv Row)} {p bank}, ZD true roots p bank →
+      (∀ s ∈ S, Zn true bank (Zm f (observe s))) →
+      ∃ q next, ZD true roots q next ∧ Zn true next (Zm f (observe T)) ∧ q + fmass f S ≤ p + k := by
+  refine ZE.ind (motive := fun k _ S => ∀ {roots : List (Zv Row)} {p bank}, ZD true roots p bank →
+      (∀ s ∈ S, Zn true bank (Zm f (observe s))) →
+      ∃ q next, ZD true roots q next ∧ Zn true next (Zm f (observe T)) ∧ q + fmass f S ≤ p + k) ?_ ?_ ?_ h
   · intro k _ _ roots p bank hp hs
     refine ⟨p, bank, hp, hs T (Finset.mem_singleton_self _), ?_⟩
     unfold fmass; rw [Finset.sum_singleton]; simp only [cost, nc, ite_false]; omega
   · intro k m U a b d hd hk _ _ _ hf ih roots p bank hp hs
     have ha := hs a (Finset.mem_insert_self _ _)
     have hb := hs b (Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
-    obtain ⟨q1, n1, r1, hz, inc, le1⟩ := Zds roots d (Or.inl hd) hp ha hb
+    obtain ⟨q1, n1, r1, hz, inc, le1⟩ := Zdn roots d (Or.inl hd) hp ha hb
     rw [← Zbp, ← Zgu] at hz le1
-    have hs' : ∀ s ∈ insert (bin d a b) U, Zo true n1 (Zn f (observe s)) := by
+    have hs' : ∀ s ∈ insert (bin d a b) U, Zn true n1 (Zm f (observe s)) := by
       intro s hm
       rcases Finset.mem_insert.mp hm with rfl | hm
       · exact hz
       · exact inc _ (hs s (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hm)))
     obtain ⟨q, nx, r2, hT, le2⟩ := ih r1 hs'
     have hu : bin d a b ∉ U := fun hm => hf (Finset.mem_insert_of_mem (Finset.mem_insert_of_mem hm))
-    rw [ZcM f hu] at le2
-    have m1 := ZaX f a (insert b U)
-    have m2 := ZaX f b U
+    rw [ZcG f hu] at le2
+    have m1 := ZaY f a (insert b U)
+    have m2 := ZaY f b U
     exact ⟨q, nx, r2, hT, by omega⟩
   · intro k m U a _ _ hf ih roots p bank hp hs
-    have hs' : ∀ s ∈ insert (neg a) U, Zo true bank (Zn f (observe s)) := by
+    have hs' : ∀ s ∈ insert (neg a) U, Zn true bank (Zm f (observe s)) := by
       intro s hm
       rcases Finset.mem_insert.mp hm with rfl | hm
-      · rw [Zaq]; exact ZaT rfl (hs a (Finset.mem_insert_self _ _))
+      · rw [Zar]; exact ZaU rfl (hs a (Finset.mem_insert_self _ _))
       · exact hs s (Finset.mem_insert_of_mem hm)
     obtain ⟨q, nx, r2, hT, le2⟩ := ih hp hs'
     have hu : neg a ∉ U := fun hm => hf (Finset.mem_insert_of_mem hm)
-    rw [ZcM f hu, Zaq, Zdx] at le2
-    have m1 := ZaX f a U
+    rw [ZcG f hu, Zar, Zdt] at le2
+    have m1 := ZaY f a U
     exact ⟨q, nx, r2, hT, by omega⟩
-def ZaY (T Tp : Nat) : Bool := Nat.blt T (2 ^ 64) && (Nat.beq T Tp || Nat.beq T (Nat.xor Tp full))
-lemma ZdS {x : Nat} : W (Nat.xor x full) = neg (W x) := by
-  apply Zao; intro r; rw [Zai, ZG, ZG, ZaV]
+def ZaN (T Tp : Nat) : Bool := Nat.blt T (2 ^ 64) && (Nat.beq T Tp || Nat.beq T (Nat.xor Tp full))
+lemma ZdR {x : Nat} : W (Nat.xor x full) = neg (W x) := by
+  apply Zan; intro r; rw [Zai, ZC, ZC, ZaW]
   have hfr : full.testBit r.val = true := by have := r.isLt; revert r; decide +kernel
   rw [hfr]; cases x.testBit r.val <;> rfl
-lemma ZcX {T Tp : Nat} (h : ZaY T Tp = true) : W T = W Tp ∨ W T = neg (W Tp) := by
-  simp only [ZaY, Bool.and_eq_true, Bool.or_eq_true] at h
+lemma ZcS {T Tp : Nat} (h : ZaN T Tp = true) : W T = W Tp ∨ W T = neg (W Tp) := by
+  simp only [ZaN, Bool.and_eq_true, Bool.or_eq_true] at h
   rcases h.2 with e | e
   · exact Or.inl (by rw [Nat.eq_of_beq_eq_true e])
-  · exact Or.inr (by rw [Nat.eq_of_beq_eq_true e, ZdS])
-lemma ZhK {T Tp : Nat} (h : ZaY T Tp = true) (f : Row → Row) {bank : List (ZA Row)}
-    (ha : Zo true bank (Zn f (observe (W T)))) : Zo true bank (Zn f (observe (W Tp))) := by
-  rcases ZcX h with e | e
+  · exact Or.inr (by rw [Nat.eq_of_beq_eq_true e, ZdR])
+lemma ZhA {T Tp : Nat} (h : ZaN T Tp = true) (f : Row → Row) {bank : List (Zv Row)}
+    (ha : Zn true bank (Zm f (observe (W T)))) : Zn true bank (Zm f (observe (W Tp))) := by
+  rcases ZcS h with e | e
   · rwa [← e]
-  · rw [e, Zaq] at ha
-    have := ZaT rfl ha; rwa [ZaQ] at this
-lemma Zwm {T Tp : Nat} (h : ZaY T Tp = true) (f : Row → Row)
-    (nc : ¬ZC (Zn f (observe (W Tp)))) : ¬ZC (Zn f (observe (W T))) := by
-  rcases ZcX h with e | e
+  · rw [e, Zar] at ha
+    have := ZaU rfl ha; rwa [ZaR] at this
+lemma ZxN {T Tp : Nat} (h : ZaN T Tp = true) (f : Row → Row)
+    (nc : ¬Zz (Zm f (observe (W Tp)))) : ¬Zz (Zm f (observe (W T))) := by
+  rcases ZcS h with e | e
   · rwa [e]
-  · rw [e, Zaq]; intro hc; exact nc (ZaQ (Zn f (observe (W Tp))) ▸ Zax hc)
-def ZdA (k : Nat) (l : List Nat) (c : Zad) : Bool :=
-  match ZaF true c.1 c.2.2.2 l 0 with
+  · rw [e, Zar]; intro hc; exact nc (ZaR (Zm f (observe (W Tp))) ▸ Zaz hc)
+def ZbD (k : Nat) (l : List Nat) (c : ZP) : Bool :=
+  match Zao true c.1 c.2.2.2 l 0 with
   | none => false
   | some s0 => Nat.blt (Nat.add k c.2.2.1) (Nat.add c.2.1 s0)
-lemma ZkZ (f : Row → Row) {l : List Nat} (nd : (l.map W).Nodup) :
+lemma ZkK (f : Row → Row) {l : List Nat} (nd : (l.map W).Nodup) :
     fmass f (l.map W).toFinset = mass (l.map (RF f)) := by
   classical
   unfold fmass mass
   rw [List.sum_toFinset _ nd, List.map_map, List.map_map]
   rfl
-lemma Zpx {R : List Nat} {T Tp k : Nat} {l : List Nat} {c : Zad} (hc : Zco true R Tp c) (hr : ZaY T Tp = true)
-    (nd : (l.map W).Nodup) (h : ZdA k l c = true) : ∀ n m, ¬ZJ (W T) n k m (l.map W).toFinset := by
+lemma Zsk {R : List Nat} {T Tp k : Nat} {l : List Nat} {c : ZP} (hc : ZbW true R Tp c) (hr : ZaN T Tp = true)
+    (nd : (l.map W).Nodup) (h : ZbD k l c = true) : ∀ n m, ¬ZE (W T) n k m (l.map W).toFinset := by
   intro n m run
   obtain ⟨f, roots, bank, dom, nc, hreach, hP, lo⟩ := hc
-  unfold ZdA at h
-  cases hr0 : ZaF true c.1 c.2.2.2 l 0 with
+  unfold ZbD at h
+  cases hr0 : Zao true c.1 c.2.2.2 l 0 with
   | none => rw [hr0] at h; exact Bool.noConfusion h
   | some s0 =>
     rw [hr0] at h
     simp only [Nat.blt_eq, Nat.add_eq] at h
     obtain ⟨h1, hs0⟩ := Zbt dom hP l 0 s0 hr0
-    have hs : ∀ s ∈ (l.map W).toFinset, Zo true bank (Zn f (observe s)) := by
+    have hs : ∀ s ∈ (l.map W).toFinset, Zn true bank (Zm f (observe s)) := by
       intro s hm
       obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hm)
       exact h1 x hx
-    obtain ⟨q, nx, r2, hT, le2⟩ := run.contract f (Zwm hr f nc) hreach hs
-    have hb := lo q nx r2 (ZhK hr f hT)
-    rw [ZkZ f nd] at le2
-    have := ZkE dom l
+    obtain ⟨q, nx, r2, hT, le2⟩ := run.contract f (ZxN hr f nc) hreach hs
+    have hb := lo q nx r2 (ZhA hr f hT)
+    rw [ZkK f nd] at le2
+    have := Zkm dom l
     omega
-def tbP (w r : Nat) : Bool := ZcH w (Nat.pow 2 r)
-lemma ZoA (w r : Nat) : tbP w r = w.testBit r := ZaK w r
-def ZiG (T m p q : Nat) (l : List Nat) : Bool :=
+def tbP (w r : Nat) : Bool := ZcB w (Nat.pow 2 r)
+lemma Zqt (w r : Nat) : tbP w r = w.testBit r := ZaL w r
+def ZcT (T m p q : Nat) (l : List Nat) : Bool :=
   Nat.blt p 64 && Nat.blt q 64 && tbP T p && !(tbP T q) &&
   l.all (fun e => bif Nat.beq m 0 then (!(tbP e p) || tbP e q) else (tbP e p == tbP e q))
-lemma ZjO {T k m p q : Nat} {l : List Nat} (h : ZiG T m p q l = true) :
-    ∀ n, ¬ZJ (W T) n k m (l.map W).toFinset := by
+lemma Zjr {T k m p q : Nat} {l : List Nat} (h : ZcT T m p q l = true) :
+    ∀ n, ¬ZE (W T) n k m (l.map W).toFinset := by
   intro n run
-  simp only [ZiG, Bool.and_eq_true, Nat.blt_eq, Bool.not_eq_true', List.all_eq_true, ZoA] at h
+  simp only [ZcT, Bool.and_eq_true, Nat.blt_eq, Bool.not_eq_true', List.all_eq_true, Zqt] at h
   obtain ⟨⟨⟨⟨hp, hq⟩, tp⟩, tq⟩, hl⟩ := h
   let r : Row := ⟨p, hp⟩
   let s : Row := ⟨q, hq⟩
-  have tr : bit r (W T) = true := (ZG r T).trans tp
-  have ts : bit s (W T) = false := (ZG s T).trans tq
+  have tr : bit r (W T) = true := (ZC r T).trans tp
+  have ts : bit s (W T) = false := (ZC s T).trans tq
   cases hm : Nat.beq m 0
   · obtain ⟨v, hv, hne⟩ := run.diff r s (by rw [tr, ts]; exact Bool.noConfusion)
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hv)
     have c := hl x hx
     simp only [hm, Bool.cond_false, beq_iff_eq] at c
-    exact hne (by rw [ZG, ZG]; exact c)
+    exact hne (by rw [ZC, ZC]; exact c)
   · have lr : LeS (l.map W).toFinset r s := by
       intro e he hre
       obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp he)
       have c := hl x hx
       simp only [hm, Bool.cond_true, Bool.or_eq_true, Bool.not_eq_true'] at c
-      rw [ZG] at hre ⊢
+      rw [ZC] at hre ⊢
       rcases c with c | c
       · change x.testBit p = true at hre; rw [c] at hre; exact Bool.noConfusion hre
       · exact c
     have := (run.markov).1 (Nat.eq_of_beq_eq_true hm) r s lr tr
     rw [ts] at this; exact Bool.noConfusion this
-def ZdT (T m c : Nat) (l : List Nat) : Bool :=
+def Zca (T m c : Nat) (l : List Nat) : Bool :=
   let r1 := c % 64
   let r2 := c / 64 % 64
   let r3 := c / 4096 % 64
   let r4 := c / 262144 % 64
   Nat.ble m 1 && tbP T r1 && !(tbP T r2) && tbP T r3 && !(tbP T r4) &&
   l.all (fun e => (!(tbP e r1) || tbP e r2) && (!(tbP e r2) || tbP e r3) && (!(tbP e r3) || tbP e r4))
-lemma ZhL {T k m c : Nat} {l : List Nat} (h : ZdT T m c l = true) :
-    ∀ n, ¬ZJ (W T) n k m (l.map W).toFinset := by
+lemma ZhB {T k m c : Nat} {l : List Nat} (h : Zca T m c l = true) :
+    ∀ n, ¬ZE (W T) n k m (l.map W).toFinset := by
   intro n run
-  simp only [ZdT, Bool.and_eq_true, Nat.ble_eq, Bool.not_eq_true', List.all_eq_true, ZoA, Bool.or_eq_true] at h
+  simp only [Zca, Bool.and_eq_true, Nat.ble_eq, Bool.not_eq_true', List.all_eq_true, Zqt, Bool.or_eq_true] at h
   obtain ⟨⟨⟨⟨⟨hm, t1⟩, t2⟩, t3⟩, t4⟩, hl⟩ := h
   have l64 : ∀ x, x % 64 < 64 := fun x => Nat.mod_lt _ (by omega)
   let r1 : Row := ⟨c % 64, l64 _⟩
@@ -3038,92 +3041,115 @@ lemma ZhL {T k m c : Nat} {l : List Nat} (h : ZdT T m c l = true) :
   have le : ∀ (i j : Row), (∀ x ∈ l, x.testBit i.val = true → x.testBit j.val = true) → LeS (l.map W).toFinset i j := by
     intro i j hij e he hre
     obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp he)
-    rw [ZG] at hre ⊢; exact hij x hx hre
+    rw [ZC] at hre ⊢; exact hij x hx hre
   have imp : ∀ {a b : Bool}, (a = false ∨ b = true) → a = true → b = true := by
     intro a b h ha; rcases h with h | h
     · rw [ha] at h; exact Bool.noConfusion h
     · exact h
   exact (run.markov).2 hm r1 r2 r3 r4
     (le r1 r2 fun x hx => imp (hl x hx).1.1) (le r2 r3 fun x hx => imp (hl x hx).1.2) (le r3 r4 fun x hx => imp (hl x hx).2)
-    ((ZG _ _).trans t1) ((ZG _ _).trans t2) ((ZG _ _).trans t3) ((ZG _ _).trans t4)
-def Zbd (w : Nat) : List Nat → List Nat
+    ((ZC _ _).trans t1) ((ZC _ _).trans t2) ((ZC _ _).trans t3) ((ZC _ _).trans t4)
+def ZkL (T p q : Nat) : Bool := Nat.blt p 64 && Nat.blt q 64 && tbP T p && !(tbP T q)
+def Ziw (m p q : Nat) (l : List Nat) : Bool :=
+  l.all (fun e => bif Nat.beq m 0 then (!(tbP e p) || tbP e q) else (tbP e p == tbP e q))
+lemma Zsl {T m p q : Nat} {l : List Nat} (h1 : ZkL T p q = true) (h2 : Ziw m p q l = true) :
+    ZcT T m p q l = true := by
+  unfold ZcT; unfold ZkL at h1; unfold Ziw at h2; rw [h1, h2]; rfl
+def Zjs (T c : Nat) : Bool :=
+  tbP T (c % 64) && !(tbP T (c / 64 % 64)) && tbP T (c / 4096 % 64) && !(tbP T (c / 262144 % 64))
+def ZdS (m c : Nat) (l : List Nat) : Bool :=
+  Nat.ble m 1 && l.all (fun e => (!(tbP e (c % 64)) || tbP e (c / 64 % 64)) && (!(tbP e (c / 64 % 64)) || tbP e (c / 4096 % 64)) &&
+    (!(tbP e (c / 4096 % 64)) || tbP e (c / 262144 % 64)))
+lemma Zqu {T m c : Nat} {l : List Nat} (h1 : Zjs T c = true) (h2 : ZdS m c l = true) :
+    Zca T m c l = true := by
+  unfold Zjs at h1; unfold ZdS at h2; unfold Zca
+  simp only [Bool.and_eq_true] at h1 h2 ⊢
+  obtain ⟨⟨⟨a1, a2⟩, a3⟩, a4⟩ := h1
+  obtain ⟨b1, b2⟩ := h2
+  exact ⟨⟨⟨⟨⟨b1, a1⟩, a2⟩, a3⟩, a4⟩, b2⟩
+def ZaZ (w : Nat) : List Nat → List Nat
   | [] => []
-  | x :: xs => bif Nat.beq x w then xs else x :: Zbd w xs
-def ZkI (s : List Nat) (k m a b : Nat) (rest : List Nat) : List (List Nat × Nat × Nat) :=
+  | x :: xs => bif Nat.beq x w then xs else x :: ZaZ w xs
+def ZcU (s : List Nat) (k m a b : Nat) (rest : List Nat) : List (List Nat × Nat × Nat) :=
   [0, 1].flatMap fun o =>
     let z := nb o a b
-    bif Nat.beq z 0 || Nat.beq z full || ZR z s then [] else
+    bif Nat.beq z 0 || Nat.beq z full || ZO z s then [] else
     [true, false].flatMap fun ka => [true, false].map fun kb => (z :: kept ka a (kept kb b rest), k - 1, m)
-def ZkJ (s : List Nat) (k m a : Nat) (rest : List Nat) : List (List Nat × Nat × Nat) :=
+def ZcV (s : List Nat) (k m a : Nat) (rest : List Nat) : List (List Nat × Nat × Nat) :=
   let z := Nat.xor a full
-  bif ZR z s then [] else
+  bif ZO z s then [] else
   [true, false].map fun ka => (z :: kept ka a rest, k, m - 1)
-def Zce (s : List Nat) (k m : Nat) : List (List Nat × Nat × Nat) :=
+def Zbm (s : List Nat) (k m : Nat) : List (List Nat × Nat × Nat) :=
   (bif Nat.blt 0 k then s.flatMap (fun a => s.flatMap (fun b =>
-      bif Nat.blt a b then ZkI s k m a b (Zbd b (Zbd a s)) else [])) else []) ++
-  (bif Nat.blt 0 m then s.flatMap (fun a => ZkJ s k m a (Zbd a s)) else [])
-abbrev Zj := List Nat × Nat × Nat
-def Zcf (T : Nat) (cuts : List Zad) (D : List Zj) (CH : List Nat) (kid : List Nat) (k m h : Nat) : Bool :=
-  bif Nat.blt h cuts.length then (match nth cuts h with | some c => ZdA k kid c | none => false) else
+      bif Nat.blt a b then ZcU s k m a b (ZaZ b (ZaZ a s)) else [])) else []) ++
+  (bif Nat.blt 0 m then s.flatMap (fun a => ZcV s k m a (ZaZ a s)) else [])
+abbrev Zi := List Nat × Nat × Nat
+def Zbe (T : Nat) (cuts : List ZP) (D : List Zi) (CH : List Nat) (kid : List Nat) (k m h : Nat) : Bool :=
+  bif Nat.blt h cuts.length then (match nth cuts h with | some c => ZbD k kid c | none => false) else
   let h1 := h - cuts.length
   bif Nat.blt h1 D.length then (match nth D h1 with
-    | some e => Nat.ble k e.2.1 && Nat.ble m e.2.2 && Nat.beq e.1.length kid.length && kid.all (fun x => ZR x e.1)
+    | some e => Nat.ble k e.2.1 && Nat.ble m e.2.2 && Nat.beq e.1.length kid.length && kid.all (fun x => ZO x e.1)
     | none => false) else
   let h2 := h1 - D.length
-  bif Nat.blt h2 4096 then ZiG T m (h2 / 64) (h2 % 64) kid else
+  bif Nat.blt h2 4096 then ZcT T m (h2 / 64) (h2 % 64) kid else
   match nth CH (h2 - 4096) with
-  | some c => ZdT T m c kid
+  | some c => Zca T m c kid
   | none => false
-def ZiH (T : Nat) (CP : List Nat) (kid : List Nat) (m : Nat) : Bool :=
-  CP.any (fun c => bif Nat.blt c 4096 then ZiG T m (c / 64) (c % 64) kid else ZdT T m (c - 4096) kid)
-def Zbm (T : Nat) (cuts : List Zad) (D : List Zj) (CH CP : List Nat) : List (List Nat × Nat × Nat) → List Nat → Option (List Nat)
+def ZcW (T : Nat) (CP : List Nat) (kid : List Nat) (m : Nat) : Bool :=
+  CP.any (fun c => bif Nat.blt c 4096 then Ziw m (c / 64) (c % 64) kid else ZdS m (c - 4096) kid)
+def ZcX (T : Nat) (CP : List Nat) : Bool :=
+  CP.all (fun c => bif Nat.blt c 4096 then ZkL T (c / 64) (c % 64) else Zjs T (c - 4096))
+def Zap (T : Nat) (cuts : List ZP) (D : List Zi) (CH CP : List Nat) : List (List Nat × Nat × Nat) → List Nat → Option (List Nat)
   | [], hs => some hs
   | (kid, k, m) :: ks, hs =>
-    bif Nat.blt (k + 1) kid.length || ZiH T CP kid m then Zbm T cuts D CH CP ks hs else
+    bif Nat.blt (k + 1) kid.length || ZcW T CP kid m then Zap T cuts D CH CP ks hs else
     match hs with
     | [] => none
-    | h :: hs' => bif Zcf T cuts D CH kid k m h then Zbm T cuts D CH CP ks hs' else none
-def ZiI (T : Nat) (cuts : List Zad) (D : List Zj) (CH CP : List Nat) (e : Zj) (hs : List Nat) : Option (List Nat) :=
-  bif asc e.1 && !(ZR T e.1) then Zbm T cuts D CH CP (Zce e.1 e.2.1 e.2.2) hs else none
-def ZdE (T : Nat) (cuts : List Zad) (D : List Zj) (CH CP : List Nat) : List Zj → List Nat → Bool
+    | h :: hs' => bif Zbe T cuts D CH kid k m h then Zap T cuts D CH CP ks hs' else none
+def Zcm (T : Nat) (cuts : List ZP) (D : List Zi) (CH CP : List Nat) (e : Zi) (hs : List Nat) : Option (List Nat) :=
+  bif asc e.1 && !(ZO T e.1) then Zap T cuts D CH CP (Zbm e.1 e.2.1 e.2.2) hs else none
+def ZcO (T : Nat) (cuts : List ZP) (D : List Zi) (CH CP : List Nat) : List Zi → List Nat → Bool
   | [], _ => true
-  | e :: es, hs => match ZiI T cuts D CH CP e hs with
+  | e :: es, hs => match Zcm T cuts D CH CP e hs with
     | none => false
-    | some hs' => ZdE T cuts D CH CP es hs'
-def ZqU (WS : List (List Nat)) (B : Nat) : Nat → Nat → List Nat
+    | some hs' => ZcO T cuts D CH CP es hs'
+def Zts (WS : List (List Nat)) (B : Nat) : Nat → Nat → List Nat
   | 0, _ => []
-  | f + 1, c => bif Nat.beq c 0 then [] else ZdP WS (c % B - 1) :: ZqU WS B f (c / B)
-def Zm (WS : List (List Nat)) (B t : Nat) (cs : List Nat) : List Zj :=
-  cs.map (fun c => (ZqU WS B 16 (c / 4), t - c % 4, c % 4))
+  | f + 1, c => bif Nat.beq c 0 then [] else ZdO WS (c % B - 1) :: Zts WS B f (c / B)
+def Zl (WS : List (List Nat)) (B t : Nat) (cs : List Nat) : List Zi :=
+  cs.map (fun c => (Zts WS B 16 (c / 4), t - c % 4, c % 4))
 def unW (n : Nat) : Nat → List Nat
   | 0 => []
   | f + 1 => n % 18446744073709551616 :: unW (n / 18446744073709551616) f
-def Zl (nc nD : Nat) : Nat → List Nat → List Nat
+def unB (b x : Nat) : Nat → List Nat
+  | 0 => []
+  | f + 1 => x % 2 ^ b :: unB b (x / 2 ^ b) f
+def Zk (nc nD : Nat) : Nat → List Nat → List Nat
   | _, [] => []
   | p, h :: hs =>
-    bif Nat.ble 1048576 h then (nc + (p + (h - 1048576) - 128)) :: Zl nc nD (p + (h - 1048576) - 128) hs
-    else h :: Zl nc nD (bif Nat.ble nc h && Nat.blt h (nc + nD) then h - nc else p) hs
-def ZqV (T : Nat) (e : Zj) : Prop := ∀ n, ¬ZJ (W T) n e.2.1 e.2.2 (e.1.map W).toFinset
-def Zd (T : Nat) (D : List Zj) : Prop := ∀ e ∈ D, ZqV T e
-lemma ZdU (T : Nat) : Zd T [] := fun _ h => by cases h
-lemma Za {T D1 D2} (h1 : Zd T D1) (h2 : Zd T D2) : Zd T (D1 ++ D2) := by
+    bif Nat.ble 1048576 h then (nc + (p + (h - 1048576) - 128)) :: Zk nc nD (p + (h - 1048576) - 128) hs
+    else h :: Zk nc nD (bif Nat.ble nc h && Nat.blt h (nc + nD) then h - nc else p) hs
+def Ztt (T : Nat) (e : Zi) : Prop := ∀ n, ¬ZE (W T) n e.2.1 e.2.2 (e.1.map W).toFinset
+def Zc (T : Nat) (D : List Zi) : Prop := ∀ e ∈ D, Ztt T e
+lemma ZdT (T : Nat) : Zc T [] := fun _ h => by cases h
+lemma Za {T D1 D2} (h1 : Zc T D1) (h2 : Zc T D2) : Zc T (D1 ++ D2) := by
   intro e he; rcases List.mem_append.mp he with h | h
   · exact h1 e h
   · exact h2 e h
 lemma ZbE {T cuts D CH CP} : ∀ (ks : List (List Nat × Nat × Nat)) (hs r : List Nat),
-    Zbm T cuts D CH CP ks hs = some r → ∀ x ∈ ks, (Nat.blt (x.2.1 + 1) x.1.length || ZiH T CP x.1 x.2.2) = true ∨
-      ∃ h, Zcf T cuts D CH x.1 x.2.1 x.2.2 h = true
+    Zap T cuts D CH CP ks hs = some r → ∀ x ∈ ks, (Nat.blt (x.2.1 + 1) x.1.length || ZcW T CP x.1 x.2.2) = true ∨
+      ∃ h, Zbe T cuts D CH x.1 x.2.1 x.2.2 h = true
   | [], _, _, _ => fun _ hx => by cases hx
   | (kid, k, m) :: ks, hs, r, hc => by
     intro x hx
-    unfold Zbm at hc
-    cases he : (Nat.blt (k + 1) kid.length || ZiH T CP kid m)
+    unfold Zap at hc
+    cases he : (Nat.blt (k + 1) kid.length || ZcW T CP kid m)
     · rw [he] at hc; simp only [Bool.cond_false] at hc
       cases hs with
       | nil => cases hc
       | cons h hs' =>
         simp only at hc
-        cases hh : Zcf T cuts D CH kid k m h
+        cases hh : Zbe T cuts D CH kid k m h
         · rw [hh] at hc; cases hc
         · rw [hh] at hc; simp only [Bool.cond_true] at hc
           rcases List.mem_cons.mp hx with rfl | hx
@@ -3133,22 +3159,23 @@ lemma ZbE {T cuts D CH CP} : ∀ (ks : List (List Nat × Nat × Nat)) (hs r : Li
       rcases List.mem_cons.mp hx with rfl | hx
       · exact Or.inl he
       · exact ZbE ks hs r hc x hx
-lemma Zpy {R : List Nat} {Tp T : Nat} {cuts : List Zad} {D : List Zj} {CH CP : List Nat}
-    (hraw : ZaY T Tp = true) (hcuts : ∀ x ∈ cuts, Zco true R Tp x) (hD : Zd T D)
+lemma Zsm {R : List Nat} {Tp T : Nat} {cuts : List ZP} {D : List Zi} {CH CP : List Nat}
+    (hraw : ZaN T Tp = true) (hcuts : ∀ x ∈ cuts, ZbW true R Tp x) (hD : Zc T D) (hH : ZcX T CP = true)
     {kid : List Nat} {k m : Nat} (nd : (kid.map W).Nodup)
-    (h : (Nat.blt (k + 1) kid.length || ZiH T CP kid m) = true ∨ ∃ h, Zcf T cuts D CH kid k m h = true) :
-    ∀ n, ¬ZJ (W T) n k m (kid.map W).toFinset := by
+    (h : (Nat.blt (k + 1) kid.length || ZcW T CP kid m) = true ∨ ∃ h, Zbe T cuts D CH kid k m h = true) :
+    ∀ n, ¬ZE (W T) n k m (kid.map W).toFinset := by
   intro n run
   rcases h with h | ⟨hh, h⟩
   · rcases Bool.or_eq_true_iff.mp h with h | h
     · have := run.size
       rw [List.toFinset_card_of_nodup nd, List.length_map] at this
       simp only [Nat.blt_eq] at h; omega
-    · obtain ⟨c, _, hc⟩ := List.any_eq_true.mp h
+    · obtain ⟨c, hcm, hc⟩ := List.any_eq_true.mp h
+      have hh := List.all_eq_true.mp hH c hcm
       cases hb : Nat.blt c 4096
-      · rw [hb] at hc; exact ZhL hc n run
-      · rw [hb] at hc; exact ZjO hc n run
-  unfold Zcf at h
+      · rw [hb] at hc hh; exact ZhB (Zqu hh hc) n run
+      · rw [hb] at hc hh; exact Zjr (Zsl hh hc) n run
+  unfold Zbe at h
   cases hb : Nat.blt hh cuts.length
   · rw [hb] at h; simp only [Bool.cond_false] at h
     cases hb1 : Nat.blt (hh - cuts.length) D.length
@@ -3157,9 +3184,9 @@ lemma Zpy {R : List Nat} {Tp T : Nat} {cuts : List Zad} {D : List Zj} {CH CP : L
       · rw [hb2] at h; simp only [Bool.cond_false] at h
         cases hn : nth CH (hh - cuts.length - D.length - 4096) with
         | none => rw [hn] at h; exact Bool.noConfusion h
-        | some c => rw [hn] at h; exact ZhL h n run
+        | some c => rw [hn] at h; exact ZhB h n run
       · rw [hb2] at h; simp only [Bool.cond_true] at h
-        exact ZjO h n run
+        exact Zjr h n run
     · rw [hb1] at h; simp only [Bool.cond_true] at h
       cases hn : nth D (hh - cuts.length) with
       | none => rw [hn] at h; exact Bool.noConfusion h
@@ -3167,12 +3194,12 @@ lemma Zpy {R : List Nat} {Tp T : Nat} {cuts : List Zad} {D : List Zj} {CH CP : L
         rw [hn] at h
         simp only [Bool.and_eq_true, Nat.ble_eq, List.all_eq_true] at h
         obtain ⟨⟨⟨hk, hm⟩, hl⟩, hsub⟩ := h
-        have de := hD e (ZbA hn)
+        have de := hD e (Zbz hn)
         have sub : (kid.map W).toFinset ⊆ (e.1.map W).toFinset := by
           intro v hv
           obtain ⟨x, hx, rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp hv)
           have := hsub x hx
-          simp only [ZR, List.any_eq_true] at this
+          simp only [ZO, List.any_eq_true] at this
           obtain ⟨y', hy', e'⟩ := this
           rw [← Nat.eq_of_beq_eq_true e']
           exact List.mem_toFinset.mpr (List.mem_map_of_mem hy')
@@ -3186,63 +3213,63 @@ lemma Zpy {R : List Nat} {Tp T : Nat} {cuts : List Zad} {D : List Zj} {CH CP : L
     | none => rw [hn] at h; exact Bool.noConfusion h
     | some c =>
       rw [hn] at h
-      exact Zpx (hcuts c (ZbA hn)) hraw nd h n m run
-lemma Zcr {w : Nat} (hw : w < 2 ^ 64) : ∀ (l : List Nat), (∀ x ∈ l, x < 2 ^ 64) →
-    (Zbd w l).map W = (l.map W).erase (W w)
+      exact Zsk (hcuts c (Zbz hn)) hraw nd h n m run
+lemma Zcn {w : Nat} (hw : w < 2 ^ 64) : ∀ (l : List Nat), (∀ x ∈ l, x < 2 ^ 64) →
+    (ZaZ w l).map W = (l.map W).erase (W w)
   | [], _ => rfl
   | x :: xs, h => by
-    have ih := Zcr hw xs (fun y hy => h y (List.mem_cons_of_mem _ hy))
+    have ih := Zcn hw xs (fun y hy => h y (List.mem_cons_of_mem _ hy))
     by_cases e : x = w
-    · subst e; simp only [Zbd, Nat.beq_refl, Bool.cond_true, List.map_cons, List.erase_cons_head]
-    · have ne : W x ≠ W w := fun h' => e (ZcV (h x (List.mem_cons_self ..)) hw h')
-      simp only [Zbd, nbeq e, Bool.cond_false, List.map_cons]
+    · subst e; simp only [ZaZ, Nat.beq_refl, Bool.cond_true, List.map_cons, List.erase_cons_head]
+    · have ne : W x ≠ W w := fun h' => e (ZcQ (h x (List.mem_cons_self ..)) hw h')
+      simp only [ZaZ, nbeq e, Bool.cond_false, List.map_cons]
       rw [List.erase_cons_tail (by simpa only [beq_iff_eq] using ne), ih]
-lemma ZjP (w : Nat) : ∀ (l : List Nat), ∀ x ∈ Zbd w l, x ∈ l
+lemma Zjt (w : Nat) : ∀ (l : List Nat), ∀ x ∈ ZaZ w l, x ∈ l
   | [], _, h => by cases h
   | y :: ys, x, h => by
-    unfold Zbd at h
+    unfold ZaZ at h
     cases hb : Nat.beq y w
     · rw [hb] at h; simp only [Bool.cond_false] at h
       rcases List.mem_cons.mp h with rfl | h
       · exact List.mem_cons_self ..
-      · exact List.mem_cons_of_mem _ (ZjP w ys x h)
+      · exact List.mem_cons_of_mem _ (Zjt w ys x h)
     · rw [hb] at h; simp only [Bool.cond_true] at h
       exact List.mem_cons_of_mem _ h
-lemma ZoB {d : Nat} (hd : d < 2) (a b : Sig) : bin d a b = bin d b a := by
+lemma Zqv {d : Nat} (hd : d < 2) (a b : Sig) : bin d a b = bin d b a := by
   have : d = 0 ∨ d = 1 := by omega
   rcases this with rfl | rfl
   · simp only [bin, ite_true, BitVec.and_comm]
   · simp only [bin, Nat.reduceEqDiff, ite_false, ite_true, BitVec.or_comm]
-lemma ZkK {z : Nat} {s : List Nat} (h : z ∈ s) : ZR z s = true :=
+lemma Zkq {z : Nat} {s : List Nat} (h : z ∈ s) : ZO z s = true :=
   List.any_eq_true.mpr ⟨z, h, Nat.beq_refl z⟩
-lemma Zpz (X : Sig) (U : Finset Sig) :
+lemma Zsn (X : Sig) (U : Finset Sig) :
     (if decide (X ∈ U) then insert X (U.erase X) else U.erase X) = U := by
   by_cases h : X ∈ U
   · simp only [decide_eq_true h, ite_true, Finset.insert_erase h]
   · simp only [decide_eq_false h, Bool.false_eq_true, ite_false, Finset.erase_eq_of_notMem h]
-lemma ZjQ {z : Nat} {s : List Nat} (h : W z ∉ (s.map W).toFinset) : ZR z s = false := by
-  cases hm1 : ZR z s
+lemma Zju {z : Nat} {s : List Nat} (h : W z ∉ (s.map W).toFinset) : ZO z s = false := by
+  cases hm1 : ZO z s
   · rfl
   · obtain ⟨w, hw, ew⟩ := List.any_eq_true.mp hm1
     exact absurd (List.mem_toFinset.mpr (List.mem_map_of_mem hw)) (by rw [Nat.eq_of_beq_eq_true ew]; exact h)
-lemma Zla {R : List Nat} {Tp T : Nat} {cuts : List Zad} {D : List Zj} {CH CP : List Nat}
-    (hT : T < 2 ^ 64) (hraw : ZaY T Tp = true) (hcuts : ∀ x ∈ cuts, Zco true R Tp x) (hD : Zd T D)
-    {e : Zj} {hs r : List Nat} (h : ZiI T cuts D CH CP e hs = some r) : ZqV T e := by
+lemma ZkM {R : List Nat} {Tp T : Nat} {cuts : List ZP} {D : List Zi} {CH CP : List Nat}
+    (hT : T < 2 ^ 64) (hraw : ZaN T Tp = true) (hcuts : ∀ x ∈ cuts, ZbW true R Tp x) (hD : Zc T D) (hH : ZcX T CP = true)
+    {e : Zi} {hs r : List Nat} (h : Zcm T cuts D CH CP e hs = some r) : Ztt T e := by
   classical
   obtain ⟨s, k, m⟩ := e
-  unfold ZiI at h
-  cases hst : (asc s && !(ZR T s))
+  unfold Zcm at h
+  cases hst : (asc s && !(ZO T s))
   · rw [hst] at h; cases h
   rw [hst] at h; simp only [Bool.cond_true] at h
   simp only [Bool.and_eq_true, Bool.not_eq_true'] at hst
   obtain ⟨hasc, hTs⟩ := hst
-  obtain ⟨snd, swnd⟩ := ZhG hasc
-  have s64 := (ZjA hasc).2
+  obtain ⟨snd, swnd⟩ := Zhw hasc
+  have s64 := (Zjd hasc).2
   have allk := ZbE _ hs r h
   have memS : ∀ {A : Sig}, A ∈ (s.map W).toFinset → ∃ a ∈ s, W a = A := by
     intro A hA; exact List.mem_map.mp (List.mem_toFinset.mp hA)
-  have kill : ∀ x ∈ Zce s k m, (x.1.map W).Nodup → ∀ n, ¬ZJ (W T) n x.2.1 x.2.2 (x.1.map W).toFinset :=
-    fun x hx nd => Zpy hraw hcuts hD nd (allk x hx)
+  have kill : ∀ x ∈ Zbm s k m, (x.1.map W).Nodup → ∀ n, ¬ZE (W T) n x.2.1 x.2.2 (x.1.map W).toFinset :=
+    fun x hx nd => Zsm hraw hcuts hD hH nd (allk x hx)
   have s64' : ∀ x ∈ s, x < 2 ^ 64 := s64
   intro n run
   cases n with
@@ -3250,14 +3277,14 @@ lemma Zla {R : List Nat} {Tp T : Nat} {cuts : List Zad} {D : List Zj} {CH CP : L
     obtain ⟨eq, _⟩ := run
     have : W T ∈ (s.map W).toFinset := by rw [eq]; exact Finset.mem_singleton_self _
     obtain ⟨a, ha, ea⟩ := memS this
-    rw [ZcV (s64 a ha) hT ea] at ha
-    rw [ZkK ha] at hTs; exact Bool.noConfusion hTs
+    rw [ZcQ (s64 a ha) hT ea] at ha
+    rw [Zkq ha] at hTs; exact Bool.noConfusion hTs
   | succ n =>
   rcases run with ⟨eq, _⟩ | ⟨U, A, B, d, hd, hk, hS, hA, hB, hAB, hf, tail⟩ | ⟨U, A, hm, hS, hA, hf, tail⟩
   · have : W T ∈ (s.map W).toFinset := by rw [eq]; exact Finset.mem_singleton_self _
     obtain ⟨a, ha, ea⟩ := memS this
-    rw [ZcV (s64 a ha) hT ea] at ha
-    rw [ZkK ha] at hTs; exact Bool.noConfusion hTs
+    rw [ZcQ (s64 a ha) hT ea] at ha
+    rw [Zkq ha] at hTs; exact Bool.noConfusion hTs
   · obtain ⟨a, ha, rfl⟩ := memS (hS ▸ Finset.mem_insert_self _ _)
     obtain ⟨b, hb, rfl⟩ := memS (hS ▸ Finset.mem_insert_of_mem (Finset.mem_insert_self _ _))
     have hab : a ≠ b := fun e => hAB (by rw [e])
@@ -3271,57 +3298,57 @@ lemma Zla {R : List Nat} {Tp T : Nat} {cuts : List Zad} {D : List Zj} {CH CP : L
       have Zeq : bin d (W a) (W b) = W (nb d x y) := by
         rw [Zgw]; rcases hcase with ⟨ex, ey⟩ | ⟨ex, ey⟩
         · rw [ex, ey]
-        · rw [ex, ey, ZoB hd]
+        · rw [ex, ey, Zqv hd]
       have hf' : W (nb d x y) ∉ (s.map W).toFinset := by rw [← Zeq, hS]; exact hf
-      let rest := Zbd y (Zbd x s)
+      let rest := ZaZ y (ZaZ x s)
       let ka := decide (W x ∈ U)
       let kb := decide (W y ∈ U)
       let kid : List Nat × Nat × Nat := (nb d x y :: kept ka x (kept kb y rest), k - 1, m)
       have rest_map : rest.map W = ((s.map W).erase (W x)).erase (W y) := by
-        have h1 := Zcr (s64 x hx) s s64'
-        have h2 := Zcr (s64 y hy) (Zbd x s) (fun t ht => s64 t (ZjP _ _ t ht))
+        have h1 := Zcn (s64 x hx) s s64'
+        have h2 := Zcn (s64 y hy) (ZaZ x s) (fun t ht => s64 t (Zjt _ _ t ht))
         rw [h1] at h2; exact h2
-      have kmem : kid ∈ Zce s k m := by
-        unfold Zce
+      have kmem : kid ∈ Zbm s k m := by
+        unfold Zbm
         apply List.mem_append_left
         rw [Nat.blt_eq.mpr hk]; simp only [Bool.cond_true]
         refine List.mem_flatMap.mpr ⟨x, hx, List.mem_flatMap.mpr ⟨y, hy, ?_⟩⟩
         rw [Nat.blt_eq.mpr hxy]; simp only [Bool.cond_true]
-        unfold ZkI
+        unfold ZcU
         refine List.mem_flatMap.mpr ⟨d, by have : d = 0 ∨ d = 1 := by omega
                                            rcases this with rfl | rfl <;> simp, ?_⟩
-        have c1 : (Nat.beq (nb d x y) 0 || Nat.beq (nb d x y) full || ZR (nb d x y) s) = false := by
+        have c1 : (Nat.beq (nb d x y) 0 || Nat.beq (nb d x y) full || ZO (nb d x y) s) = false := by
           simp only [Bool.or_eq_false_iff]
-          exact ⟨⟨nbeq fun e => zp.1 (by rw [Zeq, e]; rfl), nbeq fun e => zp.2 (by rw [Zeq, e, Zol])⟩, ZjQ hf'⟩
+          exact ⟨⟨nbeq fun e => zp.1 (by rw [Zeq, e]; rfl), nbeq fun e => zp.2 (by rw [Zeq, e, Zqe])⟩, Zju hf'⟩
         dsimp only; rw [c1]; simp only [Bool.cond_false]
         exact List.mem_flatMap.mpr ⟨ka, by cases ka <;> simp, List.mem_map.mpr ⟨kb, by cases kb <;> simp, rfl⟩⟩
       have kmap : kid.1.map W = W (nb d x y) :: kept ka (W x) (kept kb (W y) (((s.map W).erase (W x)).erase (W y))) := by
-        simp only [kid, List.map_cons, Zck, ← rest_map]
+        simp only [kid, List.map_cons, Zcg, ← rest_map]
       have restS : (((s.map W).erase (W x)).erase (W y)).toFinset = (U.erase (W x)).erase (W y) := by
         rw [Zbl (swnd.erase _), Zbl swnd, Seq]
         ext j; simp only [Finset.mem_erase, Finset.mem_insert]
         exact ⟨fun ⟨hbj, haj, hj⟩ => ⟨hbj, haj, hj.elim (fun h => absurd h haj) (fun h => h.elim (fun h => absurd h hbj) id)⟩,
                fun ⟨hbj, haj, hj⟩ => ⟨hbj, haj, Or.inr (Or.inr hj)⟩⟩
-      have hxy' : W x ≠ W y := fun e => (Nat.ne_of_lt hxy) (ZcV (s64 x hx) (s64 y hy) e)
+      have hxy' : W x ≠ W y := fun e => (Nat.ne_of_lt hxy) (ZcQ (s64 x hx) (s64 y hy) e)
       have kfin : (kid.1.map W).toFinset = insert (bin d (W a) (W b)) U := by
-        rw [kmap, List.toFinset_cons, ZaR, ZaR, restS, Zeq]
+        rw [kmap, List.toFinset_cons, ZaS, ZaS, restS, Zeq]
         congr 1
-        exact ZaJ (W x) (W y) U
+        exact ZaK (W x) (W y) U
       have rnd : (((s.map W).erase (W x)).erase (W y)).Nodup := (swnd.erase _).erase _
       have xr : W x ∉ ((s.map W).erase (W x)).erase (W y) := fun h => swnd.not_mem_erase (List.mem_of_mem_erase h)
       have yr : W y ∉ ((s.map W).erase (W x)).erase (W y) := (swnd.erase _).not_mem_erase
       have nd : (kid.1.map W).Nodup := by
         rw [kmap]
-        refine List.nodup_cons.mpr ⟨?_, ZaE ka _ _ (ZaE kb _ _ rnd yr) ?_⟩
+        refine List.nodup_cons.mpr ⟨?_, ZaG ka _ _ (ZaG kb _ _ rnd yr) ?_⟩
         · intro hz
           apply hf'
           apply List.mem_toFinset.mpr
-          rcases Zay hz with e | hz
+          rcases ZaA hz with e | hz
           · rw [e]; exact List.mem_map_of_mem hx
-          rcases Zay hz with e | hz
+          rcases ZaA hz with e | hz
           · rw [e]; exact List.mem_map_of_mem hy
           · exact List.mem_of_mem_erase (List.mem_of_mem_erase hz)
-        · intro hz; rcases Zay hz with e | hz
+        · intro hz; rcases ZaA hz with e | hz
           · exact hxy' e
           · exact xr hz
       exact kill kid kmem nd n (kfin ▸ tail)
@@ -3329,99 +3356,99 @@ lemma Zla {R : List Nat} {Tp T : Nat} {cuts : List Zad} {D : List Zj} {CH CP : L
     · exact key a b ha hb hlt (Or.inl ⟨rfl, rfl⟩)
     · exact key b a hb ha hlt (Or.inr ⟨rfl, rfl⟩)
   · obtain ⟨a, ha, rfl⟩ := memS (hS ▸ Finset.mem_insert_self _ _)
-    have Zeq : neg (W a) = W (Nat.xor a full) := ZdS.symm
+    have Zeq : neg (W a) = W (Nat.xor a full) := ZdR.symm
     have hf' : W (Nat.xor a full) ∉ (s.map W).toFinset := by rw [← Zeq, hS]; exact hf
-    let rest := Zbd a s
+    let rest := ZaZ a s
     let ka := decide (W a ∈ U)
     let kid : List Nat × Nat × Nat := (Nat.xor a full :: kept ka a rest, k, m - 1)
-    have rest_map : rest.map W = (s.map W).erase (W a) := Zcr (s64 a ha) s s64'
-    have kmem : kid ∈ Zce s k m := by
-      unfold Zce
+    have rest_map : rest.map W = (s.map W).erase (W a) := Zcn (s64 a ha) s s64'
+    have kmem : kid ∈ Zbm s k m := by
+      unfold Zbm
       apply List.mem_append_right
       rw [Nat.blt_eq.mpr hm]; simp only [Bool.cond_true]
       refine List.mem_flatMap.mpr ⟨a, ha, ?_⟩
-      unfold ZkJ
-      dsimp only; rw [ZjQ hf']; simp only [Bool.cond_false]
+      unfold ZcV
+      dsimp only; rw [Zju hf']; simp only [Bool.cond_false]
       exact List.mem_map.mpr ⟨ka, by cases ka <;> simp, rfl⟩
     have kmap : kid.1.map W = W (Nat.xor a full) :: kept ka (W a) ((s.map W).erase (W a)) := by
-      simp only [kid, List.map_cons, Zck, ← rest_map]
+      simp only [kid, List.map_cons, Zcg, ← rest_map]
     have kfin : (kid.1.map W).toFinset = insert (neg (W a)) U := by
-      rw [kmap, List.toFinset_cons, ZaR, Zbl swnd, hS, Zeq]
+      rw [kmap, List.toFinset_cons, ZaS, Zbl swnd, hS, Zeq]
       congr 1
       rw [Finset.erase_insert_eq_erase]
-      exact Zpz (W a) U
+      exact Zsn (W a) U
     have nd : (kid.1.map W).Nodup := by
       rw [kmap]
-      refine List.nodup_cons.mpr ⟨?_, ZaE ka _ _ (swnd.erase _) swnd.not_mem_erase⟩
+      refine List.nodup_cons.mpr ⟨?_, ZaG ka _ _ (swnd.erase _) swnd.not_mem_erase⟩
       intro hz
       apply hf'
       apply List.mem_toFinset.mpr
-      rcases Zay hz with e | hz
+      rcases ZaA hz with e | hz
       · rw [e]; exact List.mem_map_of_mem ha
       · exact List.mem_of_mem_erase hz
     exact kill kid kmem nd n (kfin ▸ tail)
-lemma ZjR {R : List Nat} {Tp T : Nat} {cuts : List Zad} {D : List Zj} {CH CP : List Nat}
-    (hT : T < 2 ^ 64) (hraw : ZaY T Tp = true) (hcuts : ∀ x ∈ cuts, Zco true R Tp x) (hD : Zd T D) :
-    ∀ (D' : List Zj) (hs : List Nat), ZdE T cuts D CH CP D' hs = true → Zd T D'
-  | [], _, _ => ZdU T
+lemma Zjv {R : List Nat} {Tp T : Nat} {cuts : List ZP} {D : List Zi} {CH CP : List Nat}
+    (hT : T < 2 ^ 64) (hraw : ZaN T Tp = true) (hcuts : ∀ x ∈ cuts, ZbW true R Tp x) (hD : Zc T D) (hH : ZcX T CP = true) :
+    ∀ (D' : List Zi) (hs : List Nat), ZcO T cuts D CH CP D' hs = true → Zc T D'
+  | [], _, _ => ZdT T
   | e :: es, hs, h => by
-    unfold ZdE at h
-    cases hst : ZiI T cuts D CH CP e hs with
+    unfold ZcO at h
+    cases hst : Zcm T cuts D CH CP e hs with
     | none => rw [hst] at h; exact Bool.noConfusion h
     | some hs' =>
       rw [hst] at h
       intro x hx
       rcases List.mem_cons.mp hx with rfl | hx
-      · exact Zla hT hraw hcuts hD hst
-      · exact ZjR hT hraw hcuts hD es hs' h x hx
-lemma Zdw {l : List Sig} {i : Nat} {x : Sig} (h : l.getD i zero = x) (hx : x ≠ zero) : x ∈ l := by
+      · exact ZkM hT hraw hcuts hD hH hst
+      · exact Zjv hT hraw hcuts hD hH es hs' h x hx
+lemma Zdr {l : List Sig} {i : Nat} {x : Sig} (h : l.getD i zero = x) (hx : x ≠ zero) : x ∈ l := by
   rw [List.getD_eq_getElem?_getD] at h
   cases e : l[i]? with
   | none => rw [e] at h; exact absurd h.symm hx
   | some y => rw [e] at h; simp only [Option.getD_some] at h; rw [← h]; exact List.mem_of_getElem? e
-lemma Zlb (w : List Sig) (g : Gate)
+lemma ZkN (w : List Sig) (g : Gate)
     (h : g.op ∈ ({GateOp.and, GateOp.or, GateOp.not} : Set GateOp) ∧ g.inputs.length ≤ 2)
     (hp : proper (gv w g)) (hn : gv w g ∉ w) :
-    (ZM g = false ∧ ∃ d a b, d < 2 ∧ a ∈ w ∧ b ∈ w ∧ proper a ∧ proper b ∧ a ≠ b ∧ gv w g = bin d a b) ∨
-    (ZM g = true ∧ ∃ a ∈ w, proper a ∧ gv w g = neg a) := by
-  cases hg : ZM g
+    (ZK g = false ∧ ∃ d a b, d < 2 ∧ a ∈ w ∧ b ∈ w ∧ proper a ∧ proper b ∧ a ≠ b ∧ gv w g = bin d a b) ∨
+    (ZK g = true ∧ ∃ a ∈ w, proper a ∧ gv w g = neg a) := by
+  cases hg : ZK g
   · left
     refine ⟨rfl, ?_⟩
     have e : w.map (nrm false) = w := by
       conv_rhs => rw [← List.map_id w]
-      exact List.map_congr_left (fun a _ => ZbF a)
-    have r := Zps false w g h (fun _ => hg)
+      exact List.map_congr_left (fun a _ => ZbG a)
+    have r := Zsf false w g h (fun _ => hg)
     rw [e] at r
     rcases r with r | ⟨_, d, a, b, hd, ha, hb, pa, pb, hab, eq⟩
-    · unfold ZaI represented at r; rw [ZbF] at r
+    · unfold ZaJ represented at r; rw [ZbG] at r
       exact absurd hp (r.resolve_left hn)
-    · rw [ZbF] at eq
+    · rw [ZbG] at eq
       exact ⟨d, a, b, by rcases hd with hd | ⟨hd, _⟩; exact hd; exact Bool.noConfusion hd, ha, hb, pa, pb, hab, eq⟩
   · right
     refine ⟨rfl, ?_⟩
     obtain ⟨o, l⟩ := g
-    have ho : o = GateOp.not := by cases o <;> simp only [ZM] at hg <;> first | rfl | exact Bool.noConfusion hg
+    have ho : o = GateOp.not := by cases o <;> simp only [ZK] at hg <;> first | rfl | exact Bool.noConfusion hg
     subst ho
     cases l with
     | nil => exact absurd hp (by simp only [gv, List.map_nil, List.headD_nil]; exact fun h => h.2 (by decide))
     | cons i l =>
       have hv : gv w ⟨GateOp.not, i :: l⟩ = neg (w.getD i zero) := rfl
       rw [hv] at hp ⊢
-      have pa := Zcj hp
-      exact ⟨w.getD i zero, Zdw rfl pa.1, pa, rfl⟩
-lemma ZpA {T : Sig} (gs : List Gate) (w : List Sig)
+      have pa := Zcf hp
+      exact ⟨w.getD i zero, Zdr rfl pa.1, pa, rfl⟩
+lemma Zso {T : Sig} (gs : List Gate) (w : List Sig)
     (legal : ∀ g ∈ gs, g.op ∈ ({GateOp.and, GateOp.or, GateOp.not} : Set GateOp) ∧ g.inputs.length ≤ 2)
     (hp : proper T) (hout : T ∈ execute gs w) :
-    ∃ n S, ZJ T n (gs.countP (fun g => !ZM g)) (gs.countP ZM) S ∧ ∀ a ∈ S, a ∈ w := by
+    ∃ n S, ZE T n (gs.countP (fun g => !ZK g)) (gs.countP ZK) S ∧ ∀ a ∈ S, a ∈ w := by
   classical
   induction gs generalizing w with
-  | nil => exact ⟨0, {T}, ZJ.stop' 0 _ _ hp, fun a ha => by rw [Finset.mem_singleton.mp ha]; exact hout⟩
+  | nil => exact ⟨0, {T}, ZE.stop' 0 _ _ hp, fun a ha => by rw [Finset.mem_singleton.mp ha]; exact hout⟩
   | cons g gs ih =>
     obtain ⟨n, S, run, sub⟩ := ih (w ++ [gv w g]) (fun a ha => legal a (List.mem_cons_of_mem _ ha)) hout
-    have c1 : (g :: gs).countP (fun g => !ZM g) = gs.countP (fun g => !ZM g) + (if ZM g then 0 else 1) := by
-      rw [List.countP_cons]; try (cases ZM g <;> simp)
-    have c2 : (g :: gs).countP ZM = gs.countP ZM + (if ZM g then 1 else 0) := by
-      rw [List.countP_cons]; try (cases ZM g <;> simp)
+    have c1 : (g :: gs).countP (fun g => !ZK g) = gs.countP (fun g => !ZK g) + (if ZK g then 0 else 1) := by
+      rw [List.countP_cons]; try (cases ZK g <;> simp)
+    have c2 : (g :: gs).countP ZK = gs.countP ZK + (if ZK g then 1 else 0) := by
+      rw [List.countP_cons]; try (cases ZK g <;> simp)
     rw [c1, c2]
     set z := gv w g
     by_cases hz : z ∈ S ∧ z ∉ w
@@ -3432,10 +3459,10 @@ lemma ZpA {T : Sig} (gs : List Gate) (w : List Sig)
         obtain ⟨hne, hm⟩ := Finset.mem_erase.mp ha
         exact (List.mem_append.mp (sub a hm)).resolve_right (fun h => hne (List.mem_singleton.mp h))
       have hSz : insert z (S.erase z) = S := Finset.insert_erase hzS
-      rcases Zlb w g (legal g (List.mem_cons_self ..)) zp hzw with ⟨hg, d, a, b, hd, ha, hb, pa, pb, hab, eq⟩ | ⟨hg, a, ha, pa, eq⟩
+      rcases ZkN w g (legal g (List.mem_cons_self ..)) zp hzw with ⟨hg, d, a, b, hd, ha, hb, pa, pb, hab, eq⟩ | ⟨hg, a, ha, pa, eq⟩
       · rw [hg]; simp only [Bool.false_eq_true, ite_false, Nat.add_zero]
         refine ⟨n + 1, insert a (insert b (S.erase z)), ?_, ?_⟩
-        · apply ZJ.two' hd pa pb hab
+        · apply ZE.two' hd pa pb hab
           · intro hm; rw [← eq] at hm
             rcases Finset.mem_insert.mp hm with e | hm
             · exact hzw (by rw [show z = gv w g from rfl, e]; exact ha)
@@ -3451,7 +3478,7 @@ lemma ZpA {T : Sig} (gs : List Gate) (w : List Sig)
           · exact hU v hv
       · rw [hg]; simp only [ite_true, Nat.add_zero]
         refine ⟨n + 1, insert a (S.erase z), ?_, ?_⟩
-        · apply ZJ.one' pa
+        · apply ZE.one' pa
           · intro hm; rw [← eq] at hm
             rcases Finset.mem_insert.mp hm with e | hm
             · exact hzw (by rw [show z = gv w g from rfl, e]; exact ha)
@@ -3467,51 +3494,51 @@ lemma ZpA {T : Sig} (gs : List Gate) (w : List Sig)
       · exact h
       · have := List.mem_singleton.mp h; subst this
         by_contra hw; exact hz ⟨ha, hw⟩
-lemma Zky {T p0 p1 p2 p3 : Nat} (hnm : ZkY T p0 p1 p2 p3 = true) (C : Circuit)
+lemma Zkh {T p0 p1 p2 p3 : Nat} (hnm : ZkJ T p0 p1 p2 p3 = true) (C : Circuit)
     (legal : PEqualNP.MetaComplexity.FanInTwo C)
-    (correct : ∀ x : Fin 6 → Bool, C.eval (List.ofFn x) = fOf T x) : 2 ≤ C.gates.countP ZM := by
+    (correct : ∀ x : Fin 6 → Bool, C.eval (List.ofFn x) = fOf T x) : 2 ≤ C.gates.countP ZK := by
   classical
-  simp only [ZkY, Bool.and_eq_true, Nat.blt_eq, Bool.not_eq_true'] at hnm
+  simp only [ZkJ, Bool.and_eq_true, Nat.blt_eq, Bool.not_eq_true'] at hnm
   obtain ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hp0, hp1⟩, hp2⟩, hp3⟩, h01'⟩, h12'⟩, h23'⟩, ht0⟩, ht1⟩, ht2⟩, ht3⟩ := hnm
   have h01 : p0 &&& p1 = p0 := Nat.eq_of_beq_eq_true h01'
   have h12 : p1 &&& p2 = p1 := Nat.eq_of_beq_eq_true h12'
   have h23 : p2 &&& p3 = p2 := Nat.eq_of_beq_eq_true h23'
-  have twoNots : 2 ≤ C.gates.countP ZM := by
+  have twoNots : 2 ≤ C.gates.countP ZK := by
     by_contra hlt2
-    have hle1 : C.gates.countP ZM ≤ 1 := by omega
+    have hle1 : C.gates.countP ZK ≤ 1 := by omega
     let x := fun p : Nat => List.ofFn fun i : Fin 6 => p.testBit i
     have eval_bit : ∀ (p : Nat) (hp : p < 64), C.eval (x p) = T.testBit p := by
       intro p hp
-      rw [correct]; unfold fOf; have := Zox ⟨p, hp⟩; simp only at this; rw [this]
-    rcases Nat.eq_zero_or_pos (C.gates.countP ZM) with h0 | hpos
-    · have hno : ∀ g ∈ C.gates, ZM g = false := fun g hg => Bool.eq_false_iff.mpr (List.countP_eq_zero.mp h0 g hg)
+      rw [correct]; unfold fOf; have := Zqq ⟨p, hp⟩; simp only at this; rw [this]
+    rcases Nat.eq_zero_or_pos (C.gates.countP ZK) with h0 | hpos
+    · have hno : ∀ g ∈ C.gates, ZK g = false := fun g hg => Bool.eq_false_iff.mpr (List.countP_eq_zero.mp h0 g hg)
       have hw : (C.wires (x p1)).getD C.output false = true :=
-        ZaG C.gates (Zbc C.gates legal hno) _ _ (by simp only [List.length_ofFn]) (ZbK p0 p1 h01) C.output
+        ZaH C.gates (Zbd C.gates legal hno) _ _ (by simp only [List.length_ofFn]) (ZbL p0 p1 h01) C.output
           ((eval_bit p0 hp0).trans ht0 ▸ rfl)
       have hq0 : C.eval (x p1) = false := (eval_bit p1 hp1).trans ht1
       simp only [Circuit.eval] at hq0; rw [hw] at hq0; exact Bool.noConfusion hq0
-    · have h1 : C.gates.countP ZM = 1 := by omega
-      obtain ⟨pre, g, post, eqg, hgnot, hpre, hpost⟩ := ZdQ C.gates h1
+    · have h1 : C.gates.countP ZK = 1 := by omega
+      obtain ⟨pre, g, post, eqg, hgnot, hpre, hpost⟩ := ZdP C.gates h1
       have lgpre : ∀ q ∈ pre, q.op ∈ ({GateOp.and, GateOp.or, GateOp.not} : Set GateOp) ∧ q.inputs.length ≤ 2 :=
         fun q hq => legal q (eqg ▸ List.mem_append_left _ hq)
       have lgpost : ∀ q ∈ post, q.op ∈ ({GateOp.and, GateOp.or, GateOp.not} : Set GateOp) ∧ q.inputs.length ≤ 2 :=
         fun q hq => legal q (eqg ▸ List.mem_append_right _ (List.mem_cons_of_mem _ hq))
-      have hgop : g.op = GateOp.not := by cases hgo : g.op <;> simp only [ZM, hgo] at hgnot <;> first | exact False.elim (Bool.false_ne_true hgnot) | rfl
+      have hgop : g.op = GateOp.not := by cases hgo : g.op <;> simp only [ZK, hgo] at hgnot <;> first | exact False.elim (Bool.false_ne_true hgnot) | rfl
       let stepW := fun (w : List Bool) (q : Gate) => w ++ [q.op.eval (q.inputs.map fun j => w.getD j false)]
       let preW := fun p : Nat => pre.foldl stepW (x p)
       let gval := fun p : Nat => g.op.eval (g.inputs.map fun j => (preW p).getD j false)
       have wsplit : ∀ p : Nat, C.wires (x p) = post.foldl stepW (preW p ++ [gval p]) := by
         intro p; unfold Circuit.wires; rw [eqg, List.foldl_append, List.foldl_cons]
       have hpre01 : ∀ i, (preW p0).getD i false = true → (preW p1).getD i false = true :=
-        ZaG pre (Zbc pre lgpre hpre) (x p0) (x p1) rfl (ZbK p0 p1 h01)
+        ZaH pre (Zbd pre lgpre hpre) (x p0) (x p1) rfl (ZbL p0 p1 h01)
       have hpre12 : ∀ i, (preW p1).getD i false = true → (preW p2).getD i false = true :=
-        ZaG pre (Zbc pre lgpre hpre) (x p1) (x p2) rfl (ZbK p1 p2 h12)
+        ZaH pre (Zbd pre lgpre hpre) (x p1) (x p2) rfl (ZbL p1 p2 h12)
       have hpre23 : ∀ i, (preW p2).getD i false = true → (preW p3).getD i false = true :=
-        ZaG pre (Zbc pre lgpre hpre) (x p2) (x p3) rfl (ZbK p2 p3 h23)
+        ZaH pre (Zbd pre lgpre hpre) (x p2) (x p3) rfl (ZbL p2 p3 h23)
       have l01 : (preW p0).length = (preW p1).length := by
-        dsimp only [preW, stepW]; rw [ZbJ, ZbJ]; simp only [x, List.length_ofFn]
+        dsimp only [preW, stepW]; rw [ZbK, ZbK]; simp only [x, List.length_ofFn]
       have l23 : (preW p2).length = (preW p3).length := by
-        dsimp only [preW, stepW]; rw [ZbJ, ZbJ]; simp only [x, List.length_ofFn]
+        dsimp only [preW, stepW]; rw [ZbK, ZbK]; simp only [x, List.length_ofFn]
       cases hv1 : gval p1
       · have hv2 : gval p2 = false := by
           by_contra hv2t
@@ -3525,49 +3552,49 @@ lemma Zky {T p0 p1 p2 p3 : Nat} (hnm : ZkY T p0 p1 p2 p3 = true) (C : Circuit)
           have := Zbq g hgop hpre23 h3t
           change gval p2 = true at this
           rw [hv2] at this; exact Bool.noConfusion this
-        have hstep23 := ZdR l23 hpre23 (hv2.trans hv3.symm)
+        have hstep23 := ZdQ l23 hpre23 (hv2.trans hv3.symm)
         have hw : (C.wires (x p3)).getD C.output false = true := by
           rw [wsplit p3]
-          apply ZaG post (Zbc post lgpost hpost) (preW p2 ++ [gval p2]) (preW p3 ++ [gval p3]) (by simp only [List.length_append, List.length_cons, List.length_nil, l23]) hstep23 C.output
+          apply ZaH post (Zbd post lgpost hpost) (preW p2 ++ [gval p2]) (preW p3 ++ [gval p3]) (by simp only [List.length_append, List.length_cons, List.length_nil, l23]) hstep23 C.output
           rw [← wsplit p2]; exact (eval_bit p2 hp2).trans ht2
         have hq0 : C.eval (x p3) = false := (eval_bit p3 hp3).trans ht3
         simp only [Circuit.eval] at hq0; rw [hw] at hq0; exact Bool.noConfusion hq0
       · have hv0 : gval p0 = true := Zbq g hgop hpre01 hv1
-        have hstep01 := ZdR l01 hpre01 (hv0.trans hv1.symm)
+        have hstep01 := ZdQ l01 hpre01 (hv0.trans hv1.symm)
         have hw : (C.wires (x p1)).getD C.output false = true := by
           rw [wsplit p1]
-          apply ZaG post (Zbc post lgpost hpost) (preW p0 ++ [gval p0]) (preW p1 ++ [gval p1]) (by simp only [List.length_append, List.length_cons, List.length_nil, l01]) hstep01 C.output
+          apply ZaH post (Zbd post lgpost hpost) (preW p0 ++ [gval p0]) (preW p1 ++ [gval p1]) (by simp only [List.length_append, List.length_cons, List.length_nil, l01]) hstep01 C.output
           rw [← wsplit p0]; exact (eval_bit p0 hp0).trans ht0
         have hq0 : C.eval (x p1) = false := (eval_bit p1 hp1).trans ht1
         simp only [Circuit.eval] at hq0; rw [hw] at hq0; exact Bool.noConfusion hq0
   exact twoNots
-lemma ZdF {T Tp V Lf p0 p1 p2 p3 : Nat} {E}
-    (hraw : ZaY T Tp = true) (hnm : ZkY T p0 p1 p2 p3 = true)
-    (hB : Zv Tp [0, 1, 2, 3, 4, 5] E = true) (hf : ZN true [0, 1, 2, 3, 4, 5] Tp Lf) (hV : V ≤ Lf + 3)
-    (hroot : Zd T [([0, 1, 2, 3, 4, 5].map xN, V - 3, 2)])
+lemma ZdE {T Tp V Lf p0 p1 p2 p3 : Nat} {E}
+    (hraw : ZaN T Tp = true) (hnm : ZkJ T p0 p1 p2 p3 = true)
+    (hB : Zx Tp [0, 1, 2, 3, 4, 5] E = true) (hf : ZS true [0, 1, 2, 3, 4, 5] Tp Lf) (hV : V ≤ Lf + 3)
+    (hroot : Zc T [([0, 1, 2, 3, 4, 5].map xN, V - 3, 2)])
     {t : Nat} (h : PEqualNP.MetaComplexity.HasCircuitSize 6 (fOf T) t) (hlt : t < V) : False := by
   classical
   obtain ⟨C, legal, hs, correct⟩ := h
   change C.gates.length ≤ t at hs
-  have two := Zky hnm C legal correct
-  have hsum := ZjN C.gates
-  have b := ZbG hB
-  have hT64 : T < 2 ^ 64 := by simp only [ZaY, Bool.and_eq_true, Nat.blt_eq] at hraw; exact hraw.1
+  have two := Zkh hnm C legal correct
+  have hsum := Zjq C.gates
+  have b := ZbH hB
+  have hT64 : T < 2 ^ 64 := by simp only [ZaN, Bool.and_eq_true, Nat.blt_eq] at hraw; exact hraw.1
   have pT : proper (W T) := by
-    rcases ZcX hraw with e | e
+    rcases ZcS hraw with e | e
     · rw [e]; exact b.2.2.2.2.2
-    · rw [e]; apply Zcj; rw [Zjw]; exact b.2.2.2.2.2
-  have goalEq : (execute C.gates ZW).getD C.output zero = W T := by
+    · rw [e]; apply Zcf; rw [ZiZ]; exact b.2.2.2.2.2
+  have goalEq : (execute C.gates ZX).getD C.output zero = W T := by
     apply BitVec.eq_of_getLsbD_eq; intro j hj; let r : Row := ⟨j, hj⟩
-    exact (ZkH C legal C.output r).trans ((correct (sample r)).trans (ZjL T r).symm)
-  obtain ⟨n, S, run, sub⟩ := ZpA C.gates ZW legal pT (Zdw goalEq pT.1)
-  have eqS : S = ZW.toFinset := by
+    exact (Zkp C legal C.output r).trans ((correct (sample r)).trans (Zjo T r).symm)
+  obtain ⟨n, S, run, sub⟩ := Zso C.gates ZX legal pT (Zdr goalEq pT.1)
+  have eqS : S = ZX.toFinset := by
     ext a; constructor
     · exact fun h => List.mem_toFinset.mpr (sub a h)
     · intro ha
       obtain ⟨r, s, hd, iso⟩ := b.2.2.2.2.1 a (List.mem_toFinset.mp ha)
       have hd' : bit r (W T) ≠ bit s (W T) := by
-        rcases ZcX hraw with e | e
+        rcases ZcS hraw with e | e
         · rwa [e]
         · rw [e, Zai, Zai]; intro h'; exact hd (by simpa only [Bool.not_inj_iff] using h')
       obtain ⟨v, hv, hne⟩ := run.diff r s hd'
@@ -3575,18 +3602,172 @@ lemma ZdF {T Tp V Lf p0 p1 p2 p3 : Nat} {E}
       · exact veq ▸ hv
       · exact absurd (iso v (sub v hv) veq) hne
   rw [eqS] at run
-  by_cases m3 : 3 ≤ C.gates.countP ZM
-  · have nc : ¬ZC (Zn id (observe (W T))) := Zba pT
-    obtain ⟨q, nx, r2, hT, le2⟩ := run.contract id nc (ZI.start (u := true) (roots := ZW.map observe))
+  by_cases m3 : 3 ≤ C.gates.countP ZK
+  · have nc : ¬Zz (Zm id (observe (W T))) := Zbb pT
+    obtain ⟨q, nx, r2, hT, le2⟩ := run.contract id nc (ZD.start (u := true) (roots := ZX.map observe))
       (fun s hs => Or.inl (List.mem_map_of_mem (List.mem_toFinset.mp hs)))
-    have := hf q nx r2 (ZhK hraw id hT)
+    have := hf q nx r2 (ZhA hraw id hT)
     omega
-  · have m2 : C.gates.countP ZM = 2 := by omega
+  · have m2 : C.gates.countP ZK = 2 := by omega
     rw [m2] at run
     have run' := run.mono (k' := V - 3) (m' := 2) (by omega) (Nat.le_refl _)
-    have e : (([0, 1, 2, 3, 4, 5].map xN).map W).toFinset = ZW.toFinset := by
-      simp only [ZW, Zaf, List.map_map]; rfl
+    have e : (([0, 1, 2, 3, 4, 5].map xN).map W).toFinset = ZX.toFinset := by
+      simp only [ZX, Zaf, List.map_map]; rfl
     exact hroot _ (List.mem_singleton_self _) n (by rw [e]; exact run')
+noncomputable def ZgE (p : Nat → Bool) (l : List Nat) : Bool := List.rec true (fun h _ r => p h && r) l
+lemma ZcY (p : Nat → Bool) : ∀ l, ZgE p l = l.all p
+  | [] => rfl
+  | h :: t => by show (p h && ZgE p t) = _; rw [ZcY p t]; rfl
+noncomputable def Zdw (z : Nat) (l : List Nat) : Bool := List.rec false (fun x _ r => Nat.beq x z || r) l
+lemma Zcb (z : Nat) : ∀ l, Zdw z l = ZO z l
+  | [] => rfl
+  | h :: t => by show (Nat.beq h z || Zdw z t) = _; rw [Zcb z t]; unfold ZO; rfl
+noncomputable def ZbY {α : Type} (l : List α) : Nat := List.rec 0 (fun _ _ r => r + 1) l
+lemma ZcZ {α : Type} : ∀ l : List α, ZbY l = l.length
+  | [] => rfl
+  | _ :: t => by show ZbY t + 1 = _; rw [ZcZ t]; rfl
+noncomputable def Zjw {α : Type} (l : List α) : Nat → Option α :=
+  List.rec (motive := fun _ => Nat → Option α) (fun _ => none) (fun x _ r n => bif Nat.beq n 0 then some x else r (n - 1)) l
+lemma Zkr {α : Type} : ∀ (l : List α) (n : Nat), Zjw l n = nth l n
+  | [], _ => rfl
+  | x :: t, 0 => rfl
+  | x :: t, n + 1 => by
+    show (bif Nat.beq (n + 1) 0 then some x else Zjw t (n + 1 - 1)) = _
+    rw [show Nat.beq (n + 1) 0 = false from rfl, Nat.add_sub_cancel, Zkr t n]; rfl
+abbrev ZbF := List (List Nat × Nat × Nat)
+noncomputable def ZgF (l1 l2 : ZbF) : ZbF := List.rec l2 (fun h _ r => h :: r) l1
+lemma Zda (l2 : ZbF) : ∀ l1, ZgF l1 l2 = l1 ++ l2
+  | [] => rfl
+  | h :: t => by show h :: ZgF t l2 = _; rw [Zda l2 t]; rfl
+noncomputable def fmR (f : Nat → ZbF) (l : List Nat) : ZbF := List.rec [] (fun h _ r => ZgF (f h) r) l
+lemma Zqw (f : Nat → ZbF) : ∀ l, fmR f l = l.flatMap f
+  | [] => rfl
+  | h :: t => by show ZgF (f h) (fmR f t) = _; rw [Zda, Zqw f t, List.flatMap_cons]
+noncomputable def Zjx (w : Nat) (l : List Nat) : List Nat :=
+  List.rec (motive := fun _ => List Nat) [] (fun x xs r => bif Nat.beq x w then xs else x :: r) l
+lemma Zks (w : Nat) : ∀ l, Zjx w l = ZaZ w l
+  | [] => rfl
+  | x :: t => by show (bif Nat.beq x w then t else x :: Zjx w t) = _; rw [Zks w t]; rfl
+noncomputable def Zsp (s : List Nat) (k m a b : Nat) (rest : List Nat) : ZbF :=
+  ZgF (let z := Nat.land a b
+    bif Nat.beq z 0 || Nat.beq z full || Zdw z s then [] else
+    [(z :: a :: b :: rest, k - 1, m), (z :: a :: rest, k - 1, m), (z :: b :: rest, k - 1, m), (z :: rest, k - 1, m)])
+   (let z := Nat.lor a b
+    bif Nat.beq z 0 || Nat.beq z full || Zdw z s then [] else
+    [(z :: a :: b :: rest, k - 1, m), (z :: a :: rest, k - 1, m), (z :: b :: rest, k - 1, m), (z :: rest, k - 1, m)])
+lemma Zud (s : List Nat) (k m a b : Nat) (rest : List Nat) : Zsp s k m a b rest = ZcU s k m a b rest := by
+  unfold Zsp ZcU
+  have e10 : Nat.beq 1 0 = false := rfl
+  simp only [e10, Zda, Zcb, List.flatMap_cons, List.flatMap_nil, List.map_cons, List.map_nil, nb, kept, List.append_nil,
+    Nat.beq_refl, Bool.false_eq_true, cond_true, cond_false, ite_true, ite_false, List.cons_append, List.nil_append]
+noncomputable def Zsq (s : List Nat) (k m a : Nat) (rest : List Nat) : ZbF :=
+  let z := Nat.xor a full
+  bif Zdw z s then [] else [(z :: a :: rest, k, m - 1), (z :: rest, k, m - 1)]
+lemma Zue (s : List Nat) (k m a : Nat) (rest : List Nat) : Zsq s k m a rest = ZcV s k m a rest := by
+  unfold Zsq ZcV
+  simp only [Zcb, List.map_cons, List.map_nil, kept, ite_true, Bool.false_eq_true, ite_false]
+noncomputable def ZkO (s : List Nat) (k m : Nat) : ZbF :=
+  ZgF (bif Nat.blt 0 k then fmR (fun a => fmR (fun b =>
+      bif Nat.blt a b then Zsp s k m a b (Zjx b (Zjx a s)) else []) s) s else [])
+  (bif Nat.blt 0 m then fmR (fun a => Zsq s k m a (Zjx a s)) s else [])
+lemma Zsr (s : List Nat) (k m : Nat) : ZkO s k m = Zbm s k m := by
+  unfold ZkO Zbm
+  simp only [Zda, Zqw, Zks, Zud, Zue]
+noncomputable def Zss (p : Nat → Bool) (l : List Nat) : Bool := List.rec false (fun h _ r => p h || r) l
+lemma Zkt (p : Nat → Bool) : ∀ l, Zss p l = l.any p
+  | [] => rfl
+  | h :: t => by show (p h || Zss p t) = _; rw [Zkt p t]; rfl
+noncomputable def Zix (CP : List Nat) (kid : List Nat) (m : Nat) : Bool :=
+  Zss (fun c => bif Nat.blt c 4096 then
+      (bif Nat.beq m 0 then ZgE (fun e => !(tbP e (c / 64)) || tbP e (c % 64)) kid else ZgE (fun e => !(xor (tbP e (c / 64)) (tbP e (c % 64)))) kid)
+    else Nat.ble m 1 && ZgE (fun e => (!(tbP e ((c - 4096) % 64)) || tbP e ((c - 4096) / 64 % 64)) &&
+      (!(tbP e ((c - 4096) / 64 % 64)) || tbP e ((c - 4096) / 4096 % 64)) &&
+      (!(tbP e ((c - 4096) / 4096 % 64)) || tbP e ((c - 4096) / 262144 % 64))) kid) CP
+lemma Zuf (x y : Bool) : (!(xor x y)) = (x == y) := by cases x <;> cases y <;> rfl
+lemma Zjy (T : Nat) (CP kid : List Nat) (m : Nat) : Zix CP kid m = ZcW T CP kid m := by
+  unfold Zix ZcW Ziw ZdS; rw [Zkt]; congr 1; funext c
+  cases Nat.blt c 4096
+  · simp only [Bool.cond_false, ZcY]
+  · cases Nat.beq m 0 <;> simp only [Bool.cond_true, Bool.cond_false, ZcY, Zuf]
+noncomputable def avR (u : Bool) (d : Nat) (P : List Nat) (m : Nat) : Bool :=
+  List.rec (motive := fun _ => Bool) false (fun x _ r => (Nat.beq x m || (u && Nat.beq x (Nat.xor d m))) || r) P
+lemma Zqx (u : Bool) (d : Nat) (m : Nat) : ∀ P, avR u d P m = avD u d P m
+  | [] => rfl
+  | x :: t => by
+    show ((Nat.beq x m || (u && Nat.beq x (Nat.xor d m))) || avR u d t m) = _
+    rw [Zqx u d m t]; unfold avD; rfl
+noncomputable def Ziy (u : Bool) (d : Nat) (P : List Nat) (l : List Nat) : Nat → Option Nat :=
+  List.rec (motive := fun _ => Nat → Option Nat) (fun acc => some acc) (fun v _ r acc =>
+    bif Nat.beq (Nat.land v d) 0 || Nat.beq (Nat.land v d) d then r (Nat.add acc 1)
+    else bif avR u d P (Nat.land v d) then r acc else none) l
+lemma Zdx (u : Bool) (d : Nat) (P : List Nat) : ∀ (l : List Nat) (acc : Nat), Ziy u d P l acc = Zao u d P l acc
+  | [], _ => rfl
+  | v :: vs, acc => by
+    show (bif Nat.beq (Nat.land v d) 0 || Nat.beq (Nat.land v d) d then Ziy u d P vs (Nat.add acc 1)
+      else bif avR u d P (Nat.land v d) then Ziy u d P vs acc else none) = _
+    rw [Zao, Zqx, Zdx u d P vs, Zdx u d P vs]
+    cases (Nat.beq (Nat.land v d) 0 || Nat.beq (Nat.land v d) d) <;> cases avD u d P (Nat.land v d) <;> rfl
+noncomputable def Zjz (k : Nat) (l : List Nat) (c : ZP) : Bool :=
+  match Ziy true c.1 c.2.2.2 l 0 with
+  | none => false
+  | some s0 => Nat.blt (Nat.add k c.2.2.1) (Nat.add c.2.1 s0)
+lemma Zqy (k : Nat) (l : List Nat) (c : ZP) : Zjz k l c = ZbD k l c := by
+  unfold Zjz ZbD; rw [Zdx]
+noncomputable def Ziz (T : Nat) (cuts : List ZP) (D : List Zi) (CH : List Nat) (kid : List Nat) (k m h : Nat) : Bool :=
+  bif Nat.blt h (ZbY cuts) then (match Zjw cuts h with | some c => Zjz k kid c | none => false) else
+  let h1 := h - ZbY cuts
+  bif Nat.blt h1 (ZbY D) then (match Zjw D h1 with
+    | some e => Nat.ble k e.2.1 && Nat.ble m e.2.2 && Nat.beq (ZbY e.1) (ZbY kid) && ZgE (fun x => Zdw x e.1) kid
+    | none => false) else
+  let h2 := h1 - ZbY D
+  bif Nat.blt h2 4096 then ZcT T m (h2 / 64) (h2 % 64) kid else
+  match Zjw CH (h2 - 4096) with
+  | some c => Zca T m c kid
+  | none => false
+lemma Zst (T : Nat) (cuts : List ZP) (D : List Zi) (CH : List Nat) (kid : List Nat) (k m h : Nat) :
+    Ziz T cuts D CH kid k m h = Zbe T cuts D CH kid k m h := by
+  unfold Ziz Zbe; simp only [ZcZ, Zkr, ZcY, Zcb, Zqy]
+noncomputable def ZdU (T : Nat) (cuts : List ZP) (D : List Zi) (CH CP : List Nat) (ks : ZbF) : List Nat → Option (List Nat) :=
+  List.rec (motive := fun _ => List Nat → Option (List Nat)) (fun hs => some hs) (fun x _ r hs =>
+    bif Nat.blt (x.2.1 + 1) (ZbY x.1) || Zix CP x.1 x.2.2 then r hs else
+    match hs with
+    | [] => none
+    | h :: hs' => bif Ziz T cuts D CH x.1 x.2.1 x.2.2 h then r hs' else none) ks
+lemma ZcH (T : Nat) (cuts : List ZP) (D : List Zi) (CH CP : List Nat) :
+    ∀ (ks : ZbF) (hs : List Nat), ZdU T cuts D CH CP ks hs = Zap T cuts D CH CP ks hs
+  | [], _ => rfl
+  | (kid, k, m) :: ks, hs => by
+    show (bif Nat.blt (k + 1) (ZbY kid) || Zix CP kid m then ZdU T cuts D CH CP ks hs else
+      match hs with
+      | [] => none
+      | h :: hs' => bif Ziz T cuts D CH kid k m h then ZdU T cuts D CH CP ks hs' else none) = _
+    cases hs with
+    | nil => rw [Zap.eq_2, ZcZ, Zjy T]; simp only [ZcH T cuts D CH CP ks]
+    | cons h hs' => rw [Zap.eq_3, ZcZ, Zjy T]; simp only [Zst, ZcH T cuts D CH CP ks]
+noncomputable def stR (T : Nat) (cuts : List ZP) (D : List Zi) (CH CP : List Nat) (e : Zi) (hs : List Nat) : Option (List Nat) :=
+  bif asc e.1 && !(Zdw T e.1) then ZdU T cuts D CH CP (ZkO e.1 e.2.1 e.2.2) hs else none
+noncomputable def ZdV (T : Nat) (cuts : List ZP) (D : List Zi) (CH CP : List Nat) (D' : List Zi) : List Nat → Bool :=
+  List.rec (motive := fun _ => List Nat → Bool) (fun _ => true) (fun e _ r hs =>
+    match stR T cuts D CH CP e hs with
+    | none => false
+    | some hs' => r hs') D'
+lemma ZjA (T : Nat) (cuts : List ZP) (D : List Zi) (CH CP : List Nat) :
+    ∀ (D' : List Zi) (hs : List Nat), ZdV T cuts D CH CP D' hs = ZcO T cuts D CH CP D' hs
+  | [], _ => rfl
+  | e :: es, hs => by
+    have hst : stR T cuts D CH CP e hs = Zcm T cuts D CH CP e hs := by
+      unfold stR Zcm; rw [Zcb, Zsr, ZcH]
+    show (match stR T cuts D CH CP e hs with
+      | none => false
+      | some hs' => ZdV T cuts D CH CP es hs') = _
+    rw [hst, ZcO]
+    cases Zcm T cuts D CH CP e hs with
+    | none => rfl
+    | some hs' => exact ZjA T cuts D CH CP es hs'
+lemma ZjB {R : List Nat} {Tp T : Nat} {cuts : List ZP} {D : List Zi} {CH CP : List Nat}
+    (hT : T < 2 ^ 64) (hraw : ZaN T Tp = true) (hcuts : ∀ x ∈ cuts, ZbW true R Tp x) (hD : Zc T D) (hH : ZcX T CP = true)
+    (D' : List Zi) (hs : List Nat) (h : ZdV T cuts D CH CP D' hs = true) : Zc T D' :=
+  Zjv hT hraw hcuts hD hH D' hs (by rw [← ZjA]; exact h)
 def w0 : Nat := 0xffff0000ffff0000
 def w1 : Nat := 0xaaaaaaaaaaaaaaaa
 def w2 : Nat := 0xcccccccccccccccc
@@ -3863,752 +4044,752 @@ def w272 : Nat := 0xfcfceeeeffffeeee
 def w273 : Nat := 0x55ffaaaaffffaaaa
 def w274 : Nat := 0xddffccee55ff00aa
 
-def Zcs : Nat := 9114861777597660798
-def ZjS : List Nat := [0,1,2]
-def Zwn : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,0,4)]
+def Zco : Nat := 9114861777597660798
+def ZjC : List Nat := [0,1,2]
+def ZxO : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,0,4)]
 set_option maxHeartbeats 0 in
-lemma ZdB : Zv Zcs ZjS Zwn = true := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def Zwo : List ZB := []
-lemma ZrO : ∀ p ∈ Zwo, Zc true ZjS Zcs p := fun _ h => by cases h
-set_option maxRecDepth 16384 in
-def ZBa : List (Nat × List (Nat × Nat × Nat)) := []
-set_option maxRecDepth 16384 in
-def Zlc : ZH := (ZBa.map (ZK true Zwo),[],[[]],[1,2,3,4,5,6],[0,7])
+lemma Zdy : Zx Zco ZjC ZxO = true := by decide +kernel
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zzp : ZE true ZjS Zcs Zlc := Zy (Zt ZrO (by decide +kernel)) (by decide +kernel)
-def Zzq : List Nat := [2,4,8,16,32,64]
-def Zzr : List Nat := [1,128]
-def Zwp := Zf Zlc.cuts
-def Zwq := Zf (Zlc.kws.map Zw)
+def ZxP : List ZG := []
+lemma Zug : ∀ p ∈ ZxP, Zd true ZjC Zco p := fun _ h => by cases h
+set_option maxRecDepth 16384 in
+def ZBH : List (Nat × List (Nat × Nat × Nat)) := []
+set_option maxRecDepth 16384 in
+def ZkP : ZL := (ZBH.map (ZM true ZxP),[],[[]],[1,2,3,4,5,6],[0,7])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZjT : ZD true ZjS Zcs Zwn Zlc 0 0 3 6 2 4 1365 4095 Zzq Zzr Zwp Zwq := Zu ZdB Zzp (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZpB : List (List Nat) := [[0,1,2,11,7,5,9,8,3,10,6,4,13,14,12]]
-set_option maxRecDepth 16384 in
-def ZjU : List (List Nat) := [[w27,w33,w4],[w44,w2,w155],[w1,w77,w176],[0x8a8a8a8a8a8a8a8a,w2,w4],[0x8c8c8c8c8c8c8c8c,w1,w4],[0xa2a2a2a2a2a2a2a2,w2,w4],[w1,w207,w2],[w1,0xc4c4c4c4c4c4c4c4,w4],[w1,w2,w208],[w1,w2,w209],[w1,w2,w210],[w1,0xcececececececece,w4],[w1,0xdcdcdcdcdcdcdcdc,w4],[0xaeaeaeaeaeaeaeae,w2,w4],[0xbabababababababa,w2,w4]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zwr : Zr true Zcs 2 ZjU := Zi (nl := 0) (nx := []) (Zb ZpB 0 []) ZjT (Zq true Zcs 1) rfl rfl (by decide +kernel)
-def Zws := Zf ZjU
-set_option maxRecDepth 16384 in
-lemma Zwt : 15 = ZjU.length := rfl
-set_option maxRecDepth 16384 in
-def ZjV : List (List Nat) := [[w120,w1,w2,w4],[w177,w1,w2,w4],[w88,w1,w2,w4],[w105,w1,w2,w4],[w211,w1,w2,w4],[w178,w1,w2,w4],[w27,w1,w2,w4],[w44,w1,w2,w4],[w1,w77,w2,w4],[w1,w2,w33,w4],[w1,w2,w4,w155],[w1,w2,w4,w176]]
+lemma ZAo : ZH true ZjC Zco ZkP := ZF (Zw Zug (by decide +kernel)) (by decide +kernel)
+def ZAp : List Nat := [2,4,8,16,32,64]
+def ZAq : List Nat := [1,128]
+def ZxQ := Zg ZkP.cuts
+def ZxR := Zg (ZkP.kws.map Zy)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zwu : Zr true Zcs 3 ZjV := Zi (nl := 15) (nx := Zws) (Zb ZpB 18 [0xb3ba982b7651b43,0x210210]) ZjT Zwr Zwt rfl (by decide +kernel)
-def Zwv := Zf ZjV
+lemma ZjD : ZJ true ZjC Zco ZxO ZkP 0 0 3 6 2 4 1365 4095 ZAp ZAq ZxQ ZxR := ZA Zdy ZAo (by decide +kernel)
 set_option maxRecDepth 16384 in
-lemma Zww : 12 = ZjV.length := rfl
+def Zsu : List (List Nat) := [[0,1,2,11,7,5,9,8,3,10,6,4,13,14,12]]
 set_option maxRecDepth 16384 in
-def ZjW : List (List Nat) := [[w1,w2,w4]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zwx : Zr true Zcs 4 ZjW := Zi (nl := 12) (nx := Zwv) (Zb ZpB 12 [0x813750940b26a]) ZjT Zwu Zww rfl (by decide +kernel)
-def ZCs := Zf ZjW
-set_option maxRecDepth 16384 in
-lemma ZCt : 1 = ZjW.length := rfl
+def ZjE : List (List Nat) := [[w27,w33,w4],[w44,w2,w155],[w1,w77,w176],[0x8a8a8a8a8a8a8a8a,w2,w4],[0x8c8c8c8c8c8c8c8c,w1,w4],[0xa2a2a2a2a2a2a2a2,w2,w4],[w1,w207,w2],[w1,0xc4c4c4c4c4c4c4c4,w4],[w1,w2,w208],[w1,w2,w209],[w1,w2,w210],[w1,0xcececececececece,w4],[w1,0xdcdcdcdcdcdcdcdc,w4],[0xaeaeaeaeaeaeaeae,w2,w4],[0xbabababababababa,w2,w4]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZjX : ZN true ZjS Zcs 5 := Zs ZdB Zwx (by decide +kernel)
+lemma ZxS : Zq true Zco 2 ZjE := Zj (nl := 0) (nx := []) (Zb Zsu 0 []) ZjD (Zr true Zco 1) rfl rfl (by decide +kernel)
+def ZxT := Zg ZjE
+set_option maxRecDepth 16384 in
+lemma ZxU : 15 = ZjE.length := rfl
+set_option maxRecDepth 16384 in
+def ZjF : List (List Nat) := [[w120,w1,w2,w4],[w177,w1,w2,w4],[w88,w1,w2,w4],[w105,w1,w2,w4],[w211,w1,w2,w4],[w178,w1,w2,w4],[w27,w1,w2,w4],[w44,w1,w2,w4],[w1,w77,w2,w4],[w1,w2,w33,w4],[w1,w2,w4,w155],[w1,w2,w4,w176]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZxV : Zq true Zco 3 ZjF := Zj (nl := 15) (nx := ZxT) (Zb Zsu 18 [0xb3ba982b7651b43,0x210210]) ZjD ZxS ZxU rfl (by decide +kernel)
+def ZxW := Zg ZjF
+set_option maxRecDepth 16384 in
+lemma ZxX : 12 = ZjF.length := rfl
+set_option maxRecDepth 16384 in
+def ZjG : List (List Nat) := [[w1,w2,w4]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZxY : Zq true Zco 4 ZjG := Zj (nl := 12) (nx := ZxW) (Zb Zsu 12 [0x813750940b26a]) ZjD ZxV ZxX rfl (by decide +kernel)
+def ZCM := Zg ZjG
+set_option maxRecDepth 16384 in
+lemma ZCN : 1 = ZjG.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZjH : ZS true ZjC Zco 5 := Zt Zdy ZxY (by decide +kernel)
 
-def ZcN : Nat := 3092894237917457132
-def ZgE : List Nat := [0,1,2,3]
-def Zwy : List (Nat × Nat × Nat) := [(0,4,5),(1,0,2),(2,1,5),(3,1,9)]
-set_option maxHeartbeats 0 in
-lemma ZjY : Zv ZcN ZgE Zwy = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma Zwz : Zc true ZgE ZcN (43690,5,[1,2,3],false) := Zk (w := 1) ZjY ZdB ZjX (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def ZpC : List ZB := [(43690,5,[1,2,3],false)]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZrP : ∀ p ∈ ZpC, Zc true ZgE ZcN p := by
-  intro p hp
-  simp only [ZpC, List.mem_cons, List.not_mem_nil, or_false] at hp
-  subst p
-  exact Zwz
-set_option maxRecDepth 16384 in
-def ZBb : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
-set_option maxRecDepth 16384 in
-def Zld : ZH := (ZBb.map (ZK true ZpC),[],[[]],[2,3,5,6,7,9,11,13],[0,1,4,8,10,12,14,15])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zzs : ZE true ZgE ZcN Zld := Zy (Zt ZrP (by decide +kernel)) (by decide +kernel)
-def Zzt : List Nat := [4,8,32,64,128,512,2048,8192]
-def Zzu : List Nat := [1,2,16,256,1024,4096,16384,32768]
-def ZwA := Zf Zld.cuts
-def ZwB := Zf (Zld.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZwC : ZD true ZgE ZcN Zwy Zld 1 1 255 8 8 256 72340172838076673 18446744073709551615 Zzt Zzu ZwA ZwB := Zu ZjY Zzs (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZBc : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def ZjZ : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZwD : Zr true ZcN 5 ZjZ := Zi (nl := 0) (nx := []) (Zb ZBc 2 [36832]) ZwC (Zq true ZcN 4) rfl rfl (by decide +kernel)
-def ZCu := Zf ZjZ
-set_option maxRecDepth 16384 in
-lemma ZCv : 1 = ZjZ.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZwE : ZN true ZgE ZcN 6 := Zs ZjY ZwD (by decide +kernel)
-
-def Zct : Nat := 1736164148113840152
-def Zka : List Nat := [0,1,2]
-def ZwF : List (Nat × Nat × Nat) := [(0,2,3),(1,1,3),(2,0,4)]
-set_option maxHeartbeats 0 in
-lemma ZgF : Zv Zct Zka ZwF = true := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def ZwG : List ZB := []
-lemma ZrQ : ∀ p ∈ ZwG, Zc true Zka Zct p := fun _ h => by cases h
-set_option maxRecDepth 16384 in
-def ZBd : List (Nat × List (Nat × Nat × Nat)) := []
-set_option maxRecDepth 16384 in
-def Zle : ZH := (ZBd.map (ZK true ZwG),[],[[]],[3,4],[0,1,2,5,6,7])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zzv : ZE true Zka Zct Zle := Zy (Zt ZrQ (by decide +kernel)) (by decide +kernel)
-def Zzw : List Nat := [8,16]
-def Zzx : List Nat := [1,2,4,32,64,128]
-def ZwH := Zf Zle.cuts
-def ZwI := Zf (Zle.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zkb : ZD true Zka Zct ZwF Zle 0 0 63 2 6 64 65 4095 Zzw Zzx ZwH ZwI := Zu ZgF Zzv (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZpD : List (List Nat) := [[0,1,2,11,10,8,5,3,9,4,7,6,12,13,14]]
-set_option maxRecDepth 16384 in
-def Zkc : List (List Nat) := [[w120,w178,w2],[w177,w105,w1],[w27,w33,w4],[w137,w2,w4],[0x3232323232323232,w1,w4],[0x4c4c4c4c4c4c4c4c,w1,w4],[0x5454545454545454,w2,w4],[0xa8a8a8a8a8a8a8a8,w2,w4],[w1,w207,w2],[w1,0xc8c8c8c8c8c8c8c8,w4],[w1,w2,w208],[w1,w2,w209],[w1,w2,w210],[w1,0xecececececececec,w4],[w2,0xeaeaeaeaeaeaeaea,w4]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZwJ : Zr true Zct 2 Zkc := Zi (nl := 0) (nx := []) (Zb ZpD 0 []) Zkb (Zq true Zct 1) rfl rfl (by decide +kernel)
-def ZwK := Zf Zkc
-set_option maxRecDepth 16384 in
-lemma ZwL : 15 = Zkc.length := rfl
-set_option maxRecDepth 16384 in
-def Zkd : List (List Nat) := [[w120,w1,w2,w4],[w177,w1,w2,w4],[w88,w1,w2,w4],[w105,w1,w2,w4],[w211,w1,w2,w4],[w178,w1,w2,w4],[w27,w1,w2,w4],[w44,w1,w2,w4],[w1,w77,w2,w4],[w1,w2,w33,w4],[w1,w2,w4,w155],[w1,w2,w4,w176]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZwM : Zr true Zct 3 Zkd := Zi (nl := 15) (nx := ZwK) (Zb ZpD 18 [0x73b62b2051b14310,764290]) Zkb ZwJ ZwL rfl (by decide +kernel)
-def ZwN := Zf Zkd
-set_option maxRecDepth 16384 in
-lemma ZwO : 12 = Zkd.length := rfl
-set_option maxRecDepth 16384 in
-def Zke : List (List Nat) := [[w1,w2,w4]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZwP : Zr true Zct 4 Zke := Zi (nl := 12) (nx := ZwN) (Zb ZpD 12 [0x7135604a9280b]) Zkb ZwM ZwO rfl (by decide +kernel)
-def ZCw := Zf Zke
-set_option maxRecDepth 16384 in
-lemma ZCx : 1 = Zke.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zlf : ZN true Zka Zct 5 := Zs ZgF ZwP (by decide +kernel)
-
-def ZcO : Nat := 1781200831592798392
+def ZcI : Nat := 3092894237917457132
 def ZgG : List Nat := [0,1,2,3]
-def ZwQ : List (Nat × Nat × Nat) := [(0,2,3),(1,1,3),(2,0,4),(3,5,13)]
+def ZxZ : List (Nat × Nat × Nat) := [(0,4,5),(1,0,2),(2,1,5),(3,1,9)]
 set_option maxHeartbeats 0 in
-lemma Zkf : Zv ZcO ZgG ZwQ = true := by decide +kernel
+lemma ZjI : Zx ZcI ZgG ZxZ = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma ZwR : Zc true ZgG ZcO (65280,5,[0,1,2],false) := Zk (w := 8) Zkf ZgF Zlf (by decide +kernel)
+lemma Zya : Zd true ZgG ZcI (43690,5,[1,2,3],false) := Zo (w := 1) ZjI Zdy ZjH (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def ZpE : List ZB := [(65280,5,[0,1,2],false)]
+def Zsv : List ZG := [(43690,5,[1,2,3],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZrR : ∀ p ∈ ZpE, Zc true ZgG ZcO p := by
+lemma Zuh : ∀ p ∈ Zsv, Zd true ZgG ZcI p := by
   intro p hp
-  simp only [ZpE, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [Zsv, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst p
-  exact ZwR
+  exact Zya
 set_option maxRecDepth 16384 in
-def ZBe : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
+def ZBI : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
 set_option maxRecDepth 16384 in
-def Zlg : ZH := (ZBe.map (ZK true ZpE),[],[[]],[3,4,5,7,11,12],[0,1,2,6,8,9,10,13,14,15])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zzy : ZE true ZgG ZcO Zlg := Zy (Zt ZrR (by decide +kernel)) (by decide +kernel)
-def Zzz : List Nat := [8,16,32,128,2048,4096]
-def ZzA : List Nat := [1,2,4,64,256,512,1024,8192,16384,32768]
-def ZwS := Zf Zlg.cuts
-def ZwT := Zf (Zlg.kws.map Zw)
+def ZkQ : ZL := (ZBI.map (ZM true Zsv),[],[[]],[2,3,5,6,7,9,11,13],[0,1,4,8,10,12,14,15])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZwU : ZD true ZgG ZcO ZwQ Zlg 1 1 1023 6 10 1024 1127000493261825 1152921504606846975 Zzz ZzA ZwS ZwT := Zu Zkf Zzy (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZBf : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zkg : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZwV : Zr true ZcO 5 Zkg := Zi (nl := 0) (nx := []) (Zb ZBf 2 [45024]) ZwU (Zq true ZcO 4) rfl rfl (by decide +kernel)
-def ZCy := Zf Zkg
-set_option maxRecDepth 16384 in
-lemma ZCz : 1 = Zkg.length := rfl
+lemma ZAr : ZH true ZgG ZcI ZkQ := ZF (Zw Zuh (by decide +kernel)) (by decide +kernel)
+def ZAs : List Nat := [4,8,32,64,128,512,2048,8192]
+def ZAt : List Nat := [1,2,16,256,1024,4096,16384,32768]
+def Zyb := Zg ZkQ.cuts
+def Zyc := Zg (ZkQ.kws.map Zy)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZwW : ZN true ZgG ZcO 6 := Zs Zkf ZwV (by decide +kernel)
+lemma Zyd : ZJ true ZgG ZcI ZxZ ZkQ 1 1 255 8 8 256 72340172838076673 18446744073709551615 ZAs ZAt Zyb Zyc := ZA ZjI ZAr (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBJ : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def ZjJ : List (List Nat) := [[w1,w2,w4,w5]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zye : Zq true ZcI 5 ZjJ := Zj (nl := 0) (nx := []) (Zb ZBJ 2 [36832]) Zyd (Zr true ZcI 4) rfl rfl (by decide +kernel)
+def ZCO := Zg ZjJ
+set_option maxRecDepth 16384 in
+lemma ZCP : 1 = ZjJ.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zyf : ZS true ZgG ZcI 6 := Zt ZjI Zye (by decide +kernel)
 
-def ZcP : Nat := 571402921639282670
+def Zcp : Nat := 1736164148113840152
+def ZjK : List Nat := [0,1,2]
+def Zyg : List (Nat × Nat × Nat) := [(0,2,3),(1,1,3),(2,0,4)]
+set_option maxHeartbeats 0 in
+lemma Zdz : Zx Zcp ZjK Zyg = true := by decide +kernel
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+def Zyh : List ZG := []
+lemma Zui : ∀ p ∈ Zyh, Zd true ZjK Zcp p := fun _ h => by cases h
+set_option maxRecDepth 16384 in
+def ZBK : List (Nat × List (Nat × Nat × Nat)) := []
+set_option maxRecDepth 16384 in
+def ZkR : ZL := (ZBK.map (ZM true Zyh),[],[[]],[3,4],[0,1,2,5,6,7])
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZAu : ZH true ZjK Zcp ZkR := ZF (Zw Zui (by decide +kernel)) (by decide +kernel)
+def ZAv : List Nat := [8,16]
+def ZAw : List Nat := [1,2,4,32,64,128]
+def Zyi := Zg ZkR.cuts
+def Zyj := Zg (ZkR.kws.map Zy)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZjL : ZJ true ZjK Zcp Zyg ZkR 0 0 63 2 6 64 65 4095 ZAv ZAw Zyi Zyj := ZA Zdz ZAu (by decide +kernel)
+set_option maxRecDepth 16384 in
+def Zsw : List (List Nat) := [[0,1,2,11,10,8,5,3,9,4,7,6,12,13,14]]
+set_option maxRecDepth 16384 in
+def ZjM : List (List Nat) := [[w120,w178,w2],[w177,w105,w1],[w27,w33,w4],[w137,w2,w4],[0x3232323232323232,w1,w4],[0x4c4c4c4c4c4c4c4c,w1,w4],[0x5454545454545454,w2,w4],[0xa8a8a8a8a8a8a8a8,w2,w4],[w1,w207,w2],[w1,0xc8c8c8c8c8c8c8c8,w4],[w1,w2,w208],[w1,w2,w209],[w1,w2,w210],[w1,0xecececececececec,w4],[w2,0xeaeaeaeaeaeaeaea,w4]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zyk : Zq true Zcp 2 ZjM := Zj (nl := 0) (nx := []) (Zb Zsw 0 []) ZjL (Zr true Zcp 1) rfl rfl (by decide +kernel)
+def Zyl := Zg ZjM
+set_option maxRecDepth 16384 in
+lemma Zym : 15 = ZjM.length := rfl
+set_option maxRecDepth 16384 in
+def ZjN : List (List Nat) := [[w120,w1,w2,w4],[w177,w1,w2,w4],[w88,w1,w2,w4],[w105,w1,w2,w4],[w211,w1,w2,w4],[w178,w1,w2,w4],[w27,w1,w2,w4],[w44,w1,w2,w4],[w1,w77,w2,w4],[w1,w2,w33,w4],[w1,w2,w4,w155],[w1,w2,w4,w176]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zyn : Zq true Zcp 3 ZjN := Zj (nl := 15) (nx := Zyl) (Zb Zsw 18 [0x73b62b2051b14310,764290]) ZjL Zyk Zym rfl (by decide +kernel)
+def Zyo := Zg ZjN
+set_option maxRecDepth 16384 in
+lemma Zyp : 12 = ZjN.length := rfl
+set_option maxRecDepth 16384 in
+def ZjO : List (List Nat) := [[w1,w2,w4]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zyq : Zq true Zcp 4 ZjO := Zj (nl := 12) (nx := Zyo) (Zb Zsw 12 [0x7135604a9280b]) ZjL Zyn Zyp rfl (by decide +kernel)
+def ZCQ := Zg ZjO
+set_option maxRecDepth 16384 in
+lemma ZCR : 1 = ZjO.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZjP : ZS true ZjK Zcp 5 := Zt Zdz Zyq (by decide +kernel)
+
+def ZcJ : Nat := 1781200831592798392
 def ZgH : List Nat := [0,1,2,3]
-def ZwX : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,8,12),(3,0,8)]
+def Zyr : List (Nat × Nat × Nat) := [(0,2,3),(1,1,3),(2,0,4),(3,5,13)]
 set_option maxHeartbeats 0 in
-lemma Zkh : Zv ZcP ZgH ZwX = true := by decide +kernel
+lemma ZkS : Zx ZcJ ZgH Zyr = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma ZwY : Zc true ZgH ZcP (3855,5,[0,1,3],false) := Zk (w := 0) Zkh ZdB ZjX (by decide +kernel)
+lemma Zys : Zd true ZgH ZcJ (65280,5,[0,1,2],false) := Zo (w := 8) ZkS Zdz ZjP (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def ZpF : List ZB := [(3855,5,[0,1,3],false)]
+def Zsx : List ZG := [(65280,5,[0,1,2],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZrS : ∀ p ∈ ZpF, Zc true ZgH ZcP p := by
+lemma Zuj : ∀ p ∈ Zsx, Zd true ZgH ZcJ p := by
   intro p hp
-  simp only [ZpF, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [Zsx, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst p
-  exact ZwY
+  exact Zys
 set_option maxRecDepth 16384 in
-def ZBg : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
+def ZBL : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
 set_option maxRecDepth 16384 in
-def Zlh : ZH := (ZBg.map (ZK true ZpF),[],[[]],[1,2,3,5,6,7,8,9,10],[0,4,11,12,13,14,15])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZzB : ZE true ZgH ZcP Zlh := Zy (Zt ZrS (by decide +kernel)) (by decide +kernel)
-def ZzC : List Nat := [2,4,8,32,64,128,256,512,1024]
-def ZzD : List Nat := [1,16,2048,4096,8192,16384,32768]
-def ZwZ := Zf Zlh.cuts
-def Zxa := Zf (Zlh.kws.map Zw)
+def ZkT : ZL := (ZBL.map (ZM true Zsx),[],[[]],[3,4,5,7,11,12],[0,1,2,6,8,9,10,13,14,15])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zxb : ZD true ZgH ZcP ZwX Zlh 1 1 127 9 7 128 72624976668147841 9223372036854775807 ZzC ZzD ZwZ Zxa := Zu Zkh ZzB (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZBh : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zki : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zxc : Zr true ZcP 5 Zki := Zi (nl := 0) (nx := []) (Zb ZBh 2 [36832]) Zxb (Zq true ZcP 4) rfl rfl (by decide +kernel)
-def ZCA := Zf Zki
-set_option maxRecDepth 16384 in
-lemma ZCB : 1 = Zki.length := rfl
+lemma ZAx : ZH true ZgH ZcJ ZkT := ZF (Zw Zuj (by decide +kernel)) (by decide +kernel)
+def ZAy : List Nat := [8,16,32,128,2048,4096]
+def ZAz : List Nat := [1,2,4,64,256,512,1024,8192,16384,32768]
+def Zyt := Zg ZkT.cuts
+def Zyu := Zg (ZkT.kws.map Zy)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zxd : ZN true ZgH ZcP 6 := Zs Zkh Zxc (by decide +kernel)
+lemma Zyv : ZJ true ZgH ZcJ Zyr ZkT 1 1 1023 6 10 1024 1127000493261825 1152921504606846975 ZAy ZAz Zyt Zyu := ZA ZkS ZAx (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBM : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def ZjQ : List (List Nat) := [[w1,w2,w4,w5]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zyw : Zq true ZcJ 5 ZjQ := Zj (nl := 0) (nx := []) (Zb ZBM 2 [45024]) Zyv (Zr true ZcJ 4) rfl rfl (by decide +kernel)
+def ZCS := Zg ZjQ
+set_option maxRecDepth 16384 in
+lemma ZCT : 1 = ZjQ.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZBN : ZS true ZgH ZcJ 6 := Zt ZkS Zyw (by decide +kernel)
 
-def ZcQ : Nat := 272471935047697352
+def ZcK : Nat := 571402921639282670
 def ZgI : List Nat := [0,1,2,3]
-def Zxe : List (Nat × Nat × Nat) := [(0,2,3),(1,1,3),(2,2,6),(3,0,8)]
+def Zyx : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,8,12),(3,0,8)]
 set_option maxHeartbeats 0 in
-lemma Zkj : Zv ZcQ ZgI Zxe = true := by decide +kernel
+lemma ZkU : Zx ZcK ZgI Zyx = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma Zxf : Zc true ZgI ZcQ (21845,5,[1,2,3],false) := Zk (w := 0) Zkj ZgF Zlf (by decide +kernel)
+lemma Zyy : Zd true ZgI ZcK (3855,5,[0,1,3],false) := Zo (w := 0) ZkU Zdy ZjH (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def ZpG : List ZB := [(21845,5,[1,2,3],false)]
+def Zsy : List ZG := [(3855,5,[0,1,3],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZrT : ∀ p ∈ ZpG, Zc true ZgI ZcQ p := by
+lemma Zuk : ∀ p ∈ Zsy, Zd true ZgI ZcK p := by
   intro p hp
-  simp only [ZpG, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [Zsy, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst p
-  exact Zxf
+  exact Zyy
 set_option maxRecDepth 16384 in
-def ZBi : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
+def ZBO : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
 set_option maxRecDepth 16384 in
-def Zli : ZH := (ZBi.map (ZK true ZpG),[],[[]],[3,6,7,8,9],[0,1,2,4,5,10,11,12,13,14,15])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZzE : ZE true ZgI ZcQ Zli := Zy (Zt ZrT (by decide +kernel)) (by decide +kernel)
-def ZzF : List Nat := [8,64,128,256,512]
-def ZzG : List Nat := [1,2,4,16,32,1024,2048,4096,8192,16384,32768]
-def Zxg := Zf Zli.cuts
-def Zxh := Zf (Zli.kws.map Zw)
+def ZkV : ZL := (ZBO.map (ZM true Zsy),[],[[]],[1,2,3,5,6,7,8,9,10],[0,4,11,12,13,14,15])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zxi : ZD true ZgI ZcQ Zxe Zli 1 1 2047 5 11 2048 17600780175361 36028797018963967 ZzF ZzG Zxg Zxh := Zu Zkj ZzE (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZBj : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zkk : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zxj : Zr true ZcQ 5 Zkk := Zi (nl := 0) (nx := []) (Zb ZBj 2 [53216]) Zxi (Zq true ZcQ 4) rfl rfl (by decide +kernel)
-def ZCC := Zf Zkk
-set_option maxRecDepth 16384 in
-lemma ZCD : 1 = Zkk.length := rfl
+lemma ZAA : ZH true ZgI ZcK ZkV := ZF (Zw Zuk (by decide +kernel)) (by decide +kernel)
+def ZAB : List Nat := [2,4,8,32,64,128,256,512,1024]
+def ZAC : List Nat := [1,16,2048,4096,8192,16384,32768]
+def Zyz := Zg ZkV.cuts
+def ZyA := Zg (ZkV.kws.map Zy)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zxk : ZN true ZgI ZcQ 6 := Zs Zkj Zxj (by decide +kernel)
+lemma ZyB : ZJ true ZgI ZcK Zyx ZkV 1 1 127 9 7 128 72624976668147841 9223372036854775807 ZAB ZAC Zyz ZyA := ZA ZkU ZAA (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBP : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def ZjR : List (List Nat) := [[w1,w2,w4,w5]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZyC : Zq true ZcK 5 ZjR := Zj (nl := 0) (nx := []) (Zb ZBP 2 [36832]) ZyB (Zr true ZcK 4) rfl rfl (by decide +kernel)
+def ZCU := Zg ZjR
+set_option maxRecDepth 16384 in
+lemma ZCV : 1 = ZjR.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZBQ : ZS true ZgI ZcK 6 := Zt ZkU ZyC (by decide +kernel)
 
-def ZdC : Nat := 7378697629483820646
-def Zkl : List Nat := [0,1]
-def Zxl : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2)]
+def ZcL : Nat := 272471935047697352
+def ZgJ : List Nat := [0,1,2,3]
+def ZyD : List (Nat × Nat × Nat) := [(0,2,3),(1,1,3),(2,2,6),(3,0,8)]
 set_option maxHeartbeats 0 in
-lemma ZcR : Zv ZdC Zkl Zxl = true := by decide +kernel
-set_option maxRecDepth 16384 in
+lemma ZjS : Zx ZcL ZgJ ZyD = true := by decide +kernel
 set_option maxHeartbeats 0 in
-def Zxm : List ZB := []
-lemma ZrU : ∀ p ∈ Zxm, Zc true Zkl ZdC p := fun _ h => by cases h
-set_option maxRecDepth 16384 in
-def ZBk : List (Nat × List (Nat × Nat × Nat)) := []
-set_option maxRecDepth 16384 in
-def Zlj : ZH := (ZBk.map (ZK true Zxm),[],[[]],[1,2],[0,3])
+lemma ZyE : Zd true ZgJ ZcL (21845,5,[1,2,3],false) := Zo (w := 0) ZjS Zdz ZjP (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZzH : ZE true Zkl ZdC Zlj := Zy (Zt ZrU (by decide +kernel)) (by decide +kernel)
-def ZzI : List Nat := [2,4]
-def ZzJ : List Nat := [1,8]
-def Zxn := Zf Zlj.cuts
-def Zxo := Zf (Zlj.kws.map Zw)
+def Zsz : List ZG := [(21845,5,[1,2,3],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zxp : ZD true Zkl ZdC Zxl Zlj 0 0 3 2 2 4 5 15 ZzI ZzJ Zxn Zxo := Zu ZcR ZzH (by decide +kernel)
+lemma Zul : ∀ p ∈ Zsz, Zd true ZgJ ZcL p := by
+  intro p hp
+  simp only [Zsz, List.mem_cons, List.not_mem_nil, or_false] at hp
+  subst p
+  exact ZyE
 set_option maxRecDepth 16384 in
-def ZBl : List (List Nat) := [[0]]
+def ZBR : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
 set_option maxRecDepth 16384 in
-def Zkm : List (List Nat) := [[w1,w2]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zxq : Zr true ZdC 2 Zkm := Zi (nl := 0) (nx := []) (Zb ZBl 0 []) Zxp (Zq true ZdC 1) rfl rfl (by decide +kernel)
-def ZCE := Zf Zkm
-set_option maxRecDepth 16384 in
-lemma ZCF : 1 = Zkm.length := rfl
+def ZkW : ZL := (ZBR.map (ZM true Zsz),[],[[]],[3,6,7,8,9],[0,1,2,4,5,10,11,12,13,14,15])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZgJ : ZN true Zkl ZdC 3 := Zs ZcR Zxq (by decide +kernel)
+lemma ZAD : ZH true ZgJ ZcL ZkW := ZF (Zw Zul (by decide +kernel)) (by decide +kernel)
+def ZAE : List Nat := [8,64,128,256,512]
+def ZAF : List Nat := [1,2,4,16,32,1024,2048,4096,8192,16384,32768]
+def ZyF := Zg ZkW.cuts
+def ZyG := Zg (ZkW.kws.map Zy)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZyH : ZJ true ZgJ ZcL ZyD ZkW 1 1 2047 5 11 2048 17600780175361 36028797018963967 ZAE ZAF ZyF ZyG := ZA ZjS ZAD (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBS : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def ZjT : List (List Nat) := [[w1,w2,w4,w5]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZyI : Zq true ZcL 5 ZjT := Zj (nl := 0) (nx := []) (Zb ZBS 2 [53216]) ZyH (Zr true ZcL 4) rfl rfl (by decide +kernel)
+def ZCW := Zg ZjT
+set_option maxRecDepth 16384 in
+lemma ZCX : 1 = ZjT.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZyJ : ZS true ZgJ ZcL 6 := Zt ZjS ZyI (by decide +kernel)
 
-def ZcS : Nat := 3182967604875373612
+def ZdA : Nat := 7378697629483820646
+def ZjU : List Nat := [0,1]
+def ZyK : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2)]
+set_option maxHeartbeats 0 in
+lemma Zcq : Zx ZdA ZjU ZyK = true := by decide +kernel
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+def ZyL : List ZG := []
+lemma Zum : ∀ p ∈ ZyL, Zd true ZjU ZdA p := fun _ h => by cases h
+set_option maxRecDepth 16384 in
+def ZBT : List (Nat × List (Nat × Nat × Nat)) := []
+set_option maxRecDepth 16384 in
+def ZkX : ZL := (ZBT.map (ZM true ZyL),[],[[]],[1,2],[0,3])
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZAG : ZH true ZjU ZdA ZkX := ZF (Zw Zum (by decide +kernel)) (by decide +kernel)
+def ZAH : List Nat := [2,4]
+def ZAI : List Nat := [1,8]
+def ZyM := Zg ZkX.cuts
+def ZyN := Zg (ZkX.kws.map Zy)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZyO : ZJ true ZjU ZdA ZyK ZkX 0 0 3 2 2 4 5 15 ZAH ZAI ZyM ZyN := ZA Zcq ZAG (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBU : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def ZjV : List (List Nat) := [[w1,w2]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZyP : Zq true ZdA 2 ZjV := Zj (nl := 0) (nx := []) (Zb ZBU 0 []) ZyO (Zr true ZdA 1) rfl rfl (by decide +kernel)
+def ZCY := Zg ZjV
+set_option maxRecDepth 16384 in
+lemma ZCZ : 1 = ZjV.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZdB : ZS true ZjU ZdA 3 := Zt Zcq ZyP (by decide +kernel)
+
+def ZcM : Nat := 3182967604875373612
 def ZgK : List Nat := [0,1,2]
-def Zxr : List (Nat × Nat × Nat) := [(0,4,5),(1,0,2),(2,1,5)]
+def ZyQ : List (Nat × Nat × Nat) := [(0,4,5),(1,0,2),(2,1,5)]
 set_option maxHeartbeats 0 in
-lemma ZgL : Zv ZcS ZgK Zxr = true := by decide +kernel
+lemma ZjW : Zx ZcM ZgK ZyQ = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma Zxs : Zc true ZgK ZcS (170,3,[1,2],false) := Zk (w := 1) ZgL ZcR ZgJ (by decide +kernel)
+lemma ZyR : Zd true ZgK ZcM (170,3,[1,2],false) := Zo (w := 1) ZjW Zcq ZdB (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def ZpH : List ZB := [(170,3,[1,2],false)]
+def ZsA : List ZG := [(170,3,[1,2],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZrV : ∀ p ∈ ZpH, Zc true ZgK ZcS p := by
+lemma Zun : ∀ p ∈ ZsA, Zd true ZgK ZcM p := by
   intro p hp
-  simp only [ZpH, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [ZsA, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst p
-  exact Zxs
+  exact ZyR
 set_option maxRecDepth 16384 in
-def ZBm : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
+def ZBV : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
 set_option maxRecDepth 16384 in
-def Zlk : ZH := (ZBm.map (ZK true ZpH),[],[[]],[2,3,5],[0,1,4,6,7])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZzK : ZE true ZgK ZcS Zlk := Zy (Zt ZrV (by decide +kernel)) (by decide +kernel)
-def ZzL : List Nat := [4,8,32]
-def ZzM : List Nat := [1,2,16,64,128]
-def Zxt := Zf Zlk.cuts
-def Zxu := Zf (Zlk.kws.map Zw)
+def ZkY : ZL := (ZBV.map (ZM true ZsA),[],[[]],[2,3,5],[0,1,4,6,7])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zxv : ZD true ZgK ZcS Zxr Zlk 1 1 31 3 5 32 1057 32767 ZzL ZzM Zxt Zxu := Zu ZgL ZzK (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZBn : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zkn : List (List Nat) := [[w1,w2,w4]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zxw : Zr true ZcS 3 Zkn := Zi (nl := 0) (nx := []) (Zb ZBn 2 [480]) Zxv (Zq true ZcS 2) rfl rfl (by decide +kernel)
-def ZCG := Zf Zkn
-set_option maxRecDepth 16384 in
-lemma ZCH : 1 = Zkn.length := rfl
+lemma ZAJ : ZH true ZgK ZcM ZkY := ZF (Zw Zun (by decide +kernel)) (by decide +kernel)
+def ZAK : List Nat := [4,8,32]
+def ZAL : List Nat := [1,2,16,64,128]
+def ZyS := Zg ZkY.cuts
+def ZyT := Zg (ZkY.kws.map Zy)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZpI : ZN true ZgK ZcS 4 := Zs ZgL Zxw (by decide +kernel)
+lemma ZyU : ZJ true ZgK ZcM ZyQ ZkY 1 1 31 3 5 32 1057 32767 ZAK ZAL ZyS ZyT := ZA ZjW ZAJ (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBW : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def ZjX : List (List Nat) := [[w1,w2,w4]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZyV : Zq true ZcM 3 ZjX := Zj (nl := 0) (nx := []) (Zb ZBW 2 [480]) ZyU (Zr true ZcM 2) rfl rfl (by decide +kernel)
+def ZDa := Zg ZjX
+set_option maxRecDepth 16384 in
+lemma ZDb : 1 = ZjX.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZyW : ZS true ZgK ZcM 4 := Zt ZjW ZyV (by decide +kernel)
 
-def ZcT : Nat := 3237011625050123500
-def ZgM : List Nat := [0,1,2,3]
-def Zxx : List (Nat × Nat × Nat) := [(0,4,5),(1,0,2),(2,1,5),(3,6,14)]
+def ZcN : Nat := 3237011625050123500
+def ZgL : List Nat := [0,1,2,3]
+def ZyX : List (Nat × Nat × Nat) := [(0,4,5),(1,0,2),(2,1,5),(3,6,14)]
 set_option maxHeartbeats 0 in
-lemma Zko : Zv ZcT ZgM Zxx = true := by decide +kernel
+lemma ZkZ : Zx ZcN ZgL ZyX = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma Zxy : Zc true ZgM ZcT (65280,4,[0,1,2],false) := Zk (w := 8) Zko ZgL ZpI (by decide +kernel)
+lemma ZyY : Zd true ZgL ZcN (65280,4,[0,1,2],false) := Zo (w := 8) ZkZ ZjW ZyW (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def ZpJ : List ZB := [(65280,4,[0,1,2],false)]
+def ZsB : List ZG := [(65280,4,[0,1,2],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZrW : ∀ p ∈ ZpJ, Zc true ZgM ZcT p := by
+lemma Zuo : ∀ p ∈ ZsB, Zd true ZgL ZcN p := by
   intro p hp
-  simp only [ZpJ, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [ZsB, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst p
-  exact Zxy
+  exact ZyY
 set_option maxRecDepth 16384 in
-def ZBo : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
+def ZBX : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
 set_option maxRecDepth 16384 in
-def Zll : ZH := (ZBo.map (ZK true ZpJ),[],[[]],[2,3,5,6,7,10,11,13],[0,1,4,8,9,12,14,15])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZzN : ZE true ZgM ZcT Zll := Zy (Zt ZrW (by decide +kernel)) (by decide +kernel)
-def ZzO : List Nat := [4,8,32,64,128,1024,2048,8192]
-def ZzP : List Nat := [1,2,16,256,512,4096,16384,32768]
-def Zxz := Zf Zll.cuts
-def ZxA := Zf (Zll.kws.map Zw)
+def Zla : ZL := (ZBX.map (ZM true ZsB),[],[[]],[2,3,5,6,7,10,11,13],[0,1,4,8,9,12,14,15])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZxB : ZD true ZgM ZcT Zxx Zll 1 1 255 8 8 256 72340172838076673 18446744073709551615 ZzO ZzP Zxz ZxA := Zu Zko ZzN (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZBp : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zkp : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZxC : Zr true ZcT 4 Zkp := Zi (nl := 0) (nx := []) (Zb ZBp 2 [1504]) ZxB (Zq true ZcT 3) rfl rfl (by decide +kernel)
-def ZCI := Zf Zkp
-set_option maxRecDepth 16384 in
-lemma ZCJ : 1 = Zkp.length := rfl
+lemma ZAM : ZH true ZgL ZcN Zla := ZF (Zw Zuo (by decide +kernel)) (by decide +kernel)
+def ZAN : List Nat := [4,8,32,64,128,1024,2048,8192]
+def ZAO : List Nat := [1,2,16,256,512,4096,16384,32768]
+def ZyZ := Zg Zla.cuts
+def Zza := Zg (Zla.kws.map Zy)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZxD : ZN true ZgM ZcT 5 := Zs Zko ZxC (by decide +kernel)
+lemma Zzb : ZJ true ZgL ZcN ZyX Zla 1 1 255 8 8 256 72340172838076673 18446744073709551615 ZAN ZAO ZyZ Zza := ZA ZkZ ZAM (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBY : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def ZjY : List (List Nat) := [[w1,w2,w4,w5]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zzc : Zq true ZcN 4 ZjY := Zj (nl := 0) (nx := []) (Zb ZBY 2 [1504]) Zzb (Zr true ZcN 3) rfl rfl (by decide +kernel)
+def ZDc := Zg ZjY
+set_option maxRecDepth 16384 in
+lemma ZDd : 1 = ZjY.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZBZ : ZS true ZgL ZcN 5 := Zt ZkZ Zzc (by decide +kernel)
 
-def ZdD : Nat := 16918593107414149834
-def Zkq : List Nat := [0,1,2,3]
-def ZxE : List (Nat × Nat × Nat) := [(0,0,1),(1,4,6),(2,1,5),(3,5,13)]
+def ZdC : Nat := 16918593107414149834
+def ZjZ : List Nat := [0,1,2,3]
+def Zzd : List (Nat × Nat × Nat) := [(0,0,1),(1,4,6),(2,1,5),(3,5,13)]
 set_option maxHeartbeats 0 in
-lemma ZgN : Zv ZdD Zkq ZxE = true := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def ZxF : List ZB := []
-lemma ZrX : ∀ p ∈ ZxF, Zc true Zkq ZdD p := fun _ h => by cases h
-set_option maxRecDepth 16384 in
-def ZBq : List (Nat × List (Nat × Nat × Nat)) := []
-set_option maxRecDepth 16384 in
-def Zlm : ZH := (ZBq.map (ZK true ZxF),[],[[]],[1,3,6,7,9,11,13,14,15],[0,2,4,5,8,10,12])
+lemma Zka : Zx ZdC ZjZ Zzd = true := by decide +kernel
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZzQ : ZE true Zkq ZdD Zlm := Zy (Zt ZrX (by decide +kernel)) (by decide +kernel)
-def ZzR : List Nat := [2,8,64,128,512,2048,8192,16384,32768]
-def ZzS : List Nat := [1,4,16,32,256,1024,4096]
-def ZxG := Zf Zlm.cuts
-def ZxH := Zf (Zlm.kws.map Zw)
+def Zze : List ZG := []
+lemma Zup : ∀ p ∈ Zze, Zd true ZjZ ZdC p := fun _ h => by cases h
+set_option maxRecDepth 16384 in
+def ZCa : List (Nat × List (Nat × Nat × Nat)) := []
+set_option maxRecDepth 16384 in
+def Zlb : ZL := (ZCa.map (ZM true Zze),[],[[]],[1,3,6,7,9,11,13,14,15],[0,2,4,5,8,10,12])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZxI : ZD true Zkq ZdD ZxE Zlm 0 0 127 9 7 128 72624976668147841 9223372036854775807 ZzR ZzS ZxG ZxH := Zu ZgN ZzQ (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZBr : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zkr : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZxJ : Zr true ZdD 3 Zkr := Zi (nl := 0) (nx := []) (Zb ZBr 0 []) ZxI (Zq true ZdD 2) rfl rfl (by decide +kernel)
-def ZCK := Zf Zkr
-set_option maxRecDepth 16384 in
-lemma ZCL : 1 = Zkr.length := rfl
+lemma ZAP : ZH true ZjZ ZdC Zlb := ZF (Zw Zup (by decide +kernel)) (by decide +kernel)
+def ZAQ : List Nat := [2,8,64,128,512,2048,8192,16384,32768]
+def ZAR : List Nat := [1,4,16,32,256,1024,4096]
+def Zzf := Zg Zlb.cuts
+def Zzg := Zg (Zlb.kws.map Zy)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zln : ZN true Zkq ZdD 4 := Zs ZgN ZxJ (by decide +kernel)
+lemma Zzh : ZJ true ZjZ ZdC Zzd Zlb 0 0 127 9 7 128 72624976668147841 9223372036854775807 ZAQ ZAR Zzf Zzg := ZA Zka ZAP (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZCb : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def Zkb : List (List Nat) := [[w1,w2,w4,w5]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zzi : Zq true ZdC 3 Zkb := Zj (nl := 0) (nx := []) (Zb ZCb 0 []) Zzh (Zr true ZdC 2) rfl rfl (by decide +kernel)
+def ZDe := Zg Zkb
+set_option maxRecDepth 16384 in
+lemma ZDf : 1 = Zkb.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZsC : ZS true ZjZ ZdC 4 := Zt Zka Zzi (by decide +kernel)
 
-def ZbL : Nat := 7957419012188434030
-def ZcY : List Nat := [0,1,2]
-def ZqW : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,3,7)]
+def ZbM : Nat := 7957419012188434030
+def Zdb : List Nat := [0,1,2]
+def Ztu : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,3,7)]
 set_option maxHeartbeats 0 in
-lemma Zcu : Zv ZbL ZcY ZqW = true := by decide +kernel
+lemma ZiA : Zx ZbM Zdb Ztu = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma ZrY : Zc true ZcY ZbL (240,3,[0,1],false) := Zk (w := 4) Zcu ZcR ZgJ (by decide +kernel)
+lemma Zuq : Zd true Zdb ZbM (240,3,[0,1],false) := Zo (w := 4) ZiA Zcq ZdB (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def Zlo : List ZB := [(240,3,[0,1],false)]
+def Zlc : List ZG := [(240,3,[0,1],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZpK : ∀ p ∈ Zlo, Zc true ZcY ZbL p := by
+lemma ZsD : ∀ p ∈ Zlc, Zd true Zdb ZbM p := by
   intro p hp
-  simp only [Zlo, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [Zlc, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst p
-  exact ZrY
+  exact Zuq
 set_option maxRecDepth 16384 in
-def ZzT : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
+def ZAS : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
 set_option maxRecDepth 16384 in
-def ZiJ : ZH := (ZzT.map (ZK true Zlo),[],[[]],[1,2,3,5,6],[0,4,7])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZxK : ZE true ZcY ZbL ZiJ := Zy (Zt ZpK (by decide +kernel)) (by decide +kernel)
-def ZxL : List Nat := [2,4,8,32,64]
-def ZxM : List Nat := [1,16,128]
-def ZrZ := Zf ZiJ.cuts
-def Zsa := Zf (ZiJ.kws.map Zw)
+def ZiB : ZL := (ZAS.map (ZM true Zlc),[],[[]],[1,2,3,5,6],[0,4,7])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zsb : ZD true ZcY ZbL ZqW ZiJ 1 1 7 5 3 8 4681 32767 ZxL ZxM ZrZ Zsa := Zu Zcu ZxK (by decide +kernel)
+lemma Zzj : ZH true Zdb ZbM ZiB := ZF (Zw ZsD (by decide +kernel)) (by decide +kernel)
+def Zzk : List Nat := [2,4,8,32,64]
+def Zzl : List Nat := [1,16,128]
+def Zur := Zg ZiB.cuts
+def Zus := Zg (ZiB.kws.map Zy)
 set_option maxRecDepth 16384 in
-def ZzU : List (List Nat) := [[0]]
+set_option maxHeartbeats 0 in
+lemma Zut : ZJ true Zdb ZbM Ztu ZiB 1 1 7 5 3 8 4681 32767 Zzk Zzl Zur Zus := ZA ZiA Zzj (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZAT : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def ZgM : List (List Nat) := [[w1,w2,w4]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zuu : Zq true ZbM 3 ZgM := Zj (nl := 0) (nx := []) (Zb ZAT 2 [480]) Zut (Zr true ZbM 2) rfl rfl (by decide +kernel)
+def ZCc := Zg ZgM
+set_option maxRecDepth 16384 in
+lemma ZCd : 1 = ZgM.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZAU : ZS true Zdb ZbM 4 := Zt ZiA Zuu (by decide +kernel)
+
+def Zcr : Nat := 12442509728149187756
+def ZdW : List Nat := [0,1,2]
+def Ztv : List (Nat × Nat × Nat) := [(0,4,5),(1,0,2),(2,1,5)]
+set_option maxHeartbeats 0 in
+lemma Zbh : Zx Zcr ZdW Ztv = true := by decide +kernel
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+def Ztw : List ZG := []
+lemma ZsE : ∀ p ∈ Ztw, Zd true ZdW Zcr p := fun _ h => by cases h
+set_option maxRecDepth 16384 in
+def ZAV : List (Nat × List (Nat × Nat × Nat)) := []
+set_option maxRecDepth 16384 in
+def ZiC : ZL := (ZAV.map (ZM true Ztw),[],[[]],[2,3,5,7],[0,1,4,6])
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zzm : ZH true ZdW Zcr ZiC := ZF (Zw ZsE (by decide +kernel)) (by decide +kernel)
+def Zzn : List Nat := [4,8,32,128]
+def Zzo : List Nat := [1,2,16,64]
+def Zuv := Zg ZiC.cuts
+def Zuw := Zg (ZiC.kws.map Zy)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zux : ZJ true ZdW Zcr Ztv ZiC 0 0 15 4 4 16 4369 65535 Zzn Zzo Zuv Zuw := ZA Zbh Zzm (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZAW : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def ZgN : List (List Nat) := [[w1,w2,w4]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zuy : Zq true Zcr 2 ZgN := Zj (nl := 0) (nx := []) (Zb ZAW 0 []) Zux (Zr true Zcr 1) rfl rfl (by decide +kernel)
+def ZCe := Zg ZgN
+set_option maxRecDepth 16384 in
+lemma ZCf : 1 = ZgN.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZbN : ZS true ZdW Zcr 3 := Zt Zbh Zuy (by decide +kernel)
+
+def Zcs : Nat := 3327647950551526958
+def ZdX : List Nat := [0,1,2]
+def Ztx : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,2,6)]
+set_option maxHeartbeats 0 in
+lemma Zam : Zx Zcs ZdX Ztx = true := by decide +kernel
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+def Zty : List ZG := []
+lemma ZsF : ∀ p ∈ Zty, Zd true ZdX Zcs p := fun _ h => by cases h
+set_option maxRecDepth 16384 in
+def ZAX : List (Nat × List (Nat × Nat × Nat)) := []
+set_option maxRecDepth 16384 in
+def ZiD : ZL := (ZAX.map (ZM true Zty),[],[[]],[1,2,3,5],[0,4,6,7])
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zzp : ZH true ZdX Zcs ZiD := ZF (Zw ZsF (by decide +kernel)) (by decide +kernel)
+def Zzq : List Nat := [2,4,8,32]
+def Zzr : List Nat := [1,16,64,128]
+def Zuz := Zg ZiD.cuts
+def ZuA := Zg (ZiD.kws.map Zy)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZuB : ZJ true ZdX Zcs Ztx ZiD 0 0 15 4 4 16 4369 65535 Zzq Zzr Zuz ZuA := ZA Zam Zzp (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZAY : List (List Nat) := [[0]]
 set_option maxRecDepth 16384 in
 def ZgO : List (List Nat) := [[w1,w2,w4]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zsc : Zr true ZbL 3 ZgO := Zi (nl := 0) (nx := []) (Zb ZzU 2 [480]) Zsb (Zq true ZbL 2) rfl rfl (by decide +kernel)
-def ZBs := Zf ZgO
+lemma ZuC : Zq true Zcs 2 ZgO := Zj (nl := 0) (nx := []) (Zb ZAY 0 []) ZuB (Zr true Zcs 1) rfl rfl (by decide +kernel)
+def ZCg := Zg ZgO
 set_option maxRecDepth 16384 in
-lemma ZBt : 1 = ZgO.length := rfl
+lemma ZCh : 1 = ZgO.length := rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZiK : ZN true ZcY ZbL 4 := Zs Zcu Zsc (by decide +kernel)
+lemma Zas : ZS true ZdX Zcs 3 := Zt Zam ZuC (by decide +kernel)
 
-def Zcv : Nat := 12442509728149187756
-def ZdV : List Nat := [0,1,2]
-def ZqX : List (Nat × Nat × Nat) := [(0,4,5),(1,0,2),(2,1,5)]
+def ZbO : Nat := 1880844493789993498
+def Zdc : List Nat := [0,1,2]
+def Ztz : List (Nat × Nat × Nat) := [(0,0,1),(1,4,6),(2,0,4)]
 set_option maxHeartbeats 0 in
-lemma Zbg : Zv Zcv ZdV ZqX = true := by decide +kernel
-set_option maxRecDepth 16384 in
+lemma Zdd : Zx ZbO Zdc Ztz = true := by decide +kernel
 set_option maxHeartbeats 0 in
-def ZqY : List ZB := []
-lemma ZpL : ∀ p ∈ ZqY, Zc true ZdV Zcv p := fun _ h => by cases h
-set_option maxRecDepth 16384 in
-def ZzV : List (Nat × List (Nat × Nat × Nat)) := []
-set_option maxRecDepth 16384 in
-def ZiL : ZH := (ZzV.map (ZK true ZqY),[],[[]],[2,3,5,7],[0,1,4,6])
+lemma ZuD : Zd true Zdc ZbO (51,3,[0,2],false) := Zo (w := 0) Zdd Zcq ZdB (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZxN : ZE true ZdV Zcv ZiL := Zy (Zt ZpL (by decide +kernel)) (by decide +kernel)
-def ZxO : List Nat := [4,8,32,128]
-def ZxP : List Nat := [1,2,16,64]
-def Zsd := Zf ZiL.cuts
-def Zse := Zf (ZiL.kws.map Zw)
+def Zld : List ZG := [(51,3,[0,2],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zsf : ZD true ZdV Zcv ZqX ZiL 0 0 15 4 4 16 4369 65535 ZxO ZxP Zsd Zse := Zu Zbg ZxN (by decide +kernel)
+lemma ZsG : ∀ p ∈ Zld, Zd true Zdc ZbO p := by
+  intro p hp
+  simp only [Zld, List.mem_cons, List.not_mem_nil, or_false] at hp
+  subst p
+  exact ZuD
 set_option maxRecDepth 16384 in
-def ZzW : List (List Nat) := [[0]]
+def ZAZ : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
+set_option maxRecDepth 16384 in
+def ZiE : ZL := (ZAZ.map (ZM true Zld),[],[[]],[1,3,4],[0,2,5,6,7])
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zzs : ZH true Zdc ZbO ZiE := ZF (Zw ZsG (by decide +kernel)) (by decide +kernel)
+def Zzt : List Nat := [2,8,16]
+def Zzu : List Nat := [1,4,32,64,128]
+def ZuE := Zg ZiE.cuts
+def ZuF := Zg (ZiE.kws.map Zy)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZuG : ZJ true Zdc ZbO Ztz ZiE 1 1 31 3 5 32 1057 32767 Zzt Zzu ZuE ZuF := ZA Zdd Zzs (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBa : List (List Nat) := [[0]]
 set_option maxRecDepth 16384 in
 def ZgP : List (List Nat) := [[w1,w2,w4]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zsg : Zr true Zcv 2 ZgP := Zi (nl := 0) (nx := []) (Zb ZzW 0 []) Zsf (Zq true Zcv 1) rfl rfl (by decide +kernel)
-def ZBu := Zf ZgP
+lemma ZuH : Zq true ZbO 3 ZgP := Zj (nl := 0) (nx := []) (Zb ZBa 2 [480]) ZuG (Zr true ZbO 2) rfl rfl (by decide +kernel)
+def ZCi := Zg ZgP
 set_option maxRecDepth 16384 in
-lemma ZBv : 1 = ZgP.length := rfl
+lemma ZCj : 1 = ZgP.length := rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZbM : ZN true ZdV Zcv 3 := Zs Zbg Zsg (by decide +kernel)
+lemma Zle : ZS true Zdc ZbO 4 := Zt Zdd ZuH (by decide +kernel)
 
-def Zcw : Nat := 3327647950551526958
-def ZdW : List Nat := [0,1,2]
-def ZqZ : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,2,6)]
-set_option maxHeartbeats 0 in
-lemma Zak : Zv Zcw ZdW ZqZ = true := by decide +kernel
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def Zra : List ZB := []
-lemma ZpM : ∀ p ∈ Zra, Zc true ZdW Zcw p := fun _ h => by cases h
-set_option maxRecDepth 16384 in
-def ZzX : List (Nat × List (Nat × Nat × Nat)) := []
-set_option maxRecDepth 16384 in
-def ZiM : ZH := (ZzX.map (ZK true Zra),[],[[]],[1,2,3,5],[0,4,6,7])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZxQ : ZE true ZdW Zcw ZiM := Zy (Zt ZpM (by decide +kernel)) (by decide +kernel)
-def ZxR : List Nat := [2,4,8,32]
-def ZxS : List Nat := [1,16,64,128]
-def Zsh := Zf ZiM.cuts
-def Zsi := Zf (ZiM.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zsj : ZD true ZdW Zcw ZqZ ZiM 0 0 15 4 4 16 4369 65535 ZxR ZxS Zsh Zsi := Zu Zak ZxQ (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZzY : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def ZgQ : List (List Nat) := [[w1,w2,w4]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zsk : Zr true Zcw 2 ZgQ := Zi (nl := 0) (nx := []) (Zb ZzY 0 []) Zsj (Zq true Zcw 1) rfl rfl (by decide +kernel)
-def ZBw := Zf ZgQ
-set_option maxRecDepth 16384 in
-lemma ZBx : 1 = ZgQ.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zan : ZN true ZdW Zcw 3 := Zs Zak Zsk (by decide +kernel)
-
-def ZbN : Nat := 1880844493789993498
-def ZcZ : List Nat := [0,1,2]
-def Zrb : List (Nat × Nat × Nat) := [(0,0,1),(1,4,6),(2,0,4)]
-set_option maxHeartbeats 0 in
-lemma ZdX : Zv ZbN ZcZ Zrb = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma Zsl : Zc true ZcZ ZbN (51,3,[0,2],false) := Zk (w := 0) ZdX ZcR ZgJ (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def Zlp : List ZB := [(51,3,[0,2],false)]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZpN : ∀ p ∈ Zlp, Zc true ZcZ ZbN p := by
-  intro p hp
-  simp only [Zlp, List.mem_cons, List.not_mem_nil, or_false] at hp
-  subst p
-  exact Zsl
-set_option maxRecDepth 16384 in
-def ZzZ : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
-set_option maxRecDepth 16384 in
-def ZiN : ZH := (ZzZ.map (ZK true Zlp),[],[[]],[1,3,4],[0,2,5,6,7])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZxT : ZE true ZcZ ZbN ZiN := Zy (Zt ZpN (by decide +kernel)) (by decide +kernel)
-def ZxU : List Nat := [2,8,16]
-def ZxV : List Nat := [1,4,32,64,128]
-def Zsm := Zf ZiN.cuts
-def Zsn := Zf (ZiN.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zso : ZD true ZcZ ZbN Zrb ZiN 1 1 31 3 5 32 1057 32767 ZxU ZxV Zsm Zsn := Zu ZdX ZxT (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZAa : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def ZgR : List (List Nat) := [[w1,w2,w4]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zsp : Zr true ZbN 3 ZgR := Zi (nl := 0) (nx := []) (Zb ZAa 2 [480]) Zso (Zq true ZbN 2) rfl rfl (by decide +kernel)
-def ZBy := Zf ZgR
-set_option maxRecDepth 16384 in
-lemma ZBz : 1 = ZgR.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zrc : ZN true ZcZ ZbN 4 := Zs ZdX Zsp (by decide +kernel)
-
-def ZU : Nat := 171042811995466376
+def ZV : Nat := 171042811995466376
 def Zae : List Nat := [0,1,2,3,4]
-def Zrd : List (Nat × Nat × Nat) := [(0,2,3),(1,1,3),(2,17,21),(3,1,9),(4,0,16)]
+def ZtA : List (Nat × Nat × Nat) := [(0,2,3),(1,1,3),(2,17,21),(3,1,9),(4,0,16)]
 set_option maxHeartbeats 0 in
-lemma Zah : Zv ZU Zae Zrd = true := by decide +kernel
+lemma Zah : Zx ZV Zae ZtA = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma Zsq : Zc true Zae ZU (252645135,6,[0,4,1,3],false) := Zk (w := 0) Zah ZjY ZwE (by decide +kernel)
+lemma ZuI : Zd true Zae ZV (252645135,6,[0,4,1,3],false) := Zo (w := 0) Zah ZjI Zyf (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma Zsr : Zc true Zae ZU (858993459,6,[0,3,4,2],false) := Zk (w := 0) Zah Zkf ZwW (by decide +kernel)
+lemma ZuJ : Zd true Zae ZV (858993459,6,[0,3,4,2],false) := Zo (w := 0) Zah ZkS ZBN (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma Zss : Zc true Zae ZU (2863311530,6,[1,3,2,4],false) := Zk (w := 1) Zah Zkh Zxd (by decide +kernel)
+lemma ZuK : Zd true Zae ZV (2863311530,6,[1,3,2,4],false) := Zo (w := 1) Zah ZkU ZBQ (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma Zst : Zc true Zae ZU (4042322160,6,[1,0,3,4],false) := Zk (w := 4) Zah Zkj Zxk (by decide +kernel)
+lemma ZuL : Zd true Zae ZV (4042322160,6,[1,0,3,4],false) := Zo (w := 4) Zah ZjS ZyJ (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma Zsu : Zc true Zae ZU (16711935,5,[1,4,0,2],false) := Zk (w := 0) Zah Zko ZxD (by decide +kernel)
+lemma ZuM : Zd true Zae ZV (16711935,5,[1,4,0,2],false) := Zo (w := 0) Zah ZkZ ZBZ (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma Zsv : Zc true Zae ZU (4294901760,4,[3,2,0,1],true) := Zk (w := 16) Zah ZgN Zln (by decide +kernel)
+lemma ZuN : Zd true Zae ZV (4294901760,4,[3,2,0,1],true) := Zo (w := 16) Zah Zka ZsC (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma Zsw : Zc true Zae ZU (13369548,4,[0,4,2],false) := Zk (w := 2) Zah Zcu ZiK (by decide +kernel)
+lemma ZuO : Zd true Zae ZV (13369548,4,[0,4,2],false) := Zo (w := 2) Zah ZiA ZAU (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma Zsx : Zc true Zae ZU (168430090,5,[1,3,4],false) := Zk (w := 1) Zah ZdB ZjX (by decide +kernel)
+lemma ZuP : Zd true Zae ZV (168430090,5,[1,3,4],false) := Zo (w := 1) Zah Zdy ZjH (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma Zsy : Zc true Zae ZU (808464432,5,[0,3,4],false) := Zk (w := 4) Zah ZgF Zlf (by decide +kernel)
+lemma ZuQ : Zd true Zae ZV (808464432,5,[0,3,4],false) := Zo (w := 4) Zah Zdz ZjP (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma Zsz : Zc true Zae ZU (858980352,3,[2,3,0],true) := Zk (w := 16) Zah Zbg ZbM (by decide +kernel)
+lemma ZuR : Zd true Zae ZV (858980352,3,[2,3,0],true) := Zo (w := 16) Zah Zbh ZbN (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma ZpO : Zc true Zae ZU (572662306,3,[3,4,2],false) := Zk (w := 1) Zah Zak Zan (by decide +kernel)
+lemma ZsH : Zd true Zae ZV (572662306,3,[3,4,2],false) := Zo (w := 1) Zah Zam Zas (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma ZpP : Zc true Zae ZU (3233857728,4,[0,3,4],false) := Zk (w := 6) Zah ZdX Zrc (by decide +kernel)
+lemma ZsI : Zd true Zae ZV (3233857728,4,[0,3,4],false) := Zo (w := 6) Zah Zdd Zle (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma ZpQ : Zc true Zae ZU (12583104,3,[0,4],false) := Zk (w := 6) Zah ZcR ZgJ (by decide +kernel)
+lemma ZsJ : Zd true Zae ZV (12583104,3,[0,4],false) := Zo (w := 6) Zah Zcq ZdB (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma ZpR : Zc true Zae ZU (11141290,3,[1,4,2],false) := Zk (w := 1) Zah Zak Zan (by decide +kernel)
+lemma ZsK : Zd true Zae ZV (11141290,3,[1,4,2],false) := Zo (w := 1) Zah Zam Zas (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma ZpS : Zc true Zae ZU (202116108,3,[0,4,3],false) := Zk (w := 2) Zah Zak Zan (by decide +kernel)
+lemma ZsL : Zd true Zae ZV (202116108,3,[0,4,3],false) := Zo (w := 2) Zah Zam Zas (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def Zlq : List ZB := [(252645135,6,[0,4,1,3],false),(858993459,6,[0,3,4,2],false),(2863311530,6,[1,3,2,4],false),(4042322160,6,[1,0,3,4],false),(16711935,5,[1,4,0,2],false),(4294901760,4,[3,2,0,1],true),(13369548,4,[0,4,2],false),(168430090,5,[1,3,4],false),(808464432,5,[0,3,4],false),(858980352,3,[2,3,0],true),(572662306,3,[3,4,2],false),(3233857728,4,[0,3,4],false),(12583104,3,[0,4],false),(11141290,3,[1,4,2],false),(202116108,3,[0,4,3],false)]
+def Zlf : List ZG := [(252645135,6,[0,4,1,3],false),(858993459,6,[0,3,4,2],false),(2863311530,6,[1,3,2,4],false),(4042322160,6,[1,0,3,4],false),(16711935,5,[1,4,0,2],false),(4294901760,4,[3,2,0,1],true),(13369548,4,[0,4,2],false),(168430090,5,[1,3,4],false),(808464432,5,[0,3,4],false),(858980352,3,[2,3,0],true),(572662306,3,[3,4,2],false),(3233857728,4,[0,3,4],false),(12583104,3,[0,4],false),(11141290,3,[1,4,2],false),(202116108,3,[0,4,3],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZpT : ∀ p ∈ Zlq, Zc true Zae ZU p := by
+lemma ZsM : ∀ p ∈ Zlf, Zd true Zae ZV p := by
   intro p hp
-  simp only [Zlq, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [Zlf, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact Zsq
-  · exact Zsr
-  · exact Zss
-  · exact Zst
-  · exact Zsu
-  · exact Zsv
-  · exact Zsw
-  · exact Zsx
-  · exact Zsy
-  · exact Zsz
-  · exact ZpO
-  · exact ZpP
-  · exact ZpQ
-  · exact ZpR
-  · exact ZpS
+  · exact ZuI
+  · exact ZuJ
+  · exact ZuK
+  · exact ZuL
+  · exact ZuM
+  · exact ZuN
+  · exact ZuO
+  · exact ZuP
+  · exact ZuQ
+  · exact ZuR
+  · exact ZsH
+  · exact ZsI
+  · exact ZsJ
+  · exact ZsK
+  · exact ZsL
 set_option maxRecDepth 16384 in
-def ZAb : List (Nat × List (Nat × Nat × Nat)) := [(0,[(0,0,2)]),(0,[]),(1,[]),(2,[]),(3,[]),(4,[]),(1,[(1,1,2)]),(2,[(1,1,3)]),(0,[(1,1,3)]),(3,[(1,2,3)]),(5,[]),(2,[(3,1,3)]),(6,[]),(1,[(3,1,2)]),(0,[(2,1,3)]),(3,[(3,2,3)]),(3,[(0,0,1)]),(7,[]),(8,[]),(1,[(0,1,2)]),(7,[(0,1,2)]),(8,[(0,1,2)]),(9,[]),(7,[(1,1,2)]),(8,[(1,1,2),(0,0,3)]),(2,[(2,1,3),(1,0,4)]),(2,[(2,1,3)]),(2,[(3,1,3),(1,0,4)]),(7,[(3,1,2),(1,0,3)]),(8,[(3,1,2)]),(7,[(3,1,2)]),(2,[(2,0,3)]),(2,[(2,0,3),(1,1,4)]),(1,[(3,0,2)]),(2,[(0,0,3)]),(7,[(0,0,2)]),(8,[(3,0,2)]),(10,[]),(7,[(2,0,2)]),(11,[]),(7,[(2,0,2),(1,1,3)]),(11,[(3,1,2)]),(12,[]),(7,[(3,1,2),(2,0,3)]),(0,[(3,1,3)]),(0,[(1,2,3)]),(2,[(1,0,1)]),(0,[(1,2,3),(0,0,4)]),(1,[(0,0,3),(0,0,1)]),(0,[(3,2,3)]),(2,[(3,0,1)]),(0,[(3,2,3),(1,1,4)]),(0,[(3,2,3),(2,1,4)]),(0,[(1,1,2)]),(2,[(1,0,3)]),(0,[(2,1,2)]),(2,[(3,0,3)]),(2,[(2,1,3),(1,2,4)]),(0,[(3,1,3),(1,2,4)]),(1,[(2,0,1)]),(13,[]),(1,[(0,0,2),(1,1,4)]),(1,[(0,0,2)]),(14,[]),(3,[(0,1,3)]),(1,[(0,0,2),(2,1,4)]),(7,[(2,1,2)]),(1,[(0,0,1)]),(7,[(1,0,1)]),(7,[(3,0,1)]),(7,[(3,0,1),(1,2,3)]),(7,[(3,0,1),(2,2,3)]),(7,[(1,0,2)]),(7,[(3,0,2)]),(7,[(2,1,2),(1,0,3)])]
+def ZBb : List (Nat × List (Nat × Nat × Nat)) := [(0,[(0,0,2)]),(0,[]),(1,[]),(2,[]),(3,[]),(4,[]),(1,[(1,1,2)]),(2,[(1,1,3)]),(0,[(1,1,3)]),(3,[(1,2,3)]),(5,[]),(2,[(3,1,3)]),(6,[]),(1,[(3,1,2)]),(0,[(2,1,3)]),(3,[(3,2,3)]),(3,[(0,0,1)]),(7,[]),(8,[]),(1,[(0,1,2)]),(7,[(0,1,2)]),(8,[(0,1,2)]),(9,[]),(7,[(1,1,2)]),(8,[(1,1,2),(0,0,3)]),(2,[(2,1,3),(1,0,4)]),(2,[(2,1,3)]),(2,[(3,1,3),(1,0,4)]),(7,[(3,1,2),(1,0,3)]),(8,[(3,1,2)]),(7,[(3,1,2)]),(2,[(2,0,3)]),(2,[(2,0,3),(1,1,4)]),(1,[(3,0,2)]),(2,[(0,0,3)]),(7,[(0,0,2)]),(8,[(3,0,2)]),(10,[]),(7,[(2,0,2)]),(11,[]),(7,[(2,0,2),(1,1,3)]),(11,[(3,1,2)]),(12,[]),(7,[(3,1,2),(2,0,3)]),(0,[(3,1,3)]),(0,[(1,2,3)]),(2,[(1,0,1)]),(0,[(1,2,3),(0,0,4)]),(1,[(0,0,3),(0,0,1)]),(0,[(3,2,3)]),(2,[(3,0,1)]),(0,[(3,2,3),(1,1,4)]),(0,[(3,2,3),(2,1,4)]),(0,[(1,1,2)]),(2,[(1,0,3)]),(0,[(2,1,2)]),(2,[(3,0,3)]),(2,[(2,1,3),(1,2,4)]),(0,[(3,1,3),(1,2,4)]),(1,[(2,0,1)]),(13,[]),(1,[(0,0,2),(1,1,4)]),(1,[(0,0,2)]),(14,[]),(3,[(0,1,3)]),(1,[(0,0,2),(2,1,4)]),(7,[(2,1,2)]),(1,[(0,0,1)]),(7,[(1,0,1)]),(7,[(3,0,1)]),(7,[(3,0,1),(1,2,3)]),(7,[(3,0,1),(2,2,3)]),(7,[(1,0,2)]),(7,[(3,0,2)]),(7,[(2,1,2),(1,0,3)])]
 set_option maxRecDepth 16384 in
-def ZiO : ZH := (ZAb.map (ZK true Zlq),[],[[]],[3,7,9,11,13,15,16,17,18,19,20,22,25],[0,1,2,4,5,6,8,10,12,14,21,23,24,26,27,28,29,30,31])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZxW : ZE true Zae ZU ZiO := Zy (Zt ZpT (by decide +kernel)) (by decide +kernel)
-def ZxX : List Nat := [8,128,512,2048,8192,32768,65536,131072,262144,524288,1048576,4194304,33554432]
-def ZxY : List Nat := [1,2,4,16,32,64,256,1024,4096,16384,2097152,8388608,16777216,67108864,134217728,268435456,536870912,1073741824,2147483648]
-def ZsA := Zf ZiO.cuts
-def ZsB := Zf (ZiO.kws.map Zw)
+def ZiF : ZL := (ZBb.map (ZM true Zlf),[],[[]],[3,7,9,11,13,15,16,17,18,19,20,22,25],[0,1,2,4,5,6,8,10,12,14,21,23,24,26,27,28,29,30,31])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zcg : ZD true Zae ZU Zrd ZiO 75 75 524287 13 19 524288 (ofL [144115462954287105,18014432869285888,2251804108660736,281475513582592]) (ofL [1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,127]) ZxX ZxY ZsA ZsB := Zu Zah ZxW (by decide +kernel)
+lemma Zzv : ZH true Zae ZV ZiF := ZF (Zw ZsM (by decide +kernel)) (by decide +kernel)
+def Zzw : List Nat := [8,128,512,2048,8192,32768,65536,131072,262144,524288,1048576,4194304,33554432]
+def Zzx : List Nat := [1,2,4,16,32,64,256,1024,4096,16384,2097152,8388608,16777216,67108864,134217728,268435456,536870912,1073741824,2147483648]
+def ZuS := Zg ZiF.cuts
+def ZuT := Zg (ZiF.kws.map Zy)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zcc : ZJ true Zae ZV ZtA ZiF 75 75 524287 13 19 524288 (ofL [144115462954287105,18014432869285888,2251804108660736,281475513582592]) (ofL [1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,127]) Zzw Zzx ZuS ZuT := ZA Zah Zzv (by decide +kernel)
 set_option maxRecDepth 16384 in
 def ZdY : List (List Nat) := [[42,17,22,12,18,23,30,11,60,20,3,63,37,13,39,29],[66,26,10,2,28,7,36,62,56,68,46,54,72,69,35,5],[1,75,76,44,34,77,78,79,59,73,81,80,82,6,31,83],[61,86,85,87,84,74,88,89,93,27,90,91,92,4,64,45],[53,97,94,98,100,102,101,95,96,38,99,47,70,49,106,105],[25,103,104,50,19,8,32,107,14,55,108,24,71,40,0,110],[111,109,113,112,16,114,120,122,121,130,126,127,129,128,125,131],[132,136,134,123,135,124,133,115,119,118,116,117,58,146,153,141],[137,139,165,174,147,144,160,166,175,140,138,151,148,167,145,164],[162,152,173,172,180,178,177,154,159,155,156,161,163,157,158,181],[171,142,149,179,176,170,169,143,150,168,33,65,51,57,182,185],[184,186,9,183,48,52,41,43,192,191,208,235,193,221,226,195],[206,197,223,198,15,233,21,216,218,217,209,187,231,229,194,196],[224,228,227,199,230,211,214,203,212,215,189,213,225,190,219,204],[210,67,201,205,234,207,202,188,200,232,220,222]]
 set_option maxRecDepth 16384 in
-def ZgS : List (List Nat) := [[w21,w92,w15,w2,w5],[w92,w15,w2,w5,w42],[w21,w44,w121,w2,w0],[w21,w44,w1,w106,w0],[w21,w121,w15,w2,w4],[w21,w15,w1,w106,w4],[w179,w44,w1,w2,w0],[w180,w58,w4,w5,w0],[w181,w1,w4,w0,w42],[w182,w58,w4,w5,w0],[w44,w58,w93,w5,w0],[w44,w58,w73,w5,w0],[w212,w94,w2,w5,w0],[w54,w21,w180,w4,w5],[w156,w56,w1,w2,w5],[w21,w15,w1,w213,w4],[w214,w44,w58,w5,w0],[w215,w44,w2,w5,w0],[0x55aaff0055aaff00,w1,w2,w4,w0],[w56,w58,w2,w5,w0],[w56,w121,w2,w5,w0],[w56,w1,w2,w5,w128],[w56,w1,w106,w5,w0],[w56,w1,w73,w5,w0],[w216,w44,w58,w5,w0],[w92,w58,w2,w5,w0],[w92,w94,w2,w5,w0],[w1,w217,w93,w4,w0],[w56,w1,0xccdfccccccdfcccc,w5,w0],[w56,w1,0xecccffccecccffcc,w5,w0],[0x5f5f13005f5f1300,w1,w2,w5,w0],[0xa0a0ffeca0a0ffec,w1,w2,w5,w0]]
+def ZgQ : List (List Nat) := [[w21,w92,w15,w2,w5],[w92,w15,w2,w5,w42],[w21,w44,w121,w2,w0],[w21,w44,w1,w106,w0],[w21,w121,w15,w2,w4],[w21,w15,w1,w106,w4],[w179,w44,w1,w2,w0],[w180,w58,w4,w5,w0],[w181,w1,w4,w0,w42],[w182,w58,w4,w5,w0],[w44,w58,w93,w5,w0],[w44,w58,w73,w5,w0],[w212,w94,w2,w5,w0],[w54,w21,w180,w4,w5],[w156,w56,w1,w2,w5],[w21,w15,w1,w213,w4],[w214,w44,w58,w5,w0],[w215,w44,w2,w5,w0],[0x55aaff0055aaff00,w1,w2,w4,w0],[w56,w58,w2,w5,w0],[w56,w121,w2,w5,w0],[w56,w1,w2,w5,w128],[w56,w1,w106,w5,w0],[w56,w1,w73,w5,w0],[w216,w44,w58,w5,w0],[w92,w58,w2,w5,w0],[w92,w94,w2,w5,w0],[w1,w217,w93,w4,w0],[w56,w1,0xccdfccccccdfcccc,w5,w0],[w56,w1,0xecccffccecccffcc,w5,w0],[0x5f5f13005f5f1300,w1,w2,w5,w0],[0xa0a0ffeca0a0ffec,w1,w2,w5,w0]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZsC : Zr true ZU 4 ZgS := Zi (nl := 0) (nx := []) (Zb ZdY 4 [544]) Zcg (Zq true ZU 3) rfl rfl (by decide +kernel)
-def ZsD := Zf ZgS
+lemma ZuU : Zq true ZV 4 ZgQ := Zj (nl := 0) (nx := []) (Zb ZdY 4 [544]) Zcc (Zr true ZV 3) rfl rfl (by decide +kernel)
+def ZuV := Zg ZgQ
 set_option maxRecDepth 16384 in
-lemma ZsE : 32 = ZgS.length := rfl
+lemma ZuW : 32 = ZgQ.length := rfl
 set_option maxRecDepth 16384 in
-def ZgT : List (List Nat) := [[w54,w21,w15,w2,w4,w5],[w21,w120,w1,w2,w0,w42],[w21,w88,w1,w4,w0,w42],[w21,w44,w1,w2,w0,w42],[w21,w15,w1,w2,w4,w42],[w86,w70,w1,w2,w5,w0],[w86,w58,w2,w4,w5,w0],[w86,w1,w2,w4,w97,w0],[w54,w21,w70,w1,w2,w5],[w54,w21,w53,w1,w2,w4],[w54,w21,w1,w2,w4,w46],[w54,w129,w15,w2,w5,w0],[w71,w21,w44,w1,w2,w0],[w71,w21,w15,w1,w2,w4],[w81,w21,w70,w1,w2,w0],[w81,w58,w2,w4,w5,w0],[w81,w94,w2,w4,w5,w0],[w218,w15,w2,w4,w5,w0],[w21,w70,w15,w1,w2,w5],[w21,w53,w44,w1,w2,w0],[w21,w53,w15,w1,w2,w4],[w21,w53,w1,w2,w13,w0],[w21,w44,w1,w2,w46,w0],[w21,w15,w1,w2,w4,w46],[w21,w94,w1,w2,w4,w0],[w21,w1,w2,w13,w46,w0],[w21,w1,w2,w4,w97,w0],[w21,w1,w73,w4,w0,w42],[w70,w15,w1,w2,w5,w42],[0x88aa000088aa0000,w1,w2,w4,w5,w0],[w44,w1,w2,w32,w0,w42],[w92,w15,w2,w5,w0],[w58,w15,w2,w4,w5,w0],[0xaa880000aa880000,w1,w2,w4,w5,w0],[w54,w21,w1,w93,w4,w5],[w54,w21,w1,w2,w183,w5],[w54,w21,w1,w73,w4,w5],[w54,w1,w2,w130,w4,w5],[w54,w1,w73,w4,w5,w0],[w71,w56,w1,w2,w5,w0],[w156,w44,w1,w2,w5,w0],[w86,w129,w1,w2,w5,w0],[w86,w184,w1,w2,w4,w0],[w86,w1,w93,w4,w5,w0],[w86,w1,w73,w4,w5,w0],[w81,w21,w58,w2,w4,w0],[w81,w21,w1,w93,w4,w0],[w81,w21,w1,w73,w4,w0],[w21,w129,w15,w1,w2,w5],[w21,w184,w15,w1,w2,w4],[w21,w56,w1,w2,w5,w0],[w21,w219,w1,w2,w4,w0],[w21,w44,w58,w2,w5,w0],[w21,w44,w1,w93,w5,w0],[w21,w44,w1,w73,w5,w0],[w21,w92,w1,w2,w5,w0],[w21,w6,w1,w93,w4,w0],[w21,w58,w15,w2,w4,w5],[w21,w121,w1,w2,w4,w0],[w21,w15,w1,w93,w4,w5],[w21,w15,w1,w2,w4,w97],[w21,w15,w1,w73,w4,w5],[w21,w220,w1,w2,w4,w0],[w21,w1,w93,w13,w5,w0],[w21,w1,w106,w4,w0],[w21,w1,w73,w13,w5,w0],[w179,w1,w2,w4,w0],[w129,w15,w1,w2,w5,w42],[w129,w1,w2,w5,w97,w0],[w70,w58,w1,w2,w5,w0],[w70,w94,w1,w2,w5,w0],[w70,w1,w2,w5,w107,w0],[w70,w1,w2,w5,w221,w0],[w70,w1,w2,w5,w97,w0],[w185,w15,w1,w2,w5,w42],[w185,w94,w1,w2,w5,w0],[w88,w92,w5,w0],[w53,w56,w1,w2,w5,w0],[w53,w1,w2,w4,w107,w0],[w122,w56,w1,w2,w5,w0],[w56,w1,w2,w32,w5,w0],[w56,w1,w2,w5,w46,w0],[w56,w1,w2,w5,w0,w24],[w56,w1,w2,w5,w0,w42],[w27,w94,w4,w5,w0],[w44,w58,w2,w5,w0],[w44,w121,w2,w5,w0],[w44,w1,w2,w130,w5,w0],[w44,w1,w2,w5,w128,w0],[w44,w1,w2,w5,w0,w138],[w44,w1,w106,w5,w0],[w44,w1,w73,w5,w0],[w92,w1,w2,w5,w0,w42],[w35,w1,w2,w4,w97,w0],[w58,w1,w93,w4,w5,w0],[w58,w1,w73,w4,w5,w0],[w121,w15,w2,w4,w5,w0],[w15,w1,w2,w130,w4,w5],[w15,w1,w2,w4,w5,w138],[w15,w1,w106,w4,w5,w0],[w15,w1,w73,w4,w5,w0],[w94,w1,w2,w4,w32,w0],[w1,w2,w130,w13,w5],[w1,w2,w130,w13,w5,w0],[w1,w2,w13,w5,w128,w0],[w1,w2,w13,w5,w138],[w1,w2,w4,w32,w97,w0],[w1,w2,w4,w107,w46,w0],[w1,w2,w183,w5,w107,w0],[w1,w2,0xf0f0ff00f0f0ff00,w5,w0],[w1,w106,w13,w5,w0],[w1,w73,w13,w5,w0],[w54,w222,w1,w4,w5,w0],[0x22aaaa0022aaaa,w1,w2,w4,w5,w0],[0x5f0000005f0000,w56,w1,w2,w5,w0],[0xa000aa00a000aa,w92,w1,w2,w5,w0],[w86,w1,0xcc44cccccc44cccc,w4,w5,w0],[w86,w1,w223,w4,w5,w0],[w21,w179,w1,w2,w4,w0],[w21,w180,w1,w4,w5,w0],[w21,w181,w1,w4,w5,w0],[w21,w182,w1,w4,w5,w0],[w21,w224,w1,w4,w5,w0],[w21,w1,w217,w2,w4,w0],[w225,w88,w1,w4,w0],[w225,w1,w2,w4,w0],[0xa0a0a000a0a0a00,w94,w1,w2,w5,w0],[0xf0a0f000f0a0f00,w1,w2,w5,w97,w0],[0x1313000013130000,w56,w1,w2,w5,w0],[w214,w58,w1,w4,w5,w0],[w215,w1,w2,w4,w5,w0],[w181,w1,w4,w5,w0],[w222,w1,w4,w5,w107,w0],[0x3300bbaa3300bbaa,w1,w2,w4,w5,w0],[0x5544ffcc5544ffcc,w1,w2,w4,w5,w0],[0x5577000055770000,w1,w2,w4,w5,w0],[w108,0x8800cccc8800cccc,w1,w4,w5,w0],[0x5f0000005f000000,w56,w1,w2,w5,w0],[w56,0xa000ff00a000ff00,w1,w2,w5,w0],[w56,w1,w2,0xdfdfccccdfdfcccc,w5,w0],[w56,w1,w2,w5,0xff5fff00ff5fff00,w0],[0x5f5f4c4c5f5f4c4c,w1,w2,w5,w0],[w226,w1,w2,w5,w0],[w226,w1,w2,w5,w0,w42],[w216,w58,w1,w4,w5,w0],[0x8888aa888888aa88,w1,w4,w5,w0],[0x8888ff888888ff88,w1,w4,w5,w0],[w182,w1,w4,w5,w0],[w224,w1,w4,w5,w0],[w212,w1,w2,w5,w0,w42],[w92,w1,w2,w5,0xffa0ffaaffa0ffaa,w0],[0xa0a0ffa0a0a0ffa0,w1,w2,w5,w0],[w15,w1,w2,0xdd00ff00dd00ff00,w4,w0],[w15,w1,w2,w4,0xff22ff00ff22ff00,w0],[w15,w1,w223,w4,w5,w0],[w15,w1,w213,w4,w5,w0],[0xaaaa0022aaaa0022,w1,w2,w4,w5,w0],[0xaaaa2200aaaa2200,w1,w2,w4,w5,w0],[w1,0xbbaa3300bbaa3300,w2,w4,w5,w0],[w1,0xcc00cc88cc00cc88,w4,w5,w107,w0],[w1,w2,w4,w5,0xffcc5544ffcc5544,w0]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZsF : Zr true ZU 5 ZgT := Zi (nl := 32) (nx := ZsD) (Zb ZdY 391 [0xe15d5d3405c34d5c,0x46c0e03320dbcfc1,0xd4b4b22ccac44b22,0x11e01e1fc37c05d5,0xf50b00bbd666c7c1,0x40cd43b5c31fbb60,0xc0ed21b5d9b07fdd,0x6da3bb80f70f1fd6,0xf146ded3b7d1b7d,0x3ccac3a0f6c00409,0xbc020020e020eded,0xc220fc02201e20d0,0xf5b5b0290f5b5b7,0xde028d555b5b042b,0xcdd0f1c0f41e01e1,0xe61e202f5338ce0f,0xf4e01f00ff0f70f0,0x7fac0097f0e0fbc0,0x17f17fd0f3b10faa,0x60f0e14f3b3b441f,0x80f0e9bbc051f51f,0xd1b0f7c05b5beded,0xe0b6d9d027d1d02d,0xf200b0d201e0bcc0,0xe4b0e0b4b01e12,0xb0440e7b4e11f4b0,0xb0e7b4ead2e201e5,0xbb61fbb10b2e03e9,0x1d1b0e02045d3009,0xf209d9b2b2b4d3bd,0x2e1b30e22f331ba0,0x232eb1f223b7f22f,0xf9d23c102f8d12e,0x34d0c7f9e1b10f30,0xbb71f63eded10034,0x1d05c5e53bbb5c1e,0x21e51f3e28800f0f,0xe9b09b009b9b001e,0x20f041e058d554b6,0x327f27f32f32f20f,0x200b00b00b00b07f,0x102f02f100b0bfd,3]) Zcg ZsC ZsE rfl (by decide +kernel)
-def ZsG := Zf ZgT
-set_option maxRecDepth 16384 in
-lemma ZsH : 161 = ZgT.length := rfl
-set_option maxRecDepth 16384 in
-def ZgU : List (List Nat) := [[w54,w15,w2,w4,w5,w0],[w21,w1,w2,w4,w5,w0,w42],[w21,w1,w2,w4,w0,w42],[w227,w1,w2,w4,w5,w0],[w86,w1,w2,w4,w5,w0],[w54,w21,w1,w2,w4,w5],[w54,w21,w1,w2,w4,w5,w0],[w54,w70,w1,w2,w5,w0],[w54,w53,w1,w2,w4,w5,w0],[w54,w1,w2,w4,w32,w5,w0],[w54,w1,w2,w4,w5,w46,w0],[w54,w1,w2,w4,w5,w42],[w71,w21,w1,w2,w4,w0],[w71,w27,w1,w4,w5,w0],[w71,w44,w1,w2,w5,w0],[w71,w15,w1,w2,w4,w5,w0],[w71,w1,w2,w13,w5,w0],[w81,w21,w1,w2,w4,w5,w0],[w81,w21,w1,w2,w4,w0],[w81,w70,w1,w2,w5,w0],[w81,w1,w2,w4,w32,w0],[w81,w1,w2,w4,w5,w0,w42],[w21,w120,w1,w2,w5,w0],[w21,w70,w1,w2,w5,w0],[w21,w88,w1,w4,w5,w0],[w21,w53,w1,w2,w4,w0],[w21,w27,w1,w4,w5,w0],[w21,w44,w1,w2,w5,w0],[w21,w6,w1,w2,w4,w0],[w21,w15,w1,w2,w4,w5],[w21,w15,w1,w2,w4,w5,w0],[w21,w1,w2,w13,w5,w0],[w21,w1,w2,w4,w5,w0],[w21,w1,w2,w4,w46,w0],[w120,w1,w2,w5,w0,w42],[w70,w88,w1,w5,w0],[w70,w15,w1,w2,w5,w0],[w70,w1,w2,w5,w0,w42],[w88,w1,w4,w5,w0,w42],[w53,w44,w1,w2,w5,w0],[w53,w15,w1,w2,w4,w5,w0],[w53,w1,w2,w13,w5,w0],[w122,w44,w1,w2,w5,w0],[w122,w15,w1,w2,w4,w5,w0],[w122,w1,w2,w13,w5,w0],[w27,w1,w4,w32,w5,w0],[w27,w1,w4,w5,w0,w42],[w44,w1,w2,w32,w5,w0],[w44,w1,w2,w5,w46,w0],[w44,w1,w2,w5,w0,w24],[w44,w1,w2,w5,w0,w42],[w15,w1,w2,w4,w32,w5,w0],[w15,w1,w2,w4,w5,w46,w0],[w15,w1,w2,w4,w5,w0,w24],[w15,w1,w2,w4,w5,w0,w42],[w15,w1,w2,w4,w5,w42],[w1,w2,w13,w32,w5,w0],[w1,w2,w13,w5,w46,w0],[w1,w2,w13,w5,w0,w24],[w1,w2,w13,w5,w0,w42],[w1,w2,w4,w32,w0,w42],[w1,w2,w4,w5,w0,w42],[w227,w81,w1,w2,w4,w5,w0],[w54,w1,w2,w4,0xff005500ff005500,w5,w0],[w54,w1,w2,w4,w5,w107,w0],[w54,w1,w2,w183,w5,w0],[w156,w1,w2,w4,w5,w0],[w86,w81,w1,w2,w4,w5,w0],[w86,w21,w1,w2,w4,w5,w0],[w86,w15,w1,w2,w4,w5,w0],[w218,w1,w2,w4,w5,w0],[w21,w58,w1,w2,w4,w5,w0],[w21,w1,w93,w4,w5,w0],[w21,w1,w73,w4,w5,w0],[w129,w15,w1,w2,w5,w0],[w185,w1,w2,w5,w0,w42],[0x2222000022220000,w15,w1,w2,w4,w5,w0],[w88,w1,w228,w4,w5,w0],[w88,w1,w4,w5,w0,w229],[w184,w15,w1,w2,w4,w5,w0],[w108,w1,w2,w4,w5,w0],[w56,w1,w2,w5,w0],[0x8888aaaa8888aaaa,w1,w2,w4,w5,w0],[w219,w1,w2,w4,w5,w0],[w92,w1,w2,w5,w0],[w35,w15,w1,w2,w4,w5,w0],[w58,w1,w2,w4,w5,w0],[w121,w1,w2,w4,w5,w0],[w15,w1,w2,0xeeeecccceeeecccc,w4,w5,w0],[w15,w1,w2,w4,w5,w97,w0],[w220,w1,w2,w4,w5,w0],[w89,w1,w2,w4,w5,w0],[w94,w1,w2,w4,w5,w0],[w94,w1,w2,w4,w5,w0,w42],[w1,w2,w130,w4,w5,w0],[w1,w2,w228,w4,w5,w0],[w1,w2,0xf0f0f000f0f0f000,w5,w0,w42],[w1,w2,w4,w5,w107,w0],[w1,w2,w4,w5,w221,w0],[w1,w2,w4,w5,w97,w0],[w1,w2,w4,w5,w128,w0],[w1,w2,w4,w5,w0,0xffff00aaffff00aa],[w1,w2,w4,w5,w0,w229],[w1,w2,w4,w5,w0,w138],[w1,w2,w4,w5,w0,w29],[w1,w106,w4,w5,w0],[w1,w73,w4,w5,w0]]
+def ZgR : List (List Nat) := [[w54,w21,w15,w2,w4,w5],[w21,w120,w1,w2,w0,w42],[w21,w88,w1,w4,w0,w42],[w21,w44,w1,w2,w0,w42],[w21,w15,w1,w2,w4,w42],[w86,w70,w1,w2,w5,w0],[w86,w58,w2,w4,w5,w0],[w86,w1,w2,w4,w97,w0],[w54,w21,w70,w1,w2,w5],[w54,w21,w53,w1,w2,w4],[w54,w21,w1,w2,w4,w46],[w54,w129,w15,w2,w5,w0],[w71,w21,w44,w1,w2,w0],[w71,w21,w15,w1,w2,w4],[w81,w21,w70,w1,w2,w0],[w81,w58,w2,w4,w5,w0],[w81,w94,w2,w4,w5,w0],[w218,w15,w2,w4,w5,w0],[w21,w70,w15,w1,w2,w5],[w21,w53,w44,w1,w2,w0],[w21,w53,w15,w1,w2,w4],[w21,w53,w1,w2,w13,w0],[w21,w44,w1,w2,w46,w0],[w21,w15,w1,w2,w4,w46],[w21,w94,w1,w2,w4,w0],[w21,w1,w2,w13,w46,w0],[w21,w1,w2,w4,w97,w0],[w21,w1,w73,w4,w0,w42],[w70,w15,w1,w2,w5,w42],[0x88aa000088aa0000,w1,w2,w4,w5,w0],[w44,w1,w2,w32,w0,w42],[w92,w15,w2,w5,w0],[w58,w15,w2,w4,w5,w0],[0xaa880000aa880000,w1,w2,w4,w5,w0],[w54,w21,w1,w93,w4,w5],[w54,w21,w1,w2,w183,w5],[w54,w21,w1,w73,w4,w5],[w54,w1,w2,w130,w4,w5],[w54,w1,w73,w4,w5,w0],[w71,w56,w1,w2,w5,w0],[w156,w44,w1,w2,w5,w0],[w86,w129,w1,w2,w5,w0],[w86,w184,w1,w2,w4,w0],[w86,w1,w93,w4,w5,w0],[w86,w1,w73,w4,w5,w0],[w81,w21,w58,w2,w4,w0],[w81,w21,w1,w93,w4,w0],[w81,w21,w1,w73,w4,w0],[w21,w129,w15,w1,w2,w5],[w21,w184,w15,w1,w2,w4],[w21,w56,w1,w2,w5,w0],[w21,w219,w1,w2,w4,w0],[w21,w44,w58,w2,w5,w0],[w21,w44,w1,w93,w5,w0],[w21,w44,w1,w73,w5,w0],[w21,w92,w1,w2,w5,w0],[w21,w6,w1,w93,w4,w0],[w21,w58,w15,w2,w4,w5],[w21,w121,w1,w2,w4,w0],[w21,w15,w1,w93,w4,w5],[w21,w15,w1,w2,w4,w97],[w21,w15,w1,w73,w4,w5],[w21,w220,w1,w2,w4,w0],[w21,w1,w93,w13,w5,w0],[w21,w1,w106,w4,w0],[w21,w1,w73,w13,w5,w0],[w179,w1,w2,w4,w0],[w129,w15,w1,w2,w5,w42],[w129,w1,w2,w5,w97,w0],[w70,w58,w1,w2,w5,w0],[w70,w94,w1,w2,w5,w0],[w70,w1,w2,w5,w107,w0],[w70,w1,w2,w5,w221,w0],[w70,w1,w2,w5,w97,w0],[w185,w15,w1,w2,w5,w42],[w185,w94,w1,w2,w5,w0],[w88,w92,w5,w0],[w53,w56,w1,w2,w5,w0],[w53,w1,w2,w4,w107,w0],[w122,w56,w1,w2,w5,w0],[w56,w1,w2,w32,w5,w0],[w56,w1,w2,w5,w46,w0],[w56,w1,w2,w5,w0,w24],[w56,w1,w2,w5,w0,w42],[w27,w94,w4,w5,w0],[w44,w58,w2,w5,w0],[w44,w121,w2,w5,w0],[w44,w1,w2,w130,w5,w0],[w44,w1,w2,w5,w128,w0],[w44,w1,w2,w5,w0,w138],[w44,w1,w106,w5,w0],[w44,w1,w73,w5,w0],[w92,w1,w2,w5,w0,w42],[w35,w1,w2,w4,w97,w0],[w58,w1,w93,w4,w5,w0],[w58,w1,w73,w4,w5,w0],[w121,w15,w2,w4,w5,w0],[w15,w1,w2,w130,w4,w5],[w15,w1,w2,w4,w5,w138],[w15,w1,w106,w4,w5,w0],[w15,w1,w73,w4,w5,w0],[w94,w1,w2,w4,w32,w0],[w1,w2,w130,w13,w5],[w1,w2,w130,w13,w5,w0],[w1,w2,w13,w5,w128,w0],[w1,w2,w13,w5,w138],[w1,w2,w4,w32,w97,w0],[w1,w2,w4,w107,w46,w0],[w1,w2,w183,w5,w107,w0],[w1,w2,0xf0f0ff00f0f0ff00,w5,w0],[w1,w106,w13,w5,w0],[w1,w73,w13,w5,w0],[w54,w222,w1,w4,w5,w0],[0x22aaaa0022aaaa,w1,w2,w4,w5,w0],[0x5f0000005f0000,w56,w1,w2,w5,w0],[0xa000aa00a000aa,w92,w1,w2,w5,w0],[w86,w1,0xcc44cccccc44cccc,w4,w5,w0],[w86,w1,w223,w4,w5,w0],[w21,w179,w1,w2,w4,w0],[w21,w180,w1,w4,w5,w0],[w21,w181,w1,w4,w5,w0],[w21,w182,w1,w4,w5,w0],[w21,w224,w1,w4,w5,w0],[w21,w1,w217,w2,w4,w0],[w225,w88,w1,w4,w0],[w225,w1,w2,w4,w0],[0xa0a0a000a0a0a00,w94,w1,w2,w5,w0],[0xf0a0f000f0a0f00,w1,w2,w5,w97,w0],[0x1313000013130000,w56,w1,w2,w5,w0],[w214,w58,w1,w4,w5,w0],[w215,w1,w2,w4,w5,w0],[w181,w1,w4,w5,w0],[w222,w1,w4,w5,w107,w0],[0x3300bbaa3300bbaa,w1,w2,w4,w5,w0],[0x5544ffcc5544ffcc,w1,w2,w4,w5,w0],[0x5577000055770000,w1,w2,w4,w5,w0],[w108,0x8800cccc8800cccc,w1,w4,w5,w0],[0x5f0000005f000000,w56,w1,w2,w5,w0],[w56,0xa000ff00a000ff00,w1,w2,w5,w0],[w56,w1,w2,0xdfdfccccdfdfcccc,w5,w0],[w56,w1,w2,w5,0xff5fff00ff5fff00,w0],[0x5f5f4c4c5f5f4c4c,w1,w2,w5,w0],[w226,w1,w2,w5,w0],[w226,w1,w2,w5,w0,w42],[w216,w58,w1,w4,w5,w0],[0x8888aa888888aa88,w1,w4,w5,w0],[0x8888ff888888ff88,w1,w4,w5,w0],[w182,w1,w4,w5,w0],[w224,w1,w4,w5,w0],[w212,w1,w2,w5,w0,w42],[w92,w1,w2,w5,0xffa0ffaaffa0ffaa,w0],[0xa0a0ffa0a0a0ffa0,w1,w2,w5,w0],[w15,w1,w2,0xdd00ff00dd00ff00,w4,w0],[w15,w1,w2,w4,0xff22ff00ff22ff00,w0],[w15,w1,w223,w4,w5,w0],[w15,w1,w213,w4,w5,w0],[0xaaaa0022aaaa0022,w1,w2,w4,w5,w0],[0xaaaa2200aaaa2200,w1,w2,w4,w5,w0],[w1,0xbbaa3300bbaa3300,w2,w4,w5,w0],[w1,0xcc00cc88cc00cc88,w4,w5,w107,w0],[w1,w2,w4,w5,0xffcc5544ffcc5544,w0]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZsI : Zr true ZU 6 ZgU := Zi (nl := 161) (nx := ZsG) (Zb ZdY 1780 [0x6c220e16d11e20ea,0xc22e02a0f1e06020,0x257e2f0f2cc7cbca,0x1e50e2720e50e43e,0xe7f0e3d7f47fc0e2,0x80d2e68851d1e644,0x2f0e8232642f76c8,0x6099d7d3e72262f5,0xe1224d66c272f22,0x1225e10224f2e212,0xb00432f7f34d20e,0x7227909d82f2334f,0xd08f332337f0b443,0xe5224e50e82e2527,0x54f044f18f02720,0x8d0200203e264f0,0xe6b8b0e228f3e2bd,0x332f32f30e92f331,0xc00231e20e6b220e,0xf0e01e6b1e8c38f8,0xe8c00ab0e040e074,0x4f58d0e06b6ba2f0,0xe5bbd08c5530fcb8,0x7f8c040e047f0e01,0x7721e03e5b220e05,0xe70e3dc3fd0e855,0xfb2f0e782281e3a2,0x17e0cd4e633d2fc2,0xe103e194f220d1,0x87004e920e81e3cd,0x5e6701100f55778,0x4e6071e07c0e4b2e,0xa4f110d3e07c0e0,0xe0e2f0e0220e4b2e,0x20e04dddcd004b60,0x5e61e358f348f300,0x3ac004e63371e3ac,0x3f2f0e30e2b30e23,0x39dc0f070f32b223,0x78f2b68f8b0d0f2b,0x2b2b1e3225e61e2b,0x703f6e623234b4e6,0x3f3bc4f3b13f4b4f,0xe733f61e0abbc442,0x88f8d0bc070f60f3,0x320e370e343f30e5,0xf53f0e731e704e63,0x383f666c5cc73f63,0xc0f80f3e73a3f93f,0xf06cbd4fc1f990e7,0x21e6bdccdd66c3b0,0x1e644f4f067f0e4f,0xb4bd0f90f7e60022,0xb2e31e7202000e64,0x4c4c7b7b1ed1f0e2,0xc7b4c98fd1f335e7,0x330e2b30e2b334c4,0x7d80f3b3f060f32b,0x5521e090f32b1e0,0x7c07c4e07e52e055,0x44113e405f18e400,0x130f7e11e01e19e0,0xd15f04000e21131f,0x25f0dd61f123e100,0x35f261f0257f2055,0xe53e32e2024e0122,0x33ac3ac2e02e5006,0x45f2e01e81f1e21f,0xf65f0e21f4455f3b,0x8f370f042e081f81,0xb4385f75f71f3a,0xf20e04e0b1e2cc0f,0xe03e2cb5fa5f0095,0xedb1ee1fd0f00e42,0xbdbc5fe1f0e44e01,0xb430e20edb42e0d,0xec441e04e0b1eec0,0x2e91f0e30e42e02e,0xe322370e3b8fae9,0x23e5d5f22eab1e2d,0x90e270e2392f23e5,0x41f076e05e9e5f4e,0xfbf5f5e40f0e3b00,0x43e02efb06f3b0e,0xe3bc3f3b16f60f1e,0xb3e50f26f50f50f1,0x4e0440e03e0cc8f3,0x8fd8f3e536f2e544,0xc041f0043b45eabe,0x346f0e700900bc7b,0x33f1f00b0b4710fa,0xb0b0b480fa56ff8f,0x61f526b0530f1bbb,0x51e866f522cc30f1,0xe94e09e9cc776f4e,0x3e07eeb022061e03,0x2286f90f1e03e0b4,0xe02e42e20e07e1c0,0x60e23e03e29e5221,0x204e296f041f01e2,0xb1e2d7eab0044f20,0x4c77f77f3ea1f7b7,0x6000f70e7b4c7b0e,0x2687f270e2790886,0x112e21272209f232,0xf21e1223e10287f0,0xe01e22e319f11242,0xf321e30e420e8c20,0xdc3fd2235e22e0c3,0x3ffc78b0f2b01885,0xf69cb29fc1f3e3fd,0x1e90e7be004f1df3,0xe09910f0e01e900,0x2002bb6fa6f7fc1,0xb1be3f53fb2f03f7,0xb00221e4b0e0b6f1,0xfd2f43f4b23f39f2,0x204bf4f1e2b62f73,0xe2ba6f9b9bd3f20,0x13f049f0e0a0f1e0,0xe4f0052f63fc2f00,0x1f130f0e100a0f00,0xfc6f0400416d0e13,0x83f66f16d3e10f3,0x6f276f020e52259f,0xf69f2e2024e0522d,0x332e1b00bcb31b79,0x3b3c3e39e3c31b1b,0x3be0f8e1b3e30e1b,0x1b3e33b3b2ee0f3b,0xe530fcb99f53389f,0xe31e7a3f04f005b0,0x10e04e67e044a9f2,0xfd9fbbc9fb9fbb3e,0xfbb01fe10aff9fe9,0x5fbb26fbb65fbbf5,0xb3333fa2f36fe5fc,0xdbdb0e33e28e01ed,0xedc0e80e20e322,0x33e8331e82271f8e,0x1af04e4f2f002cdc,0xe101105f09e102af,0xf025f05e41e131f2,0x7fc3e6f09710f7e2,0x53e62004af0443af,0xffd0e7b4f2e60e95,0x8e01efb33a4f66c1,0xeb330efb5af22f1f,0x30eeb56f1e006feb,0x43cbb3f00eb36af3,0x1de6fc6f530f100b,0x40e85593f30f5b5b,0x56b6b5e01e5b2e04,0xb7b54f1e05b24e85,0xb5e01e1c0e31e0c7,0xb330c0c331e0c0ec,0xe201c3cb1e07b7,0xe70e5007af1e520,0x2200f2e5d5f25500,0x288505f0f96f35f5,0x171f32bf0fd6f51e,0xe382f85f055f18af,0xf3e04e4b1e32b2b2,0xef6fbe9c1e0b5fa5,0x5bb3c3e33ebb1e30,0x70e260e21e03e29e,0x34349af434f37f7e,0xe91e224f2e63aaf,0xe894f1e988438e83,0xf5e53430e5d7e574,0xb0f46f1d715f50ba,0x1f016f391f6b6b55,0x86f6e01b1bcaf1f,0xc2231e24227e6b6e,0x3e820e8424225c25,0xb37e232237e3d255,0x220f7b7b5c25c7b7,0x327b7bdaf23e320f,0x17b7beaf275f045f,0xe0120e3b95f24e3b,0x3e27e50e7b3e4c25,0xaf00e23e322e03e5,0xd2284f5e074f2e0f,0x64f6e047fde0ada,0xbd4f5e0c4f2e00bf,0xe067fde09b9b72f9,5]) Zcg ZsF ZsH rfl (by decide +kernel)
-def ZsJ := Zf ZgU
+lemma ZuX : Zq true ZV 5 ZgR := Zj (nl := 32) (nx := ZuV) (Zb ZdY 391 [0xe15d5d3405c34d5c,0x46c0e03320dbcfc1,0xd4b4b22ccac44b22,0x11e01e1fc37c05d5,0xf50b00bbd666c7c1,0x40cd43b5c31fbb60,0xc0ed21b5d9b07fdd,0x6da3bb80f70f1fd6,0xf146ded3b7d1b7d,0x3ccac3a0f6c00409,0xbc020020e020eded,0xc220fc02201e20d0,0xf5b5b0290f5b5b7,0xde028d555b5b042b,0xcdd0f1c0f41e01e1,0xe61e202f5338ce0f,0xf4e01f00ff0f70f0,0x7fac0097f0e0fbc0,0x17f17fd0f3b10faa,0x60f0e14f3b3b441f,0x80f0e9bbc051f51f,0xd1b0f7c05b5beded,0xe0b6d9d027d1d02d,0xf200b0d201e0bcc0,0xe4b0e0b4b01e12,0xb0440e7b4e11f4b0,0xb0e7b4ead2e201e5,0xbb61fbb10b2e03e9,0x1d1b0e02045d3009,0xf209d9b2b2b4d3bd,0x2e1b30e22f331ba0,0x232eb1f223b7f22f,0xf9d23c102f8d12e,0x34d0c7f9e1b10f30,0xbb71f63eded10034,0x1d05c5e53bbb5c1e,0x21e51f3e28800f0f,0xe9b09b009b9b001e,0x20f041e058d554b6,0x327f27f32f32f20f,0x200b00b00b00b07f,0x102f02f100b0bfd,3]) Zcc ZuU ZuW rfl (by decide +kernel)
+def ZuY := Zg ZgR
 set_option maxRecDepth 16384 in
-lemma ZsK : 107 = ZgU.length := rfl
+lemma ZuZ : 161 = ZgR.length := rfl
 set_option maxRecDepth 16384 in
-def ZgV : List (List Nat) := [[w54,w1,w2,w4,w5,w0],[w71,w1,w2,w4,w5,w0],[w81,w1,w2,w4,w5,w0],[w21,w1,w2,w4,w5,w0],[w120,w1,w2,w5,w0],[w70,w1,w2,w5,w0],[w88,w1,w2,w4,w5,w0],[w88,w1,w4,w5,w0],[w53,w1,w2,w4,w5,w0],[w122,w1,w2,w4,w5,w0],[w27,w1,w4,w5,w0],[w44,w1,w2,w5,w0],[w6,w1,w2,w4,w5,w0],[w15,w1,w2,w4,w5,w0],[w1,w2,w13,w5,w0],[w1,w2,w4,w32,w5,w0],[w1,w2,w4,w5,w46,w0],[w1,w2,w4,w5,w0,w24],[w1,w2,w4,w5,w0,w42]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZsL : Zr true ZU 7 ZgV := Zi (nl := 107) (nx := ZsJ) (Zb ZdY 624 [0xf0e142323242a6ca,0x285f64f323e144e4,0x6e16c02fe13f4fbc,0x9d1d6e11e24d27d2,0xe6b0e00dfc26d2,0x2e042e095f2e074f,0xe0bd063f2e012e04,0xe05b5b22fd5e0cd2,0xdcdc0e38d7e000fd,0x8cc66f8e1dcdc1e3,0x3aea75f8bc54f96f,0xe12e0dc3dc1e3ae1,0xd10f3d0fc0f370f2,0xb06f24f1e7ccc6fd,0xf2b0046f015f02b2,0xfac7c661e0664494,0x6f0f00b0f2b0e063,0xf761f0760f00a0f6,0xdfc771f41f0dd10,0x2b90f00f1f2e066,0x80f06031f62e02b,0x11e49e18d00ac7c0,0x2e460f062f05e4ce,0x10142f1e417e4d5f,0xf05e411d152f070f,0x8e37e11e8b80f082,0xfe12e8ba6f0e3b5f,0x38b8b338b8b6e308,0x6e00e8b1e342e12e,0x342f05fe165f334f,0xf30e2c0e3f0f372f,0xe4b6f0e3a5fee036,0x4d8c3f5e0a2f0e01,0x6e0f3f4e4be32c2c,0xe026f30edb0e390f,0xe004f0e3b2e8b03f,0x3e4ce3ecec22e3f5,0x6e42e18b8b5e0d3f,0xfbdd2fb2f404fe1,0xf483f4beaf5fde1b,0x33fc2f04f4a3f4a2,0x86f04fe0a33a0fcd,0x5e10e3deae5f0e3,0xba6ca61f3e01e1ae,0x1cbcb305f316fcbc,0x45f3b4f114476f4e,0x5fea3c5fcca4f84f,0xc3fcb03fcb3e16c0,0x52f6e1e3fcb23fcb,0x1f41ffde2f13ff2f,0xf4f3f453f408fe17,0x73f43f43e1d3f4b3,0xc2f2e0b2f031f00f,0xf0c0f3e035f014e0,0x43f10fe0999d9f2,0x1e41e093f00c1f6e,0x12e355f6e083f0e0,0xe4de0ebeb7dfb03f,0x4f3f1f9e053fbe01,0xf0e01e43344f0e3d,0xc4f30c2223f5e0a3,0x6e01e4ae01c1c2e3,0x244ae35e414e0b3f,0xf0033f5572f00d2f,0x2e2f13f0d0f50562,0x5bc25525fe6f56d2,0x2d2d0042e24e00e,0x6f5582f02273f53e,0x3f004d6f00550015,0xe0acc1f7cac7c009,0]) Zcg ZsI ZsK rfl (by decide +kernel)
-def ZsM := Zf ZgV
-set_option maxRecDepth 16384 in
-lemma ZsN : 19 = ZgV.length := rfl
-set_option maxRecDepth 16384 in
-def ZgW : List (List Nat) := [[w1,w2,w4,w5,w0]]
+def ZgS : List (List Nat) := [[w54,w15,w2,w4,w5,w0],[w21,w1,w2,w4,w5,w0,w42],[w21,w1,w2,w4,w0,w42],[w227,w1,w2,w4,w5,w0],[w86,w1,w2,w4,w5,w0],[w54,w21,w1,w2,w4,w5],[w54,w21,w1,w2,w4,w5,w0],[w54,w70,w1,w2,w5,w0],[w54,w53,w1,w2,w4,w5,w0],[w54,w1,w2,w4,w32,w5,w0],[w54,w1,w2,w4,w5,w46,w0],[w54,w1,w2,w4,w5,w42],[w71,w21,w1,w2,w4,w0],[w71,w27,w1,w4,w5,w0],[w71,w44,w1,w2,w5,w0],[w71,w15,w1,w2,w4,w5,w0],[w71,w1,w2,w13,w5,w0],[w81,w21,w1,w2,w4,w5,w0],[w81,w21,w1,w2,w4,w0],[w81,w70,w1,w2,w5,w0],[w81,w1,w2,w4,w32,w0],[w81,w1,w2,w4,w5,w0,w42],[w21,w120,w1,w2,w5,w0],[w21,w70,w1,w2,w5,w0],[w21,w88,w1,w4,w5,w0],[w21,w53,w1,w2,w4,w0],[w21,w27,w1,w4,w5,w0],[w21,w44,w1,w2,w5,w0],[w21,w6,w1,w2,w4,w0],[w21,w15,w1,w2,w4,w5],[w21,w15,w1,w2,w4,w5,w0],[w21,w1,w2,w13,w5,w0],[w21,w1,w2,w4,w5,w0],[w21,w1,w2,w4,w46,w0],[w120,w1,w2,w5,w0,w42],[w70,w88,w1,w5,w0],[w70,w15,w1,w2,w5,w0],[w70,w1,w2,w5,w0,w42],[w88,w1,w4,w5,w0,w42],[w53,w44,w1,w2,w5,w0],[w53,w15,w1,w2,w4,w5,w0],[w53,w1,w2,w13,w5,w0],[w122,w44,w1,w2,w5,w0],[w122,w15,w1,w2,w4,w5,w0],[w122,w1,w2,w13,w5,w0],[w27,w1,w4,w32,w5,w0],[w27,w1,w4,w5,w0,w42],[w44,w1,w2,w32,w5,w0],[w44,w1,w2,w5,w46,w0],[w44,w1,w2,w5,w0,w24],[w44,w1,w2,w5,w0,w42],[w15,w1,w2,w4,w32,w5,w0],[w15,w1,w2,w4,w5,w46,w0],[w15,w1,w2,w4,w5,w0,w24],[w15,w1,w2,w4,w5,w0,w42],[w15,w1,w2,w4,w5,w42],[w1,w2,w13,w32,w5,w0],[w1,w2,w13,w5,w46,w0],[w1,w2,w13,w5,w0,w24],[w1,w2,w13,w5,w0,w42],[w1,w2,w4,w32,w0,w42],[w1,w2,w4,w5,w0,w42],[w227,w81,w1,w2,w4,w5,w0],[w54,w1,w2,w4,0xff005500ff005500,w5,w0],[w54,w1,w2,w4,w5,w107,w0],[w54,w1,w2,w183,w5,w0],[w156,w1,w2,w4,w5,w0],[w86,w81,w1,w2,w4,w5,w0],[w86,w21,w1,w2,w4,w5,w0],[w86,w15,w1,w2,w4,w5,w0],[w218,w1,w2,w4,w5,w0],[w21,w58,w1,w2,w4,w5,w0],[w21,w1,w93,w4,w5,w0],[w21,w1,w73,w4,w5,w0],[w129,w15,w1,w2,w5,w0],[w185,w1,w2,w5,w0,w42],[0x2222000022220000,w15,w1,w2,w4,w5,w0],[w88,w1,w228,w4,w5,w0],[w88,w1,w4,w5,w0,w229],[w184,w15,w1,w2,w4,w5,w0],[w108,w1,w2,w4,w5,w0],[w56,w1,w2,w5,w0],[0x8888aaaa8888aaaa,w1,w2,w4,w5,w0],[w219,w1,w2,w4,w5,w0],[w92,w1,w2,w5,w0],[w35,w15,w1,w2,w4,w5,w0],[w58,w1,w2,w4,w5,w0],[w121,w1,w2,w4,w5,w0],[w15,w1,w2,0xeeeecccceeeecccc,w4,w5,w0],[w15,w1,w2,w4,w5,w97,w0],[w220,w1,w2,w4,w5,w0],[w89,w1,w2,w4,w5,w0],[w94,w1,w2,w4,w5,w0],[w94,w1,w2,w4,w5,w0,w42],[w1,w2,w130,w4,w5,w0],[w1,w2,w228,w4,w5,w0],[w1,w2,0xf0f0f000f0f0f000,w5,w0,w42],[w1,w2,w4,w5,w107,w0],[w1,w2,w4,w5,w221,w0],[w1,w2,w4,w5,w97,w0],[w1,w2,w4,w5,w128,w0],[w1,w2,w4,w5,w0,0xffff00aaffff00aa],[w1,w2,w4,w5,w0,w229],[w1,w2,w4,w5,w0,w138],[w1,w2,w4,w5,w0,w29],[w1,w106,w4,w5,w0],[w1,w73,w4,w5,w0]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZsO : Zr true ZU 8 ZgW := Zi (nl := 19) (nx := ZsM) (Zb ZdY 44 [0xc116d111dfca7d8b,0x116cabdaaca8d5cc,0xb10f8b4d8b00f1e4,0xd5c20f5c20f5c9d8,0xcddfd0d20f5c20fc,3015]) Zcg ZsL ZsN rfl (by decide +kernel)
-def ZBA := Zf ZgW
+lemma Zva : Zq true ZV 6 ZgS := Zj (nl := 161) (nx := ZuY) (Zb ZdY 1780 [0x6c220e16d11e20ea,0xc22e02a0f1e06020,0x257e2f0f2cc7cbca,0x1e50e2720e50e43e,0xe7f0e3d7f47fc0e2,0x80d2e68851d1e644,0x2f0e8232642f76c8,0x6099d7d3e72262f5,0xe1224d66c272f22,0x1225e10224f2e212,0xb00432f7f34d20e,0x7227909d82f2334f,0xd08f332337f0b443,0xe5224e50e82e2527,0x54f044f18f02720,0x8d0200203e264f0,0xe6b8b0e228f3e2bd,0x332f32f30e92f331,0xc00231e20e6b220e,0xf0e01e6b1e8c38f8,0xe8c00ab0e040e074,0x4f58d0e06b6ba2f0,0xe5bbd08c5530fcb8,0x7f8c040e047f0e01,0x7721e03e5b220e05,0xe70e3dc3fd0e855,0xfb2f0e782281e3a2,0x17e0cd4e633d2fc2,0xe103e194f220d1,0x87004e920e81e3cd,0x5e6701100f55778,0x4e6071e07c0e4b2e,0xa4f110d3e07c0e0,0xe0e2f0e0220e4b2e,0x20e04dddcd004b60,0x5e61e358f348f300,0x3ac004e63371e3ac,0x3f2f0e30e2b30e23,0x39dc0f070f32b223,0x78f2b68f8b0d0f2b,0x2b2b1e3225e61e2b,0x703f6e623234b4e6,0x3f3bc4f3b13f4b4f,0xe733f61e0abbc442,0x88f8d0bc070f60f3,0x320e370e343f30e5,0xf53f0e731e704e63,0x383f666c5cc73f63,0xc0f80f3e73a3f93f,0xf06cbd4fc1f990e7,0x21e6bdccdd66c3b0,0x1e644f4f067f0e4f,0xb4bd0f90f7e60022,0xb2e31e7202000e64,0x4c4c7b7b1ed1f0e2,0xc7b4c98fd1f335e7,0x330e2b30e2b334c4,0x7d80f3b3f060f32b,0x5521e090f32b1e0,0x7c07c4e07e52e055,0x44113e405f18e400,0x130f7e11e01e19e0,0xd15f04000e21131f,0x25f0dd61f123e100,0x35f261f0257f2055,0xe53e32e2024e0122,0x33ac3ac2e02e5006,0x45f2e01e81f1e21f,0xf65f0e21f4455f3b,0x8f370f042e081f81,0xb4385f75f71f3a,0xf20e04e0b1e2cc0f,0xe03e2cb5fa5f0095,0xedb1ee1fd0f00e42,0xbdbc5fe1f0e44e01,0xb430e20edb42e0d,0xec441e04e0b1eec0,0x2e91f0e30e42e02e,0xe322370e3b8fae9,0x23e5d5f22eab1e2d,0x90e270e2392f23e5,0x41f076e05e9e5f4e,0xfbf5f5e40f0e3b00,0x43e02efb06f3b0e,0xe3bc3f3b16f60f1e,0xb3e50f26f50f50f1,0x4e0440e03e0cc8f3,0x8fd8f3e536f2e544,0xc041f0043b45eabe,0x346f0e700900bc7b,0x33f1f00b0b4710fa,0xb0b0b480fa56ff8f,0x61f526b0530f1bbb,0x51e866f522cc30f1,0xe94e09e9cc776f4e,0x3e07eeb022061e03,0x2286f90f1e03e0b4,0xe02e42e20e07e1c0,0x60e23e03e29e5221,0x204e296f041f01e2,0xb1e2d7eab0044f20,0x4c77f77f3ea1f7b7,0x6000f70e7b4c7b0e,0x2687f270e2790886,0x112e21272209f232,0xf21e1223e10287f0,0xe01e22e319f11242,0xf321e30e420e8c20,0xdc3fd2235e22e0c3,0x3ffc78b0f2b01885,0xf69cb29fc1f3e3fd,0x1e90e7be004f1df3,0xe09910f0e01e900,0x2002bb6fa6f7fc1,0xb1be3f53fb2f03f7,0xb00221e4b0e0b6f1,0xfd2f43f4b23f39f2,0x204bf4f1e2b62f73,0xe2ba6f9b9bd3f20,0x13f049f0e0a0f1e0,0xe4f0052f63fc2f00,0x1f130f0e100a0f00,0xfc6f0400416d0e13,0x83f66f16d3e10f3,0x6f276f020e52259f,0xf69f2e2024e0522d,0x332e1b00bcb31b79,0x3b3c3e39e3c31b1b,0x3be0f8e1b3e30e1b,0x1b3e33b3b2ee0f3b,0xe530fcb99f53389f,0xe31e7a3f04f005b0,0x10e04e67e044a9f2,0xfd9fbbc9fb9fbb3e,0xfbb01fe10aff9fe9,0x5fbb26fbb65fbbf5,0xb3333fa2f36fe5fc,0xdbdb0e33e28e01ed,0xedc0e80e20e322,0x33e8331e82271f8e,0x1af04e4f2f002cdc,0xe101105f09e102af,0xf025f05e41e131f2,0x7fc3e6f09710f7e2,0x53e62004af0443af,0xffd0e7b4f2e60e95,0x8e01efb33a4f66c1,0xeb330efb5af22f1f,0x30eeb56f1e006feb,0x43cbb3f00eb36af3,0x1de6fc6f530f100b,0x40e85593f30f5b5b,0x56b6b5e01e5b2e04,0xb7b54f1e05b24e85,0xb5e01e1c0e31e0c7,0xb330c0c331e0c0ec,0xe201c3cb1e07b7,0xe70e5007af1e520,0x2200f2e5d5f25500,0x288505f0f96f35f5,0x171f32bf0fd6f51e,0xe382f85f055f18af,0xf3e04e4b1e32b2b2,0xef6fbe9c1e0b5fa5,0x5bb3c3e33ebb1e30,0x70e260e21e03e29e,0x34349af434f37f7e,0xe91e224f2e63aaf,0xe894f1e988438e83,0xf5e53430e5d7e574,0xb0f46f1d715f50ba,0x1f016f391f6b6b55,0x86f6e01b1bcaf1f,0xc2231e24227e6b6e,0x3e820e8424225c25,0xb37e232237e3d255,0x220f7b7b5c25c7b7,0x327b7bdaf23e320f,0x17b7beaf275f045f,0xe0120e3b95f24e3b,0x3e27e50e7b3e4c25,0xaf00e23e322e03e5,0xd2284f5e074f2e0f,0x64f6e047fde0ada,0xbd4f5e0c4f2e00bf,0xe067fde09b9b72f9,5]) Zcc ZuX ZuZ rfl (by decide +kernel)
+def Zvb := Zg ZgS
 set_option maxRecDepth 16384 in
-lemma ZBB : 1 = ZgW.length := rfl
+lemma Zvc : 107 = ZgS.length := rfl
+set_option maxRecDepth 16384 in
+def ZgT : List (List Nat) := [[w54,w1,w2,w4,w5,w0],[w71,w1,w2,w4,w5,w0],[w81,w1,w2,w4,w5,w0],[w21,w1,w2,w4,w5,w0],[w120,w1,w2,w5,w0],[w70,w1,w2,w5,w0],[w88,w1,w2,w4,w5,w0],[w88,w1,w4,w5,w0],[w53,w1,w2,w4,w5,w0],[w122,w1,w2,w4,w5,w0],[w27,w1,w4,w5,w0],[w44,w1,w2,w5,w0],[w6,w1,w2,w4,w5,w0],[w15,w1,w2,w4,w5,w0],[w1,w2,w13,w5,w0],[w1,w2,w4,w32,w5,w0],[w1,w2,w4,w5,w46,w0],[w1,w2,w4,w5,w0,w24],[w1,w2,w4,w5,w0,w42]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zre : ZN true Zae ZU 9 := Zs Zah ZsO (by decide +kernel)
+lemma Zvd : Zq true ZV 7 ZgT := Zj (nl := 107) (nx := Zvb) (Zb ZdY 624 [0xf0e142323242a6ca,0x285f64f323e144e4,0x6e16c02fe13f4fbc,0x9d1d6e11e24d27d2,0xe6b0e00dfc26d2,0x2e042e095f2e074f,0xe0bd063f2e012e04,0xe05b5b22fd5e0cd2,0xdcdc0e38d7e000fd,0x8cc66f8e1dcdc1e3,0x3aea75f8bc54f96f,0xe12e0dc3dc1e3ae1,0xd10f3d0fc0f370f2,0xb06f24f1e7ccc6fd,0xf2b0046f015f02b2,0xfac7c661e0664494,0x6f0f00b0f2b0e063,0xf761f0760f00a0f6,0xdfc771f41f0dd10,0x2b90f00f1f2e066,0x80f06031f62e02b,0x11e49e18d00ac7c0,0x2e460f062f05e4ce,0x10142f1e417e4d5f,0xf05e411d152f070f,0x8e37e11e8b80f082,0xfe12e8ba6f0e3b5f,0x38b8b338b8b6e308,0x6e00e8b1e342e12e,0x342f05fe165f334f,0xf30e2c0e3f0f372f,0xe4b6f0e3a5fee036,0x4d8c3f5e0a2f0e01,0x6e0f3f4e4be32c2c,0xe026f30edb0e390f,0xe004f0e3b2e8b03f,0x3e4ce3ecec22e3f5,0x6e42e18b8b5e0d3f,0xfbdd2fb2f404fe1,0xf483f4beaf5fde1b,0x33fc2f04f4a3f4a2,0x86f04fe0a33a0fcd,0x5e10e3deae5f0e3,0xba6ca61f3e01e1ae,0x1cbcb305f316fcbc,0x45f3b4f114476f4e,0x5fea3c5fcca4f84f,0xc3fcb03fcb3e16c0,0x52f6e1e3fcb23fcb,0x1f41ffde2f13ff2f,0xf4f3f453f408fe17,0x73f43f43e1d3f4b3,0xc2f2e0b2f031f00f,0xf0c0f3e035f014e0,0x43f10fe0999d9f2,0x1e41e093f00c1f6e,0x12e355f6e083f0e0,0xe4de0ebeb7dfb03f,0x4f3f1f9e053fbe01,0xf0e01e43344f0e3d,0xc4f30c2223f5e0a3,0x6e01e4ae01c1c2e3,0x244ae35e414e0b3f,0xf0033f5572f00d2f,0x2e2f13f0d0f50562,0x5bc25525fe6f56d2,0x2d2d0042e24e00e,0x6f5582f02273f53e,0x3f004d6f00550015,0xe0acc1f7cac7c009,0]) Zcc Zva Zvc rfl (by decide +kernel)
+def Zve := Zg ZgT
+set_option maxRecDepth 16384 in
+lemma Zvf : 19 = ZgT.length := rfl
+set_option maxRecDepth 16384 in
+def ZgU : List (List Nat) := [[w1,w2,w4,w5,w0]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zvg : Zq true ZV 8 ZgU := Zj (nl := 19) (nx := Zve) (Zb ZdY 44 [0xc116d111dfca7d8b,0x116cabdaaca8d5cc,0xb10f8b4d8b00f1e4,0xd5c20f5c20f5c9d8,0xcddfd0d20f5c20fc,3015]) Zcc Zvd Zvf rfl (by decide +kernel)
+def ZCk := Zg ZgU
+set_option maxRecDepth 16384 in
+lemma ZCl : 1 = ZgU.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZtB : ZS true Zae ZV 9 := Zt Zah Zvg (by decide +kernel)
 
 def stop_T : Nat := 508887990328557738
 def stop_R : List Nat := [0,1,2,3,4,5]
 def stop_E : List (Nat × Nat × Nat) := [(0,0,1),(1,32,34),(2,48,52),(3,1,9),(4,0,16),(5,2,34)]
 set_option maxHeartbeats 0 in
-lemma stop_B : Zv stop_T stop_R stop_E = true := by decide +kernel
+lemma stop_B : Zx stop_T stop_R stop_E = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma stop_s_0 : Zc true stop_R stop_T (18374966859414961920,9,[5,1,2,0,4],false) := Zk (w := 8) stop_B Zah Zre (by decide +kernel)
+lemma stop_s_0 : Zd true stop_R stop_T (18374966859414961920,9,[5,1,2,0,4],false) := Zo (w := 8) stop_B Zah ZtB (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def stop_Z : List ZB := [(18374966859414961920,9,[5,1,2,0,4],false)]
+def stop_Z : List ZG := [(18374966859414961920,9,[5,1,2,0,4],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma stop_Z_ok : ∀ p ∈ stop_Z, Zc true stop_R stop_T p := by
+lemma stop_Z_ok : ∀ p ∈ stop_Z, Zd true stop_R stop_T p := by
   intro p hp
   simp only [stop_Z, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst p
@@ -4616,1771 +4797,1521 @@ lemma stop_Z_ok : ∀ p ∈ stop_Z, Zc true stop_R stop_T p := by
 set_option maxRecDepth 16384 in
 def stop_C : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
 set_option maxRecDepth 16384 in
-def stop_t : ZH := (stop_C.map (ZK true stop_Z),[],[[]],[1,3,5,7,16,17,18,19,20,21,22,23,24,26,28,30,33,34,35,37,38,39,41,42,43,45,46,47,48,49,50,51,56,57,58],[0,2,4,6,8,9,10,11,12,13,14,15,25,27,29,31,32,36,40,44,52,53,54,55,59,60,61,62,63])
+def stop_t : ZL := (stop_C.map (ZM true stop_Z),[],[[]],[1,3,5,7,16,17,18,19,20,21,22,23,24,26,28,30,33,34,35,37,38,39,41,42,43,45,46,47,48,49,50,51,56,57,58],[0,2,4,6,8,9,10,11,12,13,14,15,25,27,29,31,32,36,40,44,52,53,54,55,59,60,61,62,63])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma stop_tp : ZE true stop_R stop_T stop_t := Zy (Zt stop_Z_ok (by decide +kernel)) (by decide +kernel)
+lemma stop_tp : ZH true stop_R stop_T stop_t := ZF (Zw stop_Z_ok (by decide +kernel)) (by decide +kernel)
 def stop_PM : List Nat := [2,8,32,128,65536,131072,262144,524288,1048576,2097152,4194304,8388608,16777216,67108864,268435456,1073741824,8589934592,17179869184,34359738368,137438953472,274877906944,549755813888,2199023255552,4398046511104,8796093022208,35184372088832,70368744177664,140737488355328,281474976710656,562949953421312,1125899906842624,2251799813685248,72057594037927936,144115188075855872,288230376151711744]
 def stop_QM : List Nat := [1,4,16,64,256,512,1024,2048,4096,8192,16384,32768,33554432,134217728,536870912,2147483648,4294967296,68719476736,1099511627776,17592186044416,4503599627370496,9007199254740992,18014398509481984,36028797018963968,576460752303423488,1152921504606846976,2305843009213693952,4611686018427387904,9223372036854775808]
-def stop_C16 := Zf stop_t.cuts
-def stop_K16 := Zf (stop_t.kws.map Zw)
+def stop_C16 := Zg stop_t.cuts
+def stop_K16 := Zg (stop_t.kws.map Zy)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma stop_cfg : ZD true stop_R stop_T stop_E stop_t 1 1 536870911 35 29 536870912 (ofL [288230376688582657,72057594172145664,18014398543036416,4503599635759104,1125899908939776,281474977234944,70368744308736,17592186077184,4398046519296,1099511629824,274877907456,68719476864,17179869216,4294967304,576460753377165314,144115188344291328,67108864]) (ofL [1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,36028797018963967]) stop_PM stop_QM stop_C16 stop_K16 := Zu stop_B stop_tp (by decide +kernel)
+lemma stop_cfg : ZJ true stop_R stop_T stop_E stop_t 1 1 536870911 35 29 536870912 (ofL [288230376688582657,72057594172145664,18014398543036416,4503599635759104,1125899908939776,281474977234944,70368744308736,17592186077184,4398046519296,1099511629824,274877907456,68719476864,17179869216,4294967304,576460753377165314,144115188344291328,67108864]) (ofL [1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,36028797018963967]) stop_PM stop_QM stop_C16 stop_K16 := ZA stop_B stop_tp (by decide +kernel)
 set_option maxRecDepth 16384 in
 def stop_P : List (List Nat) := [[0]]
 set_option maxRecDepth 16384 in
 def stop_d_9 : List (List Nat) := [[w1,w2,w4,w5,w0,w3]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma stop_l_9 : Zr true stop_T 9 stop_d_9 := Zi (nl := 0) (nx := []) (Zb stop_P 2 [208864]) stop_cfg (Zq true stop_T 8) rfl rfl (by decide +kernel)
-def stop_x_9 := Zf stop_d_9
+lemma stop_l_9 : Zq true stop_T 9 stop_d_9 := Zj (nl := 0) (nx := []) (Zb stop_P 2 [208864]) stop_cfg (Zr true stop_T 8) rfl rfl (by decide +kernel)
+def stop_x_9 := Zg stop_d_9
 set_option maxRecDepth 16384 in
 lemma stop_n_9 : 1 = stop_d_9.length := rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma stop_L : ZN true stop_R stop_T 10 := Zs stop_B stop_l_9 (by decide +kernel)
+lemma stop_L : ZS true stop_R stop_T 10 := Zt stop_B stop_l_9 (by decide +kernel)
 
-def ZbO : Nat := 9150891124380827390
-def Zda : List Nat := [0,1,2,3]
-def Zrf : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,0,4),(3,7,15)]
+def ZbP : Nat := 9150891124380827390
+def Zde : List Nat := [0,1,2,3]
+def ZtC : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,0,4),(3,7,15)]
 set_option maxHeartbeats 0 in
-lemma Zdb : Zv ZbO Zda Zrf = true := by decide +kernel
+lemma ZiG : Zx ZbP Zde ZtC = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma ZsP : Zc true Zda ZbO (65280,5,[0,1,2],false) := Zk (w := 8) Zdb ZdB ZjX (by decide +kernel)
+lemma Zvh : Zd true Zde ZbP (65280,5,[0,1,2],false) := Zo (w := 8) ZiG Zdy ZjH (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def Zlr : List ZB := [(65280,5,[0,1,2],false)]
+def Zlg : List ZG := [(65280,5,[0,1,2],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZpU : ∀ p ∈ Zlr, Zc true Zda ZbO p := by
+lemma ZsN : ∀ p ∈ Zlg, Zd true Zde ZbP p := by
   intro p hp
-  simp only [Zlr, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [Zlg, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst p
-  exact ZsP
+  exact Zvh
 set_option maxRecDepth 16384 in
-def ZAc : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
+def ZBc : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
 set_option maxRecDepth 16384 in
-def ZiP : ZH := (ZAc.map (ZK true Zlr),[],[[]],[1,2,3,4,5,6,7,9,10,11,12,13,14],[0,8,15])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZxZ : ZE true Zda ZbO ZiP := Zy (Zt ZpU (by decide +kernel)) (by decide +kernel)
-def Zya : List Nat := [2,4,8,16,32,64,128,512,1024,2048,4096,8192,16384]
-def Zyb : List Nat := [1,256,32768]
-def ZsQ := Zf ZiP.cuts
-def ZsR := Zf (ZiP.kws.map Zw)
+def ZiH : ZL := (ZBc.map (ZM true Zlg),[],[[]],[1,2,3,4,5,6,7,9,10,11,12,13,14],[0,8,15])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZsS : ZD true Zda ZbO Zrf ZiP 1 1 7 13 3 8 78536544841 549755813887 Zya Zyb ZsQ ZsR := Zu Zdb ZxZ (by decide +kernel)
+lemma Zzy : ZH true Zde ZbP ZiH := ZF (Zw ZsN (by decide +kernel)) (by decide +kernel)
+def Zzz : List Nat := [2,4,8,16,32,64,128,512,1024,2048,4096,8192,16384]
+def ZzA : List Nat := [1,256,32768]
+def Zvi := Zg ZiH.cuts
+def Zvj := Zg (ZiH.kws.map Zy)
 set_option maxRecDepth 16384 in
-def ZAd : List (List Nat) := [[0]]
+set_option maxHeartbeats 0 in
+lemma Zvk : ZJ true Zde ZbP ZtC ZiH 1 1 7 13 3 8 78536544841 549755813887 Zzz ZzA Zvi Zvj := ZA ZiG Zzy (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBd : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def ZgV : List (List Nat) := [[w1,w2,w4,w5]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zvl : Zq true ZbP 5 ZgV := Zj (nl := 0) (nx := []) (Zb ZBd 2 [53216]) Zvk (Zr true ZbP 4) rfl rfl (by decide +kernel)
+def ZCm := Zg ZgV
+set_option maxRecDepth 16384 in
+lemma ZCn : 1 = ZgV.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZBe : ZS true Zde ZbP 6 := Zt ZiG Zvl (by decide +kernel)
+
+def ZbQ : Nat := 12465028069888666876
+def Zdf : List Nat := [0,1,2,3]
+def ZtD : List (Nat × Nat × Nat) := [(0,12,13),(1,0,2),(2,0,4),(3,4,12)]
+set_option maxHeartbeats 0 in
+lemma ZiI : Zx ZbQ Zdf ZtD = true := by decide +kernel
+set_option maxHeartbeats 0 in
+lemma Zvm : Zd true Zdf ZbQ (65280,3,[0,1,2],false) := Zo (w := 8) ZiI Zbh ZbN (by decide +kernel)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+def Zlh : List ZG := [(65280,3,[0,1,2],false)]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZsO : ∀ p ∈ Zlh, Zd true Zdf ZbQ p := by
+  intro p hp
+  simp only [Zlh, List.mem_cons, List.not_mem_nil, or_false] at hp
+  subst p
+  exact Zvm
+set_option maxRecDepth 16384 in
+def ZBf : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
+set_option maxRecDepth 16384 in
+def ZiJ : ZL := (ZBf.map (ZM true Zlh),[],[[]],[2,3,4,5,6,7,10,11,13,15],[0,1,8,9,12,14])
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZzB : ZH true Zdf ZbQ ZiJ := ZF (Zw ZsO (by decide +kernel)) (by decide +kernel)
+def ZzC : List Nat := [4,8,16,32,64,128,1024,2048,8192,32768]
+def ZzD : List Nat := [1,2,256,512,4096,16384]
+def Zvn := Zg ZiJ.cuts
+def Zvo := Zg (ZiJ.kws.map Zy)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zvp : ZJ true Zdf ZbQ ZtD ZiJ 1 1 63 10 6 64 18300341342965825 1152921504606846975 ZzC ZzD Zvn Zvo := ZA ZiI ZzB (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBg : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def ZgW : List (List Nat) := [[w1,w2,w4,w5]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zvq : Zq true ZbQ 3 ZgW := Zj (nl := 0) (nx := []) (Zb ZBg 1 [0]) Zvp (Zr true ZbQ 2) rfl rfl (by decide +kernel)
+def ZCo := Zg ZgW
+set_option maxRecDepth 16384 in
+lemma ZCp : 1 = ZgW.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZBh : ZS true Zdf ZbQ 4 := Zt ZiI Zvq (by decide +kernel)
+
+def Zct : Nat := 12172289627275438316
+def ZdZ : List Nat := [0,1,2,3]
+def ZtE : List (Nat × Nat × Nat) := [(0,4,5),(1,0,2),(2,1,5),(3,2,10)]
+set_option maxHeartbeats 0 in
+lemma Zea : Zx Zct ZdZ ZtE = true := by decide +kernel
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+def ZtF : List ZG := []
+lemma ZsP : ∀ p ∈ ZtF, Zd true ZdZ Zct p := fun _ h => by cases h
+set_option maxRecDepth 16384 in
+def ZBi : List (Nat × List (Nat × Nat × Nat)) := []
+set_option maxRecDepth 16384 in
+def ZiK : ZL := (ZBi.map (ZM true ZtF),[],[[]],[2,3,5,6,7,11,13,15],[0,1,4,8,9,10,12,14])
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZzE : ZH true ZdZ Zct ZiK := ZF (Zw ZsP (by decide +kernel)) (by decide +kernel)
+def ZzF : List Nat := [4,8,32,64,128,2048,8192,32768]
+def ZzG : List Nat := [1,2,16,256,512,1024,4096,16384]
+def Zvr := Zg ZiK.cuts
+def Zvs := Zg (ZiK.kws.map Zy)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zvt : ZJ true ZdZ Zct ZtE ZiK 0 0 255 8 8 256 72340172838076673 18446744073709551615 ZzF ZzG Zvr Zvs := ZA Zea ZzE (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBj : List (List Nat) := [[0]]
 set_option maxRecDepth 16384 in
 def ZgX : List (List Nat) := [[w1,w2,w4,w5]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZsT : Zr true ZbO 5 ZgX := Zi (nl := 0) (nx := []) (Zb ZAd 2 [53216]) ZsS (Zq true ZbO 4) rfl rfl (by decide +kernel)
-def ZBC := Zf ZgX
+lemma Zvu : Zq true Zct 3 ZgX := Zj (nl := 0) (nx := []) (Zb ZBj 0 []) Zvt (Zr true Zct 2) rfl rfl (by decide +kernel)
+def ZCq := Zg ZgX
 set_option maxRecDepth 16384 in
-lemma ZBD : 1 = ZgX.length := rfl
+lemma ZCr : 1 = ZgX.length := rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zls : ZN true Zda ZbO 6 := Zs Zdb ZsT (by decide +kernel)
+lemma Zli : ZS true ZdZ Zct 4 := Zt Zea Zvu (by decide +kernel)
 
-def ZbP : Nat := 12465028069888666876
-def Zdc : List Nat := [0,1,2,3]
-def Zrg : List (Nat × Nat × Nat) := [(0,12,13),(1,0,2),(2,0,4),(3,4,12)]
+def Zbi : Nat := 3386195639074172670
+def Zcu : List Nat := [0,1,2,3]
+def ZtG : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,0,4),(3,4,12)]
 set_option maxHeartbeats 0 in
-lemma ZiQ : Zv ZbP Zdc Zrg = true := by decide +kernel
+lemma Zdg : Zx Zbi Zcu ZtG = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma ZsU : Zc true Zdc ZbP (65280,3,[0,1,2],false) := Zk (w := 8) ZiQ Zbg ZbM (by decide +kernel)
+lemma Zvv : Zd true Zcu Zbi (21845,3,[1,2,3],false) := Zo (w := 0) Zdg Zam Zas (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zvw : Zd true Zcu Zbi (65280,3,[0,1,2],false) := Zo (w := 8) Zdg Zam Zas (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def Zlt : List ZB := [(65280,3,[0,1,2],false)]
+def Zlj : List ZG := [(21845,3,[1,2,3],false),(65280,3,[0,1,2],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZpV : ∀ p ∈ Zlt, Zc true Zdc ZbP p := by
+lemma ZsQ : ∀ p ∈ Zlj, Zd true Zcu Zbi p := by
   intro p hp
-  simp only [Zlt, List.mem_cons, List.not_mem_nil, or_false] at hp
-  subst p
-  exact ZsU
+  simp only [Zlj, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl
+  · exact Zvv
+  · exact Zvw
 set_option maxRecDepth 16384 in
-def ZAe : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
+def ZBk : List (Nat × List (Nat × Nat × Nat)) := [(0,[]),(1,[])]
 set_option maxRecDepth 16384 in
-def ZiR : ZH := (ZAe.map (ZK true Zlt),[],[[]],[2,3,4,5,6,7,10,11,13,15],[0,1,8,9,12,14])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zyc : ZE true Zdc ZbP ZiR := Zy (Zt ZpV (by decide +kernel)) (by decide +kernel)
-def Zyd : List Nat := [4,8,16,32,64,128,1024,2048,8192,32768]
-def Zye : List Nat := [1,2,256,512,4096,16384]
-def ZsV := Zf ZiR.cuts
-def ZsW := Zf (ZiR.kws.map Zw)
+def ZiL : ZL := (ZBk.map (ZM true Zlj),[],[[]],[1,2,3,4,5,6,7,9,10,11,13],[0,8,12,14,15])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZsX : ZD true Zdc ZbP Zrg ZiR 1 1 63 10 6 64 18300341342965825 1152921504606846975 Zyd Zye ZsV ZsW := Zu ZiQ Zyc (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZAf : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def ZgY : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZsY : Zr true ZbP 3 ZgY := Zi (nl := 0) (nx := []) (Zb ZAf 1 [0]) ZsX (Zq true ZbP 2) rfl rfl (by decide +kernel)
-def ZBE := Zf ZgY
-set_option maxRecDepth 16384 in
-lemma ZBF : 1 = ZgY.length := rfl
+lemma ZzH : ZH true Zcu Zbi ZiL := ZF (Zw ZsQ (by decide +kernel)) (by decide +kernel)
+def ZzI : List Nat := [2,4,8,16,32,64,128,512,1024,2048,8192]
+def ZzJ : List Nat := [1,256,4096,16384,32768]
+def Zvx := Zg ZiL.cuts
+def Zvy := Zg (ZiL.kws.map Zy)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZAg : ZN true Zdc ZbP 4 := Zs ZiQ ZsY (by decide +kernel)
-
-def Zcx : Nat := 12172289627275438316
-def ZdZ : List Nat := [0,1,2,3]
-def Zrh : List (Nat × Nat × Nat) := [(0,4,5),(1,0,2),(2,1,5),(3,2,10)]
-set_option maxHeartbeats 0 in
-lemma Zdd : Zv Zcx ZdZ Zrh = true := by decide +kernel
+lemma Zku : ZJ true Zcu Zbi ZtG ZiL 2 2 31 11 5 32 1162219258676257 36028797018963967 ZzI ZzJ Zvx Zvy := ZA Zdg ZzH (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZtH : List (List Nat) := [[3,0,2,1]]
+set_option maxRecDepth 16384 in
+def ZgY : List (List Nat) := [[w1,w2,w186,w4],[w2,w33,w4,w5]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def Zri : List ZB := []
-lemma ZpW : ∀ p ∈ Zri, Zc true ZdZ Zcx p := fun _ h => by cases h
+lemma Zvz : Zq true Zbi 3 ZgY := Zj (nl := 0) (nx := []) (Zb ZtH 0 []) Zku (Zr true Zbi 2) rfl rfl (by decide +kernel)
+def ZvA := Zg ZgY
 set_option maxRecDepth 16384 in
-def ZAh : List (Nat × List (Nat × Nat × Nat)) := []
-set_option maxRecDepth 16384 in
-def ZiS : ZH := (ZAh.map (ZK true Zri),[],[[]],[2,3,5,6,7,11,13,15],[0,1,4,8,9,10,12,14])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zyf : ZE true ZdZ Zcx ZiS := Zy (Zt ZpW (by decide +kernel)) (by decide +kernel)
-def Zyg : List Nat := [4,8,32,64,128,2048,8192,32768]
-def Zyh : List Nat := [1,2,16,256,512,1024,4096,16384]
-def ZsZ := Zf ZiS.cuts
-def Zta := Zf (ZiS.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Ztb : ZD true ZdZ Zcx Zrh ZiS 0 0 255 8 8 256 72340172838076673 18446744073709551615 Zyg Zyh ZsZ Zta := Zu Zdd Zyf (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZAi : List (List Nat) := [[0]]
+lemma ZvB : 2 = ZgY.length := rfl
 set_option maxRecDepth 16384 in
 def ZgZ : List (List Nat) := [[w1,w2,w4,w5]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Ztc : Zr true Zcx 3 ZgZ := Zi (nl := 0) (nx := []) (Zb ZAi 0 []) Ztb (Zq true Zcx 2) rfl rfl (by decide +kernel)
-def ZBG := Zf ZgZ
+lemma ZvC : Zq true Zbi 4 ZgZ := Zj (nl := 2) (nx := ZvA) (Zb ZtH 4 [12816]) Zku Zvz ZvB rfl (by decide +kernel)
+def ZCs := Zg ZgZ
 set_option maxRecDepth 16384 in
-lemma ZBH : 1 = ZgZ.length := rfl
+lemma ZCt : 1 = ZgZ.length := rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZiT : ZN true ZdZ Zcx 4 := Zs Zdd Ztc (by decide +kernel)
+lemma ZtI : ZS true Zcu Zbi 5 := Zt Zdg ZvC (by decide +kernel)
 
-def Zbh : Nat := 3386195639074172670
-def Zcy : List Nat := [0,1,2,3]
-def Zrj : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,0,4),(3,4,12)]
+def Zak : Nat := 3093128433894227948
+def ZaO : List Nat := [0,1,2,3,4]
+def ZtJ : List (Nat × Nat × Nat) := [(0,4,5),(1,0,2),(2,1,5),(3,0,8),(4,8,24)]
 set_option maxHeartbeats 0 in
-lemma Zcz : Zv Zbh Zcy Zrj = true := by decide +kernel
+lemma Zbj : Zx Zak ZaO ZtJ = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma Ztd : Zc true Zcy Zbh (21845,3,[1,2,3],false) := Zk (w := 0) Zcz Zak Zan (by decide +kernel)
+lemma ZvD : Zd true ZaO Zak (4294901760,6,[0,1,2,3],false) := Zo (w := 16) Zbj ZjI Zyf (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma Zte : Zc true Zcy Zbh (65280,3,[0,1,2],false) := Zk (w := 8) Zcz Zak Zan (by decide +kernel)
+lemma ZvE : Zd true ZaO Zak (2863311530,6,[1,2,3,4],false) := Zo (w := 1) Zbj ZiG ZBe (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma ZvF : Zd true ZaO Zak (252645135,4,[0,1,3,4],false) := Zo (w := 0) Zbj ZiI ZBh (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma ZvG : Zd true ZaO Zak (84215045,3,[1,3,4],false) := Zo (w := 0) Zbj Zam Zas (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma ZvH : Zd true ZaO Zak (1347440720,3,[1,3,4],false) := Zo (w := 4) Zbj Zam Zas (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma ZvI : Zd true ZaO Zak (858993459,4,[0,3,2,4],false) := Zo (w := 0) Zbj Zea Zli (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma ZvJ : Zd true ZaO Zak (4042322160,5,[0,1,3,4],false) := Zo (w := 4) Zbj Zdg ZtI (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def Zlu : List ZB := [(21845,3,[1,2,3],false),(65280,3,[0,1,2],false)]
+def Zlk : List ZG := [(4294901760,6,[0,1,2,3],false),(2863311530,6,[1,2,3,4],false),(252645135,4,[0,1,3,4],false),(84215045,3,[1,3,4],false),(1347440720,3,[1,3,4],false),(858993459,4,[0,3,2,4],false),(4042322160,5,[0,1,3,4],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZpX : ∀ p ∈ Zlu, Zc true Zcy Zbh p := by
+lemma ZsR : ∀ p ∈ Zlk, Zd true ZaO Zak p := by
   intro p hp
-  simp only [Zlu, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl
-  · exact Ztd
-  · exact Zte
-set_option maxRecDepth 16384 in
-def ZAj : List (Nat × List (Nat × Nat × Nat)) := [(0,[]),(1,[])]
-set_option maxRecDepth 16384 in
-def ZiU : ZH := (ZAj.map (ZK true Zlu),[],[[]],[1,2,3,4,5,6,7,9,10,11,13],[0,8,12,14,15])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zyi : ZE true Zcy Zbh ZiU := Zy (Zt ZpX (by decide +kernel)) (by decide +kernel)
-def Zyj : List Nat := [2,4,8,16,32,64,128,512,1024,2048,8192]
-def Zyk : List Nat := [1,256,4096,16384,32768]
-def Ztf := Zf ZiU.cuts
-def Ztg := Zf (ZiU.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZkL : ZD true Zcy Zbh Zrj ZiU 2 2 31 11 5 32 1162219258676257 36028797018963967 Zyj Zyk Ztf Ztg := Zu Zcz Zyi (by decide +kernel)
-set_option maxRecDepth 16384 in
-def Zrk : List (List Nat) := [[3,0,2,1]]
-set_option maxRecDepth 16384 in
-def Zha : List (List Nat) := [[w1,w2,w186,w4],[w2,w33,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zth : Zr true Zbh 3 Zha := Zi (nl := 0) (nx := []) (Zb Zrk 0 []) ZkL (Zq true Zbh 2) rfl rfl (by decide +kernel)
-def Zti := Zf Zha
-set_option maxRecDepth 16384 in
-lemma Ztj : 2 = Zha.length := rfl
-set_option maxRecDepth 16384 in
-def Zhb : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Ztk : Zr true Zbh 4 Zhb := Zi (nl := 2) (nx := Zti) (Zb Zrk 4 [12816]) ZkL Zth Ztj rfl (by decide +kernel)
-def ZBI := Zf Zhb
-set_option maxRecDepth 16384 in
-lemma ZBJ : 1 = Zhb.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zlv : ZN true Zcy Zbh 5 := Zs Zcz Ztk (by decide +kernel)
-
-def Zal : Nat := 3093128433894227948
-def ZaM : List Nat := [0,1,2,3,4]
-def Zrl : List (Nat × Nat × Nat) := [(0,4,5),(1,0,2),(2,1,5),(3,0,8),(4,8,24)]
-set_option maxHeartbeats 0 in
-lemma Zbi : Zv Zal ZaM Zrl = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma Ztl : Zc true ZaM Zal (4294901760,6,[0,1,2,3],false) := Zk (w := 16) Zbi ZjY ZwE (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Ztm : Zc true ZaM Zal (2863311530,6,[1,2,3,4],false) := Zk (w := 1) Zbi Zdb Zls (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Ztn : Zc true ZaM Zal (252645135,4,[0,1,3,4],false) := Zk (w := 0) Zbi ZiQ ZAg (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zto : Zc true ZaM Zal (84215045,3,[1,3,4],false) := Zk (w := 0) Zbi Zak Zan (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Ztp : Zc true ZaM Zal (1347440720,3,[1,3,4],false) := Zk (w := 4) Zbi Zak Zan (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Ztq : Zc true ZaM Zal (858993459,4,[0,3,2,4],false) := Zk (w := 0) Zbi Zdd ZiT (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Ztr : Zc true ZaM Zal (4042322160,5,[0,1,3,4],false) := Zk (w := 4) Zbi Zcz Zlv (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def Zlw : List ZB := [(4294901760,6,[0,1,2,3],false),(2863311530,6,[1,2,3,4],false),(252645135,4,[0,1,3,4],false),(84215045,3,[1,3,4],false),(1347440720,3,[1,3,4],false),(858993459,4,[0,3,2,4],false),(4042322160,5,[0,1,3,4],false)]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZpY : ∀ p ∈ Zlw, Zc true ZaM Zal p := by
-  intro p hp
-  simp only [Zlw, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [Zlk, List.mem_cons, List.not_mem_nil, or_false] at hp
   rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact Ztl
-  · exact Ztm
-  · exact Ztn
-  · exact Zto
-  · exact Ztp
-  · exact Ztq
-  · exact Ztr
+  · exact ZvD
+  · exact ZvE
+  · exact ZvF
+  · exact ZvG
+  · exact ZvH
+  · exact ZvI
+  · exact ZvJ
 set_option maxRecDepth 16384 in
-def ZAk : List (Nat × List (Nat × Nat × Nat)) := [(0,[(0,0,2)]),(0,[]),(1,[]),(1,[(0,0,1)]),(2,[]),(0,[(0,1,2),(2,0,4)]),(3,[]),(4,[]),(5,[]),(0,[(3,1,2)]),(0,[(0,1,2)]),(6,[]),(1,[(0,2,3)]),(0,[(3,1,2),(1,3,4)]),(0,[(3,1,2),(2,3,4)]),(1,[(0,0,2)]),(0,[(3,1,3)]),(0,[(0,1,3)]),(1,[(1,0,2)]),(0,[(1,1,3)]),(0,[(2,1,3)]),(1,[(0,2,3),(1,0,2)]),(1,[(1,0,2),(0,3,4)]),(0,[(2,1,3),(2,0,4)]),(0,[(2,1,3),(2,2,4)]),(1,[(2,0,2),(2,3,4)]),(1,[(2,0,2)]),(6,[(0,2,3)]),(0,[(3,1,3),(2,2,4)]),(1,[(3,0,2)]),(1,[(3,0,2),(0,2,3)]),(0,[(0,2,3)]),(0,[(2,2,3)]),(0,[(1,2,3)]),(0,[(3,2,3)])]
+def ZBl : List (Nat × List (Nat × Nat × Nat)) := [(0,[(0,0,2)]),(0,[]),(1,[]),(1,[(0,0,1)]),(2,[]),(0,[(0,1,2),(2,0,4)]),(3,[]),(4,[]),(5,[]),(0,[(3,1,2)]),(0,[(0,1,2)]),(6,[]),(1,[(0,2,3)]),(0,[(3,1,2),(1,3,4)]),(0,[(3,1,2),(2,3,4)]),(1,[(0,0,2)]),(0,[(3,1,3)]),(0,[(0,1,3)]),(1,[(1,0,2)]),(0,[(1,1,3)]),(0,[(2,1,3)]),(1,[(0,2,3),(1,0,2)]),(1,[(1,0,2),(0,3,4)]),(0,[(2,1,3),(2,0,4)]),(0,[(2,1,3),(2,2,4)]),(1,[(2,0,2),(2,3,4)]),(1,[(2,0,2)]),(6,[(0,2,3)]),(0,[(3,1,3),(2,2,4)]),(1,[(3,0,2)]),(1,[(3,0,2),(0,2,3)]),(0,[(0,2,3)]),(0,[(2,2,3)]),(0,[(1,2,3)]),(0,[(3,2,3)])]
 set_option maxRecDepth 16384 in
-def ZiV : ZH := (ZAk.map (ZK true Zlw),[],[[]],[2,3,5,6,7,8,9,10,11,12,13,14,15,18,19,21,22,23,25,27,29],[0,1,4,16,17,20,24,26,28,30,31])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zyl : ZE true ZaM Zal ZiV := Zy (Zt ZpY (by decide +kernel)) (by decide +kernel)
-def Zym : List Nat := [4,8,32,64,128,256,512,1024,2048,4096,8192,16384,32768,262144,524288,2097152,4194304,8388608,33554432,134217728,536870912]
-def Zyn : List Nat := [1,2,16,65536,131072,1048576,16777216,67108864,268435456,1073741824,2147483648]
-def Zts := Zf ZiV.cuts
-def Ztt := Zf (ZiV.kws.map Zw)
+def ZiM : ZL := (ZBl.map (ZM true Zlk),[],[[]],[2,3,5,6,7,8,9,10,11,12,13,14,15,18,19,21,22,23,25,27,29],[0,1,4,16,17,20,24,26,28,30,31])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zch : ZD true ZaM Zal Zrl ZiV 35 35 2047 21 11 2048 (ofL [36046397799139329,1126449931223104,72092795598278658,1100048760960]) (ofL [1152921504606846975,1152921504606846975,1152921504606846975,2251799813685247]) Zym Zyn Zts Ztt := Zu Zbi Zyl (by decide +kernel)
-set_option maxRecDepth 16384 in
-def Zea : List (List Nat) := [[4,6,8,19,11,1,12,7,2,35,16,20,27,36,26,32],[37,38,18,0,9,39,17,29,15,40,41,42,43,3,10,31],[48,50,46,45,47,49,21,44,53,51,54,52,30,55,56,58],[57,59,25,60,22,33,5,23,28,14,34,24,13,64,69,61],[67,68,62,70,65,66,63,72,71]]
-set_option maxRecDepth 16384 in
-def Zhc : List (List Nat) := [[w1,w123,w32,w46],[w137,w4,w32,w46],[0x33ccffcc33ccffcc,w1,w4,w32],[w1,w230,w32,w46]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Ztu : Zr true Zal 3 Zhc := Zi (nl := 0) (nx := []) (Zb Zea 0 []) Zch (Zq true Zal 2) rfl rfl (by decide +kernel)
-def Ztv := Zf Zhc
-set_option maxRecDepth 16384 in
-lemma Ztw : 4 = Zhc.length := rfl
-set_option maxRecDepth 16384 in
-def Zhd : List (List Nat) := [[w53,w1,w4,w32,w46],[w105,w1,w4,w32,w46],[w1,w77,w4,w32,w46],[w1,w123,w5,w46,w0],[w1,w157,w4,w32,w46],[w139,w1,w123,w5,w0],[w231,w53,w1,w4,w32],[w137,w2,w4,w32,w5],[w137,w4,w5,w46,w0],[w232,w1,w4,w32,w46],[w53,w1,w123,w2,w32],[w53,w1,w2,w233,w32],[w53,w1,w4,w32,w187],[0x33cc33cc33cc33cc,w1,w4,w5,w0],[w234,w1,w2,w4,w32],[w235,w2,w4,w32,w5],[w1,w123,w2,w32,w5],[w1,w236,w4,w32,w46],[w1,w2,w237,w32,w5],[w1,w2,w4,w32,w124],[0xccffcc00ccffcc,w1,w2,w4,w46],[0xaa222222aa222222,w2,w4,w32,w5],[w1,w230,w2,w32,w5],[w1,w2,0xf0303030f0303030,w32,w5],[w1,w2,w4,w5,0xff300000ff300000],[w1,w2,w4,w5,0xffc00000ffc00000]]
+lemma ZzK : ZH true ZaO Zak ZiM := ZF (Zw ZsR (by decide +kernel)) (by decide +kernel)
+def ZzL : List Nat := [4,8,32,64,128,256,512,1024,2048,4096,8192,16384,32768,262144,524288,2097152,4194304,8388608,33554432,134217728,536870912]
+def ZzM : List Nat := [1,2,16,65536,131072,1048576,16777216,67108864,268435456,1073741824,2147483648]
+def ZvK := Zg ZiM.cuts
+def ZvL := Zg (ZiM.kws.map Zy)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Ztx : Zr true Zal 4 Zhd := Zi (nl := 4) (nx := Ztv) (Zb Zea 12 [0xb9956b2b2b5b92b9,1717]) Zch Ztu Ztw rfl (by decide +kernel)
-def Zty := Zf Zhd
+lemma Zcd : ZJ true ZaO Zak ZtJ ZiM 35 35 2047 21 11 2048 (ofL [36046397799139329,1126449931223104,72092795598278658,1100048760960]) (ofL [1152921504606846975,1152921504606846975,1152921504606846975,2251799813685247]) ZzL ZzM ZvK ZvL := ZA Zbj ZzK (by decide +kernel)
 set_option maxRecDepth 16384 in
-lemma Ztz : 26 = Zhd.length := rfl
+def Zeb : List (List Nat) := [[4,6,8,19,11,1,12,7,2,35,16,20,27,36,26,32],[37,38,18,0,9,39,17,29,15,40,41,42,43,3,10,31],[48,50,46,45,47,49,21,44,53,51,54,52,30,55,56,58],[57,59,25,60,22,33,5,23,28,14,34,24,13,64,69,61],[67,68,62,70,65,66,63,72,71]]
 set_option maxRecDepth 16384 in
-def Zhe : List (List Nat) := [[w53,w1,w4,w5,w46,w0],[w139,w105,w1,w4,w5,w0],[w139,w53,w1,w4,w5,w0],[w139,w1,w2,w4,w32,w5],[w140,w1,w2,w4,w32,w5],[w105,w1,w2,w4,w32,w5],[w105,w1,w4,w5,w46,w0],[w53,w1,w2,w4,w32],[w53,w1,w2,w4,w32,w5],[w1,w77,w2,w4,w32,w5],[w1,w77,w4,w5,w46,w0],[w1,w157,w2,w4,w32,w5],[w1,w157,w4,w5,w46,w0],[w1,w2,w186,w4,w32,w5],[w1,w2,w4,w32,w5,w46],[w1,w2,w4,w32,w46],[w231,w1,w2,w4,w32,w5],[0xf0f0f000f0f0f0,w1,w2,w4,w32,w5],[w137,w2,w4,w5,w0],[w232,w1,w2,w4,w32,w5],[w53,w1,w123,w2,w5,w0],[w53,w1,w2,w233,w5,w0],[w234,w1,w2,w4,w5,w0],[w235,w2,w4,w5,w0],[w1,w123,w2,w5,w0],[w1,w236,w2,w4,w32,w5],[w1,w2,0xccfcccfcccfcccfc,w4,w5,w0],[w1,w2,0xcf00cf00cf00cf00,w4,w5,w0],[w1,w2,0xf0000000f0000000,w4,w32,w5],[w1,w2,w237,w5,w0],[w1,w2,w4,0xfcccfcccfcccfccc,w5,w0],[w1,w2,w4,w32,w5,w187],[w1,w2,w4,w5,0xff0f0000ff0f0000],[w1,w2,w4,w5,0xff30ff30ff30ff30,w0],[w1,w2,w4,w5,0xff330000ff330000],[w1,w2,w4,w5,w124,w0],[w1,w2,w4,w5,w128],[w1,w2,w4,w5,w128,w46]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZtA : Zr true Zal 5 Zhe := Zi (nl := 26) (nx := Zty) (Zb Zea 129 [0xdc1b6c6eb5c7956b,0x58c7c392b72bad33,0xc69ec1bfb9c1d1d5,0x5caba5b1c5bacfc0,0xd2b5b1ebc0b9abab,0x4d1b3d62d0b9acc0,0xd0c0721c02e7fb33,0xc08c6b7ccbb5d1bb,0xb6b11cd6c11ac077,0x11fded700daddece,0x875511339c00fdc,0x8b8b227d7d56d10f,0x338b8b9d9d58dfc]) Zch Ztx Ztz rfl (by decide +kernel)
-def ZtB := Zf Zhe
-set_option maxRecDepth 16384 in
-lemma ZtC : 38 = Zhe.length := rfl
-set_option maxRecDepth 16384 in
-def Zhf : List (List Nat) := [[w139,w1,w2,w4,w5,w0],[w140,w1,w2,w4,w5,w0],[w105,w1,w2,w4,w5,w0],[w53,w1,w2,w4,w5,w0],[w1,w77,w2,w4,w5,w0],[w1,w157,w2,w4,w5,w0],[w1,w2,w186,w4,w5,w0],[w1,w2,w4,w32,w5],[w1,w2,w4,w5,w46,w0]]
+def Zha : List (List Nat) := [[w1,w123,w32,w46],[w137,w4,w32,w46],[0x33ccffcc33ccffcc,w1,w4,w32],[w1,w230,w32,w46]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZtD : Zr true Zal 6 Zhf := Zi (nl := 38) (nx := ZtB) (Zb Zea 213 [0x20e41e24d722e3b,0xb30f0b22e0b3220f,0xb0b0b5b0e22b21e3,0xb70e02040f2e10b6,0xe040e150f4b02e4,0xe072e14bab4b4b4,0x441e11e9b70f060f,0xcb9beb9b9b402bfb,0x26d02d0e43d0391e,0xa1c5b292cbcb1ea2,0x221e1dc02e2caa0c,0xe41e3c5d080f00,0xe23edb3ccc0428c,0x7c229c21ebba2077,0xc71e040290f4e1bb,0xfe64c5c00441e4,0xceca0f8deb1b1bcc,0xb0f0c1c6b6cac7cf,0x8b1bab1b5c1b0d1b,0xa929c2fb8c5e7b0e,0x336c3ac227070339,0x2e3d0f3c0f]) Zch ZtA ZtC rfl (by decide +kernel)
-def ZtE := Zf Zhf
+lemma ZvM : Zq true Zak 3 Zha := Zj (nl := 0) (nx := []) (Zb Zeb 0 []) Zcd (Zr true Zak 2) rfl rfl (by decide +kernel)
+def ZvN := Zg Zha
 set_option maxRecDepth 16384 in
-lemma ZtF : 9 = Zhf.length := rfl
+lemma ZvO : 4 = Zha.length := rfl
 set_option maxRecDepth 16384 in
-def Zhg : List (List Nat) := [[w1,w2,w4,w5,w0]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZtG : Zr true Zal 7 Zhg := Zi (nl := 9) (nx := ZtE) (Zb Zea 21 [0x91ceb5b44ab00fe8,0xc2e542b4fb1e56b,485]) Zch ZtD ZtF rfl (by decide +kernel)
-def ZBK := Zf Zhg
-set_option maxRecDepth 16384 in
-lemma ZBL : 1 = Zhg.length := rfl
+def Zhb : List (List Nat) := [[w53,w1,w4,w32,w46],[w105,w1,w4,w32,w46],[w1,w77,w4,w32,w46],[w1,w123,w5,w46,w0],[w1,w157,w4,w32,w46],[w139,w1,w123,w5,w0],[w231,w53,w1,w4,w32],[w137,w2,w4,w32,w5],[w137,w4,w5,w46,w0],[w232,w1,w4,w32,w46],[w53,w1,w123,w2,w32],[w53,w1,w2,w233,w32],[w53,w1,w4,w32,w187],[0x33cc33cc33cc33cc,w1,w4,w5,w0],[w234,w1,w2,w4,w32],[w235,w2,w4,w32,w5],[w1,w123,w2,w32,w5],[w1,w236,w4,w32,w46],[w1,w2,w237,w32,w5],[w1,w2,w4,w32,w124],[0xccffcc00ccffcc,w1,w2,w4,w46],[0xaa222222aa222222,w2,w4,w32,w5],[w1,w230,w2,w32,w5],[w1,w2,0xf0303030f0303030,w32,w5],[w1,w2,w4,w5,0xff300000ff300000],[w1,w2,w4,w5,0xffc00000ffc00000]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZAl : ZN true ZaM Zal 8 := Zs Zbi ZtG (by decide +kernel)
+lemma ZvP : Zq true Zak 4 Zhb := Zj (nl := 4) (nx := ZvN) (Zb Zeb 12 [0xb9956b2b2b5b92b9,1717]) Zcd ZvM ZvO rfl (by decide +kernel)
+def ZvQ := Zg Zhb
+set_option maxRecDepth 16384 in
+lemma ZvR : 26 = Zhb.length := rfl
+set_option maxRecDepth 16384 in
+def Zhc : List (List Nat) := [[w53,w1,w4,w5,w46,w0],[w139,w105,w1,w4,w5,w0],[w139,w53,w1,w4,w5,w0],[w139,w1,w2,w4,w32,w5],[w140,w1,w2,w4,w32,w5],[w105,w1,w2,w4,w32,w5],[w105,w1,w4,w5,w46,w0],[w53,w1,w2,w4,w32],[w53,w1,w2,w4,w32,w5],[w1,w77,w2,w4,w32,w5],[w1,w77,w4,w5,w46,w0],[w1,w157,w2,w4,w32,w5],[w1,w157,w4,w5,w46,w0],[w1,w2,w186,w4,w32,w5],[w1,w2,w4,w32,w5,w46],[w1,w2,w4,w32,w46],[w231,w1,w2,w4,w32,w5],[0xf0f0f000f0f0f0,w1,w2,w4,w32,w5],[w137,w2,w4,w5,w0],[w232,w1,w2,w4,w32,w5],[w53,w1,w123,w2,w5,w0],[w53,w1,w2,w233,w5,w0],[w234,w1,w2,w4,w5,w0],[w235,w2,w4,w5,w0],[w1,w123,w2,w5,w0],[w1,w236,w2,w4,w32,w5],[w1,w2,0xccfcccfcccfcccfc,w4,w5,w0],[w1,w2,0xcf00cf00cf00cf00,w4,w5,w0],[w1,w2,0xf0000000f0000000,w4,w32,w5],[w1,w2,w237,w5,w0],[w1,w2,w4,0xfcccfcccfcccfccc,w5,w0],[w1,w2,w4,w32,w5,w187],[w1,w2,w4,w5,0xff0f0000ff0f0000],[w1,w2,w4,w5,0xff30ff30ff30ff30,w0],[w1,w2,w4,w5,0xff330000ff330000],[w1,w2,w4,w5,w124,w0],[w1,w2,w4,w5,w128],[w1,w2,w4,w5,w128,w46]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZvS : Zq true Zak 5 Zhc := Zj (nl := 26) (nx := ZvQ) (Zb Zeb 129 [0xdc1b6c6eb5c7956b,0x58c7c392b72bad33,0xc69ec1bfb9c1d1d5,0x5caba5b1c5bacfc0,0xd2b5b1ebc0b9abab,0x4d1b3d62d0b9acc0,0xd0c0721c02e7fb33,0xc08c6b7ccbb5d1bb,0xb6b11cd6c11ac077,0x11fded700daddece,0x875511339c00fdc,0x8b8b227d7d56d10f,0x338b8b9d9d58dfc]) Zcd ZvP ZvR rfl (by decide +kernel)
+def ZvT := Zg Zhc
+set_option maxRecDepth 16384 in
+lemma ZvU : 38 = Zhc.length := rfl
+set_option maxRecDepth 16384 in
+def Zhd : List (List Nat) := [[w139,w1,w2,w4,w5,w0],[w140,w1,w2,w4,w5,w0],[w105,w1,w2,w4,w5,w0],[w53,w1,w2,w4,w5,w0],[w1,w77,w2,w4,w5,w0],[w1,w157,w2,w4,w5,w0],[w1,w2,w186,w4,w5,w0],[w1,w2,w4,w32,w5],[w1,w2,w4,w5,w46,w0]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZvV : Zq true Zak 6 Zhd := Zj (nl := 38) (nx := ZvT) (Zb Zeb 213 [0x20e41e24d722e3b,0xb30f0b22e0b3220f,0xb0b0b5b0e22b21e3,0xb70e02040f2e10b6,0xe040e150f4b02e4,0xe072e14bab4b4b4,0x441e11e9b70f060f,0xcb9beb9b9b402bfb,0x26d02d0e43d0391e,0xa1c5b292cbcb1ea2,0x221e1dc02e2caa0c,0xe41e3c5d080f00,0xe23edb3ccc0428c,0x7c229c21ebba2077,0xc71e040290f4e1bb,0xfe64c5c00441e4,0xceca0f8deb1b1bcc,0xb0f0c1c6b6cac7cf,0x8b1bab1b5c1b0d1b,0xa929c2fb8c5e7b0e,0x336c3ac227070339,0x2e3d0f3c0f]) Zcd ZvS ZvU rfl (by decide +kernel)
+def ZvW := Zg Zhd
+set_option maxRecDepth 16384 in
+lemma ZvX : 9 = Zhd.length := rfl
+set_option maxRecDepth 16384 in
+def Zhe : List (List Nat) := [[w1,w2,w4,w5,w0]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZvY : Zq true Zak 7 Zhe := Zj (nl := 9) (nx := ZvW) (Zb Zeb 21 [0x91ceb5b44ab00fe8,0xc2e542b4fb1e56b,485]) Zcd ZvV ZvX rfl (by decide +kernel)
+def ZCu := Zg Zhe
+set_option maxRecDepth 16384 in
+lemma ZCv : 1 = Zhe.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZBm : ZS true ZaO Zak 8 := Zt Zbj ZvY (by decide +kernel)
 
-def ZbQ : Nat := 550010496986777506
-def Zde : List Nat := [0,1,2,3]
-def Zrm : List (Nat × Nat × Nat) := [(0,0,1),(1,1,3),(2,3,7),(3,0,8)]
+def Zcv : Nat := 12163282290579646668
+def Zec : List Nat := [0,1,2,3]
+def ZtK : List (Nat × Nat × Nat) := [(0,10,11),(1,0,2),(2,9,13),(3,2,10)]
 set_option maxHeartbeats 0 in
-lemma Zdf : Zv ZbQ Zde Zrm = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma ZtH : Zc true Zde ZbQ (52428,5,[0,2,3],false) := Zk (w := 2) Zdf ZgF Zlf (by decide +kernel)
+lemma Zll : Zx Zcv Zec ZtK = true := by decide +kernel
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def Zlx : List ZB := [(52428,5,[0,2,3],false)]
+def ZtL : List ZG := []
+lemma ZsS : ∀ p ∈ ZtL, Zd true Zec Zcv p := fun _ h => by cases h
+set_option maxRecDepth 16384 in
+def ZBn : List (Nat × List (Nat × Nat × Nat)) := []
+set_option maxRecDepth 16384 in
+def ZiN : ZL := (ZBn.map (ZM true ZtL),[],[[]],[2,3,6,7,11,13,15],[0,1,4,5,8,9,10,12,14])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZpZ : ∀ p ∈ Zlx, Zc true Zde ZbQ p := by
-  intro p hp
-  simp only [Zlx, List.mem_cons, List.not_mem_nil, or_false] at hp
-  subst p
-  exact ZtH
-set_option maxRecDepth 16384 in
-def ZAm : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
-set_option maxRecDepth 16384 in
-def ZiW : ZH := (ZAm.map (ZK true Zlx),[],[[]],[1,5,7,8,9,10],[0,2,3,4,6,11,12,13,14,15])
+lemma ZzN : ZH true Zec Zcv ZiN := ZF (Zw ZsS (by decide +kernel)) (by decide +kernel)
+def ZzO : List Nat := [4,8,64,128,2048,8192,32768]
+def ZzP : List Nat := [1,2,16,32,256,512,1024,4096,16384]
+def ZvZ := Zg ZiN.cuts
+def Zwa := Zg (ZiN.kws.map Zy)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zyo : ZE true Zde ZbQ ZiW := Zy (Zt ZpZ (by decide +kernel)) (by decide +kernel)
-def Zyp : List Nat := [2,32,128,256,512,1024]
-def Zyq : List Nat := [1,4,8,16,64,2048,4096,8192,16384,32768]
-def ZtI := Zf ZiW.cuts
-def ZtJ := Zf (ZiW.kws.map Zw)
+lemma Zwb : ZJ true Zec Zcv ZtK ZiN 0 0 511 7 9 512 18049651735527937 9223372036854775807 ZzO ZzP ZvZ Zwa := ZA Zll ZzN (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBo : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def Zhf : List (List Nat) := [[w1,w2,w4,w5]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZtK : ZD true Zde ZbQ Zrm ZiW 1 1 1023 6 10 1024 1127000493261825 1152921504606846975 Zyp Zyq ZtI ZtJ := Zu Zdf Zyo (by decide +kernel)
+lemma Zwc : Zq true Zcv 3 Zhf := Zj (nl := 0) (nx := []) (Zb ZBo 0 []) Zwb (Zr true Zcv 2) rfl rfl (by decide +kernel)
+def ZCw := Zg Zhf
 set_option maxRecDepth 16384 in
-def ZAn : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zhh : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZtL : Zr true ZbQ 5 Zhh := Zi (nl := 0) (nx := []) (Zb ZAn 2 [45024]) ZtK (Zq true ZbQ 4) rfl rfl (by decide +kernel)
-def ZBM := Zf Zhh
-set_option maxRecDepth 16384 in
-lemma ZBN : 1 = Zhh.length := rfl
+lemma ZCx : 1 = Zhf.length := rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zly : ZN true Zde ZbQ 6 := Zs Zdf ZtL (by decide +kernel)
+lemma ZBp : ZS true Zec Zcv 4 := Zt Zll Zwc (by decide +kernel)
 
-def ZbR : Nat := 4485090715960753726
-def Zdg : List Nat := [0,1,2]
-def Zrn : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,0,4)]
-set_option maxHeartbeats 0 in
-lemma ZcA : Zv ZbR Zdg Zrn = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma ZtM : Zc true Zdg ZbR (85,3,[1,2],false) := Zk (w := 0) ZcA ZcR ZgJ (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def Zlz : List ZB := [(85,3,[1,2],false)]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zqa : ∀ p ∈ Zlz, Zc true Zdg ZbR p := by
-  intro p hp
-  simp only [Zlz, List.mem_cons, List.not_mem_nil, or_false] at hp
-  subst p
-  exact ZtM
-set_option maxRecDepth 16384 in
-def ZAo : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
-set_option maxRecDepth 16384 in
-def ZiX : ZH := (ZAo.map (ZK true Zlz),[],[[]],[1,2,3,4,5],[0,6,7])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zyr : ZE true Zdg ZbR ZiX := Zy (Zt Zqa (by decide +kernel)) (by decide +kernel)
-def Zys : List Nat := [2,4,8,16,32]
-def Zyt : List Nat := [1,64,128]
-def ZtN := Zf ZiX.cuts
-def ZtO := Zf (ZiX.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZtP : ZD true Zdg ZbR Zrn ZiX 1 1 7 5 3 8 4681 32767 Zys Zyt ZtN ZtO := Zu ZcA Zyr (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZAp : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zhi : List (List Nat) := [[w1,w2,w4]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZtQ : Zr true ZbR 3 Zhi := Zi (nl := 0) (nx := []) (Zb ZAp 2 [480]) ZtP (Zq true ZbR 2) rfl rfl (by decide +kernel)
-def ZBO := Zf Zhi
-set_option maxRecDepth 16384 in
-lemma ZBP : 1 = Zhi.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZiY : ZN true Zdg ZbR 4 := Zs ZcA ZtQ (by decide +kernel)
-
-def ZaN : Nat := 572528838726256626
-def Zbx : List Nat := [0,1,2,3]
-def Zro : List (Nat × Nat × Nat) := [(0,0,1),(1,1,3),(2,0,4),(3,0,8)]
-set_option maxHeartbeats 0 in
-lemma Zby : Zv ZaN Zbx Zro = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma ZtR : Zc true Zbx ZaN (13107,4,[0,2,3],false) := Zk (w := 0) Zby ZcA ZiY (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZtS : Zc true Zbx ZaN (52428,4,[2,0,3],false) := Zk (w := 2) Zby ZdX Zrc (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZtT : Zc true Zbx ZaN (3855,3,[3,0,1],false) := Zk (w := 0) Zby Zak Zan (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZtU : Zc true Zbx ZaN (4369,3,[2,3],false) := Zk (w := 0) Zby ZcR ZgJ (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def ZlA : List ZB := [(13107,4,[0,2,3],false),(52428,4,[2,0,3],false),(3855,3,[3,0,1],false),(4369,3,[2,3],false)]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zqb : ∀ p ∈ ZlA, Zc true Zbx ZaN p := by
-  intro p hp
-  simp only [ZlA, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · exact ZtR
-  · exact ZtS
-  · exact ZtT
-  · exact ZtU
-set_option maxRecDepth 16384 in
-def ZAq : List (Nat × List (Nat × Nat × Nat)) := [(0,[]),(0,[(1,0,1)]),(1,[]),(2,[]),(3,[]),(1,[(1,0,1)])]
-set_option maxRecDepth 16384 in
-def ZiZ : ZH := (ZAq.map (ZK true ZlA),[],[[]],[1,4,5,6,7,8,9,10],[0,2,3,11,12,13,14,15])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zyu : ZE true Zbx ZaN ZiZ := Zy (Zt Zqb (by decide +kernel)) (by decide +kernel)
-def Zyv : List Nat := [2,16,32,64,128,256,512,1024]
-def Zyw : List Nat := [1,4,8,2048,4096,8192,16384,32768]
-def ZtV := Zf ZiZ.cuts
-def ZtW := Zf (ZiZ.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZkM : ZD true Zbx ZaN Zro ZiZ 6 6 255 8 8 256 72340172838076673 18446744073709551615 Zyv Zyw ZtV ZtW := Zu Zby Zyu (by decide +kernel)
-set_option maxRecDepth 16384 in
-def Zrp : List (List Nat) := [[4,0,3,2,1,5,8,7,6]]
-set_option maxRecDepth 16384 in
-def Zhj : List (List Nat) := [[0xf000f000f000f00,w1,w2,w4,w5],[w1,w2,w4,w5,0xfff0fff0fff0fff0],[w2,w4,w155,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZtX : Zr true ZaN 4 Zhj := Zi (nl := 0) (nx := []) (Zb Zrp 6 [21538]) ZkM (Zq true ZaN 3) rfl rfl (by decide +kernel)
-def ZtY := Zf Zhj
-set_option maxRecDepth 16384 in
-lemma ZtZ : 3 = Zhj.length := rfl
-set_option maxRecDepth 16384 in
-def Zhk : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zua : Zr true ZaN 5 Zhk := Zi (nl := 3) (nx := ZtY) (Zb Zrp 13 [0x82723e1336e065e0]) ZkM ZtX ZtZ rfl (by decide +kernel)
-def ZBQ := Zf Zhk
-set_option maxRecDepth 16384 in
-lemma ZBR : 1 = Zhk.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZlB : ZN true Zbx ZaN 6 := Zs Zby Zua (by decide +kernel)
-
-def ZbS : Nat := 1079191527864536826
+def ZbR : Nat := 9867537350239750384
 def Zdh : List Nat := [0,1,2,3]
-def Zrq : List (Nat × Nat × Nat) := [(0,0,1),(1,8,10),(2,0,4),(3,2,10)]
+def ZtM : List (Nat × Nat × Nat) := [(0,10,11),(1,9,11),(2,0,4),(3,3,11)]
 set_option maxHeartbeats 0 in
-lemma Zeb : Zv ZbS Zdh Zrq = true := by decide +kernel
+lemma ZiO : Zx ZbR Zdh ZtM = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma Zub : Zc true Zdh ZbS (52428,4,[0,2,3],false) := Zk (w := 2) Zeb ZcA ZiY (by decide +kernel)
+lemma Zwd : Zd true Zdh ZbR (52428,3,[0,2,3],false) := Zo (w := 2) ZiO Zbh ZbN (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def ZlC : List ZB := [(52428,4,[0,2,3],false)]
+def Zlm : List ZG := [(52428,3,[0,2,3],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zqc : ∀ p ∈ ZlC, Zc true Zdh ZbS p := by
+lemma ZsT : ∀ p ∈ Zlm, Zd true Zdh ZbR p := by
   intro p hp
-  simp only [ZlC, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [Zlm, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst p
-  exact Zub
+  exact Zwd
 set_option maxRecDepth 16384 in
-def ZAr : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
+def ZBq : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
 set_option maxRecDepth 16384 in
-def Zja : ZH := (ZAr.map (ZK true ZlC),[],[[]],[1,3,4,5,6,7,9,10,11],[0,2,8,12,13,14,15])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zyx : ZE true Zdh ZbS Zja := Zy (Zt Zqc (by decide +kernel)) (by decide +kernel)
-def Zyy : List Nat := [2,8,16,32,64,128,512,1024,2048]
-def Zyz : List Nat := [1,4,256,4096,8192,16384,32768]
-def Zuc := Zf Zja.cuts
-def Zud := Zf (Zja.kws.map Zw)
+def ZiP : ZL := (ZBq.map (ZM true Zlm),[],[[]],[4,5,6,7,11,15],[0,1,2,3,8,9,10,12,13,14])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zue : ZD true Zdh ZbS Zrq Zja 1 1 127 9 7 128 72624976668147841 9223372036854775807 Zyy Zyz Zuc Zud := Zu Zeb Zyx (by decide +kernel)
+lemma ZzQ : ZH true Zdh ZbR ZiP := ZF (Zw ZsT (by decide +kernel)) (by decide +kernel)
+def ZzR : List Nat := [16,32,64,128,2048,32768]
+def ZzS : List Nat := [1,2,4,8,256,512,1024,4096,8192,16384]
+def Zwe := Zg ZiP.cuts
+def Zwf := Zg (ZiP.kws.map Zy)
 set_option maxRecDepth 16384 in
-def ZAs : List (List Nat) := [[0]]
+set_option maxHeartbeats 0 in
+lemma Zwg : ZJ true Zdh ZbR ZtM ZiP 1 1 1023 6 10 1024 1127000493261825 1152921504606846975 ZzR ZzS Zwe Zwf := ZA ZiO ZzQ (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBr : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def Zhg : List (List Nat) := [[w1,w2,w4,w5]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zwh : Zq true ZbR 3 Zhg := Zj (nl := 0) (nx := []) (Zb ZBr 1 [0]) Zwg (Zr true ZbR 2) rfl rfl (by decide +kernel)
+def ZCy := Zg Zhg
+set_option maxRecDepth 16384 in
+lemma ZCz : 1 = Zhg.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZBs : ZS true Zdh ZbR 4 := Zt ZiO Zwh (by decide +kernel)
+
+def ZaP : Nat := 12144221311614906608
+def Zbx : List Nat := [0,1,2,3,4]
+def ZtN : List (Nat × Nat × Nat) := [(0,18,19),(1,17,19),(2,0,4),(3,21,29),(4,3,19)]
+set_option maxHeartbeats 0 in
+lemma Zcw : Zx ZaP Zbx ZtN = true := by decide +kernel
+set_option maxHeartbeats 0 in
+lemma Zwi : Zd true Zbx ZaP (2863311530,4,[2,1,4,3],false) := Zo (w := 1) Zcw Zka ZsC (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zwj : Zd true Zbx ZaP (4278255360,4,[0,2,1,4],false) := Zo (w := 8) Zcw Zll ZBp (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zwk : Zd true Zbx ZaP (16711935,4,[0,1,2,4],false) := Zo (w := 0) Zcw ZiO ZBs (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zwl : Zd true Zbx ZaP (13369548,3,[0,2,4],false) := Zo (w := 2) Zcw Zbh ZbN (by decide +kernel)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+def Zln : List ZG := [(2863311530,4,[2,1,4,3],false),(4278255360,4,[0,2,1,4],false),(16711935,4,[0,1,2,4],false),(13369548,3,[0,2,4],false)]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZsU : ∀ p ∈ Zln, Zd true Zbx ZaP p := by
+  intro p hp
+  simp only [Zln, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl
+  · exact Zwi
+  · exact Zwj
+  · exact Zwk
+  · exact Zwl
+set_option maxRecDepth 16384 in
+def ZBt : List (Nat × List (Nat × Nat × Nat)) := [(0,[]),(1,[]),(2,[]),(3,[])]
+set_option maxRecDepth 16384 in
+def ZiQ : ZL := (ZBt.map (ZM true Zln),[],[[]],[4,5,6,7,12,13,14,15,19,23,27,29,31],[0,1,2,3,8,9,10,11,16,17,18,20,21,22,24,25,26,28,30])
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZzT : ZH true Zbx ZaP ZiQ := ZF (Zw ZsU (by decide +kernel)) (by decide +kernel)
+def ZzU : List Nat := [16,32,64,128,4096,8192,16384,32768,524288,8388608,134217728,536870912,2147483648]
+def ZzV : List Nat := [1,2,4,8,256,512,1024,2048,65536,131072,262144,1048576,2097152,4194304,16777216,33554432,67108864,268435456,1073741824]
+def Zwm := Zg ZiQ.cuts
+def Zwn := Zg (ZiQ.kws.map Zy)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zkv : ZJ true Zbx ZaP ZtN ZiQ 4 4 524287 13 19 524288 (ofL [144115462954287105,18014432869285888,2251804108660736,281475513582592]) (ofL [1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,127]) ZzU ZzV Zwm Zwn := ZA Zcw ZzT (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZtO : List (List Nat) := [[0,3,1,4,5,2]]
+set_option maxRecDepth 16384 in
+def Zhh : List (List Nat) := [[w15,w2,w4,w5,w0],[w1,w22,w4,w5,w0]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zwo : Zq true ZaP 4 Zhh := Zj (nl := 0) (nx := []) (Zb ZtO 0 []) Zkv (Zr true ZaP 3) rfl rfl (by decide +kernel)
+def Zwp := Zg Zhh
+set_option maxRecDepth 16384 in
+lemma Zwq : 2 = Zhh.length := rfl
+set_option maxRecDepth 16384 in
+def Zhi : List (List Nat) := [[w1,w2,w4,w5,w0]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zwr : Zq true ZaP 5 Zhi := Zj (nl := 2) (nx := Zwp) (Zb ZtO 12 [0x25211411031e0]) Zkv Zwo Zwq rfl (by decide +kernel)
+def ZCA := Zg Zhi
+set_option maxRecDepth 16384 in
+lemma ZCB : 1 = Zhi.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZBu : ZS true Zbx ZaP 6 := Zt Zcw Zwr (by decide +kernel)
+
+def ZbS : Nat := 4485090715960753726
+def Zdi : List Nat := [0,1,2]
+def ZtP : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,0,4)]
+set_option maxHeartbeats 0 in
+lemma Zed : Zx ZbS Zdi ZtP = true := by decide +kernel
+set_option maxHeartbeats 0 in
+lemma Zws : Zd true Zdi ZbS (85,3,[1,2],false) := Zo (w := 0) Zed Zcq ZdB (by decide +kernel)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+def Zlo : List ZG := [(85,3,[1,2],false)]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZsV : ∀ p ∈ Zlo, Zd true Zdi ZbS p := by
+  intro p hp
+  simp only [Zlo, List.mem_cons, List.not_mem_nil, or_false] at hp
+  subst p
+  exact Zws
+set_option maxRecDepth 16384 in
+def ZBv : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
+set_option maxRecDepth 16384 in
+def ZiR : ZL := (ZBv.map (ZM true Zlo),[],[[]],[1,2,3,4,5],[0,6,7])
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZzW : ZH true Zdi ZbS ZiR := ZF (Zw ZsV (by decide +kernel)) (by decide +kernel)
+def ZzX : List Nat := [2,4,8,16,32]
+def ZzY : List Nat := [1,64,128]
+def Zwt := Zg ZiR.cuts
+def Zwu := Zg (ZiR.kws.map Zy)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zwv : ZJ true Zdi ZbS ZtP ZiR 1 1 7 5 3 8 4681 32767 ZzX ZzY Zwt Zwu := ZA Zed ZzW (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBw : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def Zhj : List (List Nat) := [[w1,w2,w4]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zww : Zq true ZbS 3 Zhj := Zj (nl := 0) (nx := []) (Zb ZBw 2 [480]) Zwv (Zr true ZbS 2) rfl rfl (by decide +kernel)
+def ZCC := Zg Zhj
+set_option maxRecDepth 16384 in
+lemma ZCD : 1 = Zhj.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZtQ : ZS true Zdi ZbS 4 := Zt Zed Zww (by decide +kernel)
+
+def ZaQ : Nat := 572528838726256626
+def Zby : List Nat := [0,1,2,3]
+def ZtR : List (Nat × Nat × Nat) := [(0,0,1),(1,1,3),(2,0,4),(3,0,8)]
+set_option maxHeartbeats 0 in
+lemma ZbT : Zx ZaQ Zby ZtR = true := by decide +kernel
+set_option maxHeartbeats 0 in
+lemma Zwx : Zd true Zby ZaQ (13107,4,[0,2,3],false) := Zo (w := 0) ZbT Zed ZtQ (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zwy : Zd true Zby ZaQ (52428,4,[2,0,3],false) := Zo (w := 2) ZbT Zdd Zle (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zwz : Zd true Zby ZaQ (3855,3,[3,0,1],false) := Zo (w := 0) ZbT Zam Zas (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma ZwA : Zd true Zby ZaQ (4369,3,[2,3],false) := Zo (w := 0) ZbT Zcq ZdB (by decide +kernel)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+def Zlp : List ZG := [(13107,4,[0,2,3],false),(52428,4,[2,0,3],false),(3855,3,[3,0,1],false),(4369,3,[2,3],false)]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZsW : ∀ p ∈ Zlp, Zd true Zby ZaQ p := by
+  intro p hp
+  simp only [Zlp, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl
+  · exact Zwx
+  · exact Zwy
+  · exact Zwz
+  · exact ZwA
+set_option maxRecDepth 16384 in
+def ZBx : List (Nat × List (Nat × Nat × Nat)) := [(0,[]),(0,[(1,0,1)]),(1,[]),(2,[]),(3,[]),(1,[(1,0,1)])]
+set_option maxRecDepth 16384 in
+def ZiS : ZL := (ZBx.map (ZM true Zlp),[],[[]],[1,4,5,6,7,8,9,10],[0,2,3,11,12,13,14,15])
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZzZ : ZH true Zby ZaQ ZiS := ZF (Zw ZsW (by decide +kernel)) (by decide +kernel)
+def ZAa : List Nat := [2,16,32,64,128,256,512,1024]
+def ZAb : List Nat := [1,4,8,2048,4096,8192,16384,32768]
+def ZwB := Zg ZiS.cuts
+def ZwC := Zg (ZiS.kws.map Zy)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zkw : ZJ true Zby ZaQ ZtR ZiS 6 6 255 8 8 256 72340172838076673 18446744073709551615 ZAa ZAb ZwB ZwC := ZA ZbT ZzZ (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZtS : List (List Nat) := [[4,0,3,2,1,5,8,7,6]]
+set_option maxRecDepth 16384 in
+def Zhk : List (List Nat) := [[0xf000f000f000f00,w1,w2,w4,w5],[w1,w2,w4,w5,0xfff0fff0fff0fff0],[w2,w4,w155,w5]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZwD : Zq true ZaQ 4 Zhk := Zj (nl := 0) (nx := []) (Zb ZtS 6 [21538]) Zkw (Zr true ZaQ 3) rfl rfl (by decide +kernel)
+def ZwE := Zg Zhk
+set_option maxRecDepth 16384 in
+lemma ZwF : 3 = Zhk.length := rfl
 set_option maxRecDepth 16384 in
 def Zhl : List (List Nat) := [[w1,w2,w4,w5]]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zuf : Zr true ZbS 4 Zhl := Zi (nl := 0) (nx := []) (Zb ZAs 2 [1504]) Zue (Zq true ZbS 3) rfl rfl (by decide +kernel)
-def ZBS := Zf Zhl
+lemma ZwG : Zq true ZaQ 5 Zhl := Zj (nl := 3) (nx := ZwE) (Zb ZtS 13 [0x82723e1336e065e0]) Zkw ZwD ZwF rfl (by decide +kernel)
+def ZCE := Zg Zhl
 set_option maxRecDepth 16384 in
-lemma ZBT : 1 = Zhl.length := rfl
+lemma ZCF : 1 = Zhl.length := rfl
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zrr : ZN true Zdh ZbS 5 := Zs Zeb Zuf (by decide +kernel)
+lemma ZtT : ZS true Zby ZaQ 6 := Zt ZbT ZwG (by decide +kernel)
 
-def Zab : Nat := 17994658843979276
-def Zar : List Nat := [0,1,2,3,4]
-def Zrs : List (Nat × Nat × Nat) := [(0,8,9),(1,0,2),(2,2,6),(3,1,9),(4,0,16)]
-set_option maxHeartbeats 0 in
-lemma ZaH : Zv Zab Zar Zrs = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma Zug : Zc true Zar Zab (4042322160,6,[0,3,1,4],false) := Zk (w := 4) ZaH Zkj Zxk (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zuh : Zc true Zar Zab (1431655765,6,[1,2,3,4],false) := Zk (w := 0) ZaH Zdf Zly (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zui : Zc true Zar Zab (2863311530,6,[1,2,3,4],false) := Zk (w := 1) ZaH Zby ZlB (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zuj : Zc true Zar Zab (252645135,5,[1,0,4,3],false) := Zk (w := 0) ZaH Zeb Zrr (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zuk : Zc true Zar Zab (50529027,4,[0,4,3],false) := Zk (w := 0) ZaH ZgL ZpI (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zul : Zc true Zar Zab (1145324612,3,[4,2,3],true) := Zk (w := 2) ZaH Zbg ZbM (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zum : Zc true Zar Zab (2290649224,3,[4,2,3],true) := Zk (w := 3) ZaH Zbg ZbM (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zun : Zc true Zar Zab (65535,4,[3,1,0,2],false) := Zk (w := 0) ZaH Zdd ZiT (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zuo : Zc true Zar Zab (5570645,3,[4,1,2],false) := Zk (w := 0) ZaH Zak Zan (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zup : Zc true Zar Zab (11141290,3,[4,1,2],false) := Zk (w := 1) ZaH Zak Zan (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def ZlD : List ZB := [(4042322160,6,[0,3,1,4],false),(1431655765,6,[1,2,3,4],false),(2863311530,6,[1,2,3,4],false),(252645135,5,[1,0,4,3],false),(50529027,4,[0,4,3],false),(1145324612,3,[4,2,3],true),(2290649224,3,[4,2,3],true),(65535,4,[3,1,0,2],false),(5570645,3,[4,1,2],false),(11141290,3,[4,1,2],false)]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zqd : ∀ p ∈ ZlD, Zc true Zar Zab p := by
-  intro p hp
-  simp only [ZlD, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact Zug
-  · exact Zuh
-  · exact Zui
-  · exact Zuj
-  · exact Zuk
-  · exact Zul
-  · exact Zum
-  · exact Zun
-  · exact Zuo
-  · exact Zup
-set_option maxRecDepth 16384 in
-def ZAt : List (Nat × List (Nat × Nat × Nat)) := [(0,[(1,0,2)]),(0,[]),(1,[]),(2,[]),(1,[(0,0,1)]),(2,[(0,0,1)]),(3,[]),(2,[(0,0,1),(1,2,4)]),(1,[(0,0,1),(1,2,4)]),(4,[]),(1,[(0,0,1),(1,0,3)]),(2,[(0,0,1),(1,0,3)]),(5,[]),(2,[(1,0,2)]),(6,[]),(0,[(1,1,2)]),(7,[]),(0,[(2,1,2)]),(0,[(1,2,3)]),(8,[]),(0,[(3,2,3)]),(1,[(2,1,2)]),(2,[(2,1,2)]),(1,[(2,1,2),(3,2,3)]),(9,[]),(0,[(0,1,3)]),(2,[(1,2,3)]),(1,[(1,2,3)]),(0,[(1,1,3)]),(0,[(2,1,3)]),(2,[(3,2,3)]),(1,[(3,2,3)]),(0,[(3,1,3)])]
-set_option maxRecDepth 16384 in
-def Zjb : ZH := (ZAt.map (ZK true ZlD),[],[[]],[2,3,9,10,11,13,14,15,16,17,18,19,20,21],[0,1,4,5,6,7,8,12,22,23,24,25,26,27,28,29,30,31])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZyA : ZE true Zar Zab Zjb := Zy (Zt Zqd (by decide +kernel)) (by decide +kernel)
-def ZyB : List Nat := [4,8,512,1024,2048,8192,16384,32768,65536,131072,262144,524288,1048576,2097152]
-def ZyC : List Nat := [1,2,16,32,64,128,256,4096,4194304,8388608,16777216,33554432,67108864,134217728,268435456,536870912,1073741824,2147483648]
-def Zuq := Zf Zjb.cuts
-def Zur := Zf (Zjb.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zci : ZD true Zar Zab Zrs Zjb 33 33 262143 14 18 262144 (ofL [18014467229220865,281476050456576,4398063288384,18014467229220865]) (ofL [1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,4095]) ZyB ZyC Zuq Zur := Zu ZaH ZyA (by decide +kernel)
-set_option maxRecDepth 16384 in
-def Zec : List (List Nat) := [[9,12,19,16,5,1,4,2,14,3,24,33,13,27,30,22],[26,21,34,0,28,36,35,37,38,29,31,32,25,39,40,8],[7,41,42,15,18,23,11,6,10,46,17,45,20,47,48,43],[44]]
-set_option maxRecDepth 16384 in
-def Zhm : List (List Nat) := [[w71,w1,w124,w24]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zus : Zr true Zab 3 Zhm := Zi (nl := 0) (nx := []) (Zb Zec 0 []) Zci (Zq true Zab 2) rfl rfl (by decide +kernel)
-def Zut := Zf Zhm
-set_option maxRecDepth 16384 in
-lemma Zuu : 1 = Zhm.length := rfl
-set_option maxRecDepth 16384 in
-def Zhn : List (List Nat) := [[w71,w1,w77,w5,w24],[w1,w77,w32,w5,w24],[w71,w238,w1,w2,w4],[w71,w1,w2,w124,w0],[w1,w2,w124,w0,w42],[w1,w5,w124,w0,w24],[w1,0xc0c0ffc0c0c0ffc0,w2,w5,w0],[w1,w2,w5,0xffc0c0c0ffc0c0c0,w0]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zuv : Zr true Zab 4 Zhn := Zi (nl := 1) (nx := Zut) (Zb Zec 2 [3595]) Zci Zus Zuu rfl (by decide +kernel)
-def Zuw := Zf Zhn
-set_option maxRecDepth 16384 in
-lemma Zux : 8 = Zhn.length := rfl
-set_option maxRecDepth 16384 in
-def Zho : List (List Nat) := [[w71,w122,w1,w2,w4,w5],[w71,w1,w77,w2,w5,w0],[w71,w1,w2,w4,w5,w24],[w140,w21,w1,w2,w5,w0],[w140,w1,w2,w5,w0,w42],[w21,w1,w77,w2,w5,w0],[w1,w77,w2,w32,w5,w0],[w1,w77,w2,w5,w0,w42],[w1,w77,w5,w0,w24],[w1,w2,w4,w32,w5,w24],[w156,w1,w2,w4,w5,w0],[w238,w1,w2,w4,w5,w0],[w1,w2,w4,w5,0xff33ff00ff33ff00,w0],[w1,w2,w4,w5,w0,w138],[w1,w2,w5,w124,w0],[w1,w4,w5,w187,w0]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zuy : Zr true Zab 5 Zho := Zi (nl := 8) (nx := Zuw) (Zb Zec 85 [0x4bbb0b00bab02c46,0x3c6401144b2acac,0xbcbcdc00cb467b01,0x7b000b7b100db0e1,0x541bb105014410,0xc5c5c4c5c4c00411,0xeaabcb0e0db1e04,0x110e288]) Zci Zuv Zux rfl (by decide +kernel)
-def Zuz := Zf Zho
-set_option maxRecDepth 16384 in
-lemma ZuA : 16 = Zho.length := rfl
-set_option maxRecDepth 16384 in
-def Zhp : List (List Nat) := [[w71,w1,w2,w4,w5,w0],[w140,w1,w2,w5,w0],[w21,w1,w2,w4,w5,w0],[w53,w1,w2,w4,w5,w0],[w122,w1,w2,w4,w5,w0],[w1,w77,w2,w5,w0],[w1,w2,w4,w32,w5,w0],[w1,w2,w4,w5,w46,w0],[w1,w2,w4,w5,w0,w24],[w1,w2,w4,w5,w0,w42]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZuB : Zr true Zab 6 Zhp := Zi (nl := 16) (nx := Zuz) (Zb Zec 270 [0xeeb00112240e2622,0xa0e2a5b0e2cccc21,0xbe032e20bbbeb7b2,0x6b6b2e4b2e6b7e05,0xefb2e3bab2cb25e0,0xb335b30e0c001100,0xc0cdb33b3bfbfb3,0x2e140e16113233ab,0x80e131ec12e00e8b,0x611990e10fc03e18,0x210d10e00e8b1e1,0xb301d03e18811e,0x2d2e0662e42e69e,0xadb7b3c2c0e06cae,0x1c2c31ea62241e2,0x1e1c337c10203d21,0xe10e1b0e3233e202,0xe1001e13e1b60e80,0xd13008c8c4e08c01,0x1161141e1881e14,0x4e09c0e11e00e16c,0xb005d112bb7c9c9c,0xb5b4e2b5b5b2b2b5,0xe9bcb9b10109b3c5,0x220e32321]) Zci Zuy ZuA rfl (by decide +kernel)
-def ZuC := Zf Zhp
-set_option maxRecDepth 16384 in
-lemma ZuD : 10 = Zhp.length := rfl
-set_option maxRecDepth 16384 in
-def Zhq : List (List Nat) := [[w1,w2,w4,w5,w0]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZuE : Zr true Zab 7 Zhq := Zi (nl := 10) (nx := ZuC) (Zb Zec 29 [0xe5db5772e98e71e9,0x1e5cb06c0ab03c01,0xbb0b7c2c2e57b]) Zci ZuB ZuD rfl (by decide +kernel)
-def ZBU := Zf Zhq
-set_option maxRecDepth 16384 in
-lemma ZBV : 1 = Zhq.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZAu : ZN true Zar Zab 8 := Zs ZaH ZuE (by decide +kernel)
-
-def ZbT : Nat := 550274379777505186
-def Zdi : List Nat := [0,1,2,3,4]
-def Zrt : List (Nat × Nat × Nat) := [(0,0,1),(1,1,3),(2,3,7),(3,0,8),(4,12,28)]
-set_option maxHeartbeats 0 in
-lemma Zjc : Zv ZbT Zdi Zrt = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma ZuF : Zc true Zdi ZbT (4294901760,6,[0,1,2,3],false) := Zk (w := 16) Zjc Zdf Zly (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def ZlE : List ZB := [(4294901760,6,[0,1,2,3],false)]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zqe : ∀ p ∈ ZlE, Zc true Zdi ZbT p := by
-  intro p hp
-  simp only [ZlE, List.mem_cons, List.not_mem_nil, or_false] at hp
-  subst p
-  exact ZuF
-set_option maxRecDepth 16384 in
-def ZAv : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
-set_option maxRecDepth 16384 in
-def Zjd : ZH := (ZAv.map (ZK true ZlE),[],[[]],[1,5,7,8,9,10,12,13,14,15,17,21,23,24,25,26],[0,2,3,4,6,11,16,18,19,20,22,27,28,29,30,31])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZyD : ZE true Zdi ZbT Zjd := Zy (Zt Zqe (by decide +kernel)) (by decide +kernel)
-def ZyE : List Nat := [2,32,128,256,512,1024,4096,8192,16384,32768,131072,2097152,8388608,16777216,33554432,67108864]
-def ZyF : List Nat := [1,4,8,16,64,2048,65536,262144,524288,1048576,4194304,134217728,268435456,536870912,1073741824,2147483648]
-def ZuG := Zf Zjd.cuts
-def ZuH := Zf (Zjd.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZuI : ZD true Zdi ZbT Zrt Zjd 1 1 65535 16 16 65536 (ofL [281479271743489,4503668347895824,72058693566333184,17592454483968,1]) (ofL [1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,65535]) ZyE ZyF ZuG ZuH := Zu Zjc ZyD (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZAw : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zhr : List (List Nat) := [[w1,w2,w4,w5,w0]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZuJ : Zr true ZbT 6 Zhr := Zi (nl := 0) (nx := []) (Zb ZAw 2 [126944]) ZuI (Zq true ZbT 5) rfl rfl (by decide +kernel)
-def ZBW := Zf Zhr
-set_option maxRecDepth 16384 in
-lemma ZBX : 1 = Zhr.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZAx : ZN true Zdi ZbT 7 := Zs Zjc ZuJ (by decide +kernel)
-
-def ZbU : Nat := 12304021926451391168
+def ZbU : Nat := 550010496986777506
 def Zdj : List Nat := [0,1,2,3]
-def Zru : List (Nat × Nat × Nat) := [(0,8,9),(1,4,6),(2,2,6),(3,1,9)]
+def ZtU : List (Nat × Nat × Nat) := [(0,0,1),(1,1,3),(2,3,7),(3,0,8)]
 set_option maxHeartbeats 0 in
-lemma Zed : Zv ZbU Zdj Zru = true := by decide +kernel
+lemma ZiT : Zx ZbU Zdj ZtU = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma ZuK : Zc true Zdj ZbU (61680,3,[0,1,3],false) := Zk (w := 4) Zed Zbg ZbM (by decide +kernel)
+lemma ZwH : Zd true Zdj ZbU (52428,5,[0,2,3],false) := Zo (w := 2) ZiT Zdz ZjP (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def ZlF : List ZB := [(61680,3,[0,1,3],false)]
+def Zlq : List ZG := [(52428,5,[0,2,3],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zqf : ∀ p ∈ ZlF, Zc true Zdj ZbU p := by
+lemma ZsX : ∀ p ∈ Zlq, Zd true Zdj ZbU p := by
   intro p hp
-  simp only [ZlF, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [Zlq, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst p
-  exact ZuK
+  exact ZwH
 set_option maxRecDepth 16384 in
-def ZAy : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
+def ZBy : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
 set_option maxRecDepth 16384 in
-def Zje : ZH := (ZAy.map (ZK true ZlF),[],[[]],[6,7,9,11,13,15],[0,1,2,3,4,5,8,10,12,14])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZyG : ZE true Zdj ZbU Zje := Zy (Zt Zqf (by decide +kernel)) (by decide +kernel)
-def ZyH : List Nat := [64,128,512,2048,8192,32768]
-def ZyI : List Nat := [1,2,4,8,16,32,256,1024,4096,16384]
-def ZuL := Zf Zje.cuts
-def ZuM := Zf (Zje.kws.map Zw)
+def ZiU : ZL := (ZBy.map (ZM true Zlq),[],[[]],[1,5,7,8,9,10],[0,2,3,4,6,11,12,13,14,15])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZuN : ZD true Zdj ZbU Zru Zje 1 1 1023 6 10 1024 1127000493261825 1152921504606846975 ZyH ZyI ZuL ZuM := Zu Zed ZyG (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZAz : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zhs : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZuO : Zr true ZbU 3 Zhs := Zi (nl := 0) (nx := []) (Zb ZAz 1 [0]) ZuN (Zq true ZbU 2) rfl rfl (by decide +kernel)
-def ZBY := Zf Zhs
-set_option maxRecDepth 16384 in
-lemma ZBZ : 1 = Zhs.length := rfl
+lemma ZAc : ZH true Zdj ZbU ZiU := ZF (Zw ZsX (by decide +kernel)) (by decide +kernel)
+def ZAd : List Nat := [2,32,128,256,512,1024]
+def ZAe : List Nat := [1,4,8,16,64,2048,4096,8192,16384,32768]
+def ZwI := Zg ZiU.cuts
+def ZwJ := Zg (ZiU.kws.map Zy)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zrv : ZN true Zdj ZbU 4 := Zs Zed ZuO (by decide +kernel)
+lemma ZwK : ZJ true Zdj ZbU ZtU ZiU 1 1 1023 6 10 1024 1127000493261825 1152921504606846975 ZAd ZAe ZwI ZwJ := ZA ZiT ZAc (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBz : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def Zhm : List (List Nat) := [[w1,w2,w4,w5]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZwL : Zq true ZbU 5 Zhm := Zj (nl := 0) (nx := []) (Zb ZBz 2 [45024]) ZwK (Zr true ZbU 4) rfl rfl (by decide +kernel)
+def ZCG := Zg Zhm
+set_option maxRecDepth 16384 in
+lemma ZCH : 1 = Zhm.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZBA : ZS true Zdj ZbU 6 := Zt ZiT ZwL (by decide +kernel)
 
-def ZbV : Nat := 16909539685719261376
-def Zdk : List Nat := [0,1,2,3,4]
-def Zrw : List (Nat × Nat × Nat) := [(0,16,17),(1,4,6),(2,2,6),(3,22,30),(4,1,17)]
+def ZbV : Nat := 1079191527864536826
+def Zdk : List Nat := [0,1,2,3]
+def ZtV : List (Nat × Nat × Nat) := [(0,0,1),(1,8,10),(2,0,4),(3,2,10)]
 set_option maxHeartbeats 0 in
-lemma Zjf : Zv ZbV Zdk Zrw = true := by decide +kernel
+lemma ZiV : Zx ZbV Zdk ZtV = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma ZuP : Zc true Zdk ZbV (16711935,4,[0,1,2,4],false) := Zk (w := 0) Zjf Zed Zrv (by decide +kernel)
+lemma ZwM : Zd true Zdk ZbV (52428,4,[0,2,3],false) := Zo (w := 2) ZiV Zed ZtQ (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def ZlG : List ZB := [(16711935,4,[0,1,2,4],false)]
+def Zlr : List ZG := [(52428,4,[0,2,3],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zqg : ∀ p ∈ ZlG, Zc true Zdk ZbV p := by
+lemma ZsY : ∀ p ∈ Zlr, Zd true Zdk ZbV p := by
   intro p hp
-  simp only [ZlG, List.mem_cons, List.not_mem_nil, or_false] at hp
+  simp only [Zlr, List.mem_cons, List.not_mem_nil, or_false] at hp
   subst p
-  exact ZuP
+  exact ZwM
 set_option maxRecDepth 16384 in
-def ZAA : List (Nat × List (Nat × Nat × Nat)) := [(0,[(0,1,2)])]
+def ZBB : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
 set_option maxRecDepth 16384 in
-def Zjg : ZH := (ZAA.map (ZK true ZlG),[],[[]],[6,7,14,15,17,19,21,23,25,27,29,30,31],[0,1,2,3,4,5,8,9,10,11,12,13,16,18,20,22,24,26,28])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZyJ : ZE true Zdk ZbV Zjg := Zy (Zt Zqg (by decide +kernel)) (by decide +kernel)
-def ZyK : List Nat := [64,128,16384,32768,131072,524288,2097152,8388608,33554432,134217728,536870912,1073741824,2147483648]
-def ZyL : List Nat := [1,2,4,8,16,32,256,512,1024,2048,4096,8192,65536,262144,1048576,4194304,16777216,67108864,268435456]
-def ZuQ := Zf Zjg.cuts
-def ZuR := Zf (Zjg.kws.map Zw)
+def ZiW : ZL := (ZBB.map (ZM true Zlr),[],[[]],[1,3,4,5,6,7,9,10,11],[0,2,8,12,13,14,15])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZuS : ZD true Zdk ZbV Zrw Zjg 1 1 524287 13 19 524288 (ofL [144115462954287105,18014432869285888,2251804108660736,281475513582592]) (ofL [1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,127]) ZyK ZyL ZuQ ZuR := Zu Zjf ZyJ (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZAB : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zht : List (List Nat) := [[w1,w2,w4,w5,w0]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZuT : Zr true ZbV 4 Zht := Zi (nl := 0) (nx := []) (Zb ZAB 1 [0]) ZuS (Zq true ZbV 3) rfl rfl (by decide +kernel)
-def ZCa := Zf Zht
-set_option maxRecDepth 16384 in
-lemma ZCb : 1 = Zht.length := rfl
+lemma ZAf : ZH true Zdk ZbV ZiW := ZF (Zw ZsY (by decide +kernel)) (by decide +kernel)
+def ZAg : List Nat := [2,8,16,32,64,128,512,1024,2048]
+def ZAh : List Nat := [1,4,256,4096,8192,16384,32768]
+def ZwN := Zg ZiW.cuts
+def ZwO := Zg (ZiW.kws.map Zy)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZAC : ZN true Zdk ZbV 5 := Zs Zjf ZuT (by decide +kernel)
+lemma ZwP : ZJ true Zdk ZbV ZtV ZiW 1 1 127 9 7 128 72624976668147841 9223372036854775807 ZAg ZAh ZwN ZwO := ZA ZiV ZAf (by decide +kernel)
+set_option maxRecDepth 16384 in
+def ZBC : List (List Nat) := [[0]]
+set_option maxRecDepth 16384 in
+def Zhn : List (List Nat) := [[w1,w2,w4,w5]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZwQ : Zq true ZbV 4 Zhn := Zj (nl := 0) (nx := []) (Zb ZBC 2 [1504]) ZwP (Zr true ZbV 3) rfl rfl (by decide +kernel)
+def ZCI := Zg Zhn
+set_option maxRecDepth 16384 in
+lemma ZCJ : 1 = Zhn.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZBD : ZS true Zdk ZbV 5 := Zt ZiV ZwQ (by decide +kernel)
 
-def ZbW : Nat := 36010028020264686
-def Zdl : List Nat := [0,1,2,3,4]
-def Zrx : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,19,23),(3,16,24),(4,0,16)]
+def Zac : Nat := 17994658843979276
+def Zat : List Nat := [0,1,2,3,4]
+def ZtW : List (Nat × Nat × Nat) := [(0,8,9),(1,0,2),(2,2,6),(3,1,9),(4,0,16)]
 set_option maxHeartbeats 0 in
-lemma Zjh : Zv ZbW Zdl Zrx = true := by decide +kernel
+lemma ZaI : Zx Zac Zat ZtW = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma ZuU : Zc true Zdl ZbW (16711935,6,[0,1,4,2],false) := Zk (w := 0) Zjh Zdb Zls (by decide +kernel)
+lemma ZwR : Zd true Zat Zac (4042322160,6,[0,3,1,4],false) := Zo (w := 4) ZaI ZjS ZyJ (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma ZwS : Zd true Zat Zac (1431655765,6,[1,2,3,4],false) := Zo (w := 0) ZaI ZiT ZBA (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma ZwT : Zd true Zat Zac (2863311530,6,[1,2,3,4],false) := Zo (w := 1) ZaI ZbT ZtT (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma ZwU : Zd true Zat Zac (252645135,5,[1,0,4,3],false) := Zo (w := 0) ZaI ZiV ZBD (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma ZwV : Zd true Zat Zac (50529027,4,[0,4,3],false) := Zo (w := 0) ZaI ZjW ZyW (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma ZwW : Zd true Zat Zac (1145324612,3,[4,2,3],true) := Zo (w := 2) ZaI Zbh ZbN (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma ZwX : Zd true Zat Zac (2290649224,3,[4,2,3],true) := Zo (w := 3) ZaI Zbh ZbN (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma ZwY : Zd true Zat Zac (65535,4,[3,1,0,2],false) := Zo (w := 0) ZaI Zea Zli (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma ZwZ : Zd true Zat Zac (5570645,3,[4,1,2],false) := Zo (w := 0) ZaI Zam Zas (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zxa : Zd true Zat Zac (11141290,3,[4,1,2],false) := Zo (w := 1) ZaI Zam Zas (by decide +kernel)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-def ZlH : List ZB := [(16711935,6,[0,1,4,2],false)]
+def Zls : List ZG := [(4042322160,6,[0,3,1,4],false),(1431655765,6,[1,2,3,4],false),(2863311530,6,[1,2,3,4],false),(252645135,5,[1,0,4,3],false),(50529027,4,[0,4,3],false),(1145324612,3,[4,2,3],true),(2290649224,3,[4,2,3],true),(65535,4,[3,1,0,2],false),(5570645,3,[4,1,2],false),(11141290,3,[4,1,2],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zqh : ∀ p ∈ ZlH, Zc true Zdl ZbW p := by
+lemma ZsZ : ∀ p ∈ Zls, Zd true Zat Zac p := by
   intro p hp
-  simp only [ZlH, List.mem_cons, List.not_mem_nil, or_false] at hp
-  subst p
-  exact ZuU
+  simp only [Zls, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact ZwR
+  · exact ZwS
+  · exact ZwT
+  · exact ZwU
+  · exact ZwV
+  · exact ZwW
+  · exact ZwX
+  · exact ZwY
+  · exact ZwZ
+  · exact Zxa
 set_option maxRecDepth 16384 in
-def ZAD : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
+def ZBE : List (Nat × List (Nat × Nat × Nat)) := [(0,[(1,0,2)]),(0,[]),(1,[]),(2,[]),(1,[(0,0,1)]),(2,[(0,0,1)]),(3,[]),(2,[(0,0,1),(1,2,4)]),(1,[(0,0,1),(1,2,4)]),(4,[]),(1,[(0,0,1),(1,0,3)]),(2,[(0,0,1),(1,0,3)]),(5,[]),(2,[(1,0,2)]),(6,[]),(0,[(1,1,2)]),(7,[]),(0,[(2,1,2)]),(0,[(1,2,3)]),(8,[]),(0,[(3,2,3)]),(1,[(2,1,2)]),(2,[(2,1,2)]),(1,[(2,1,2),(3,2,3)]),(9,[]),(0,[(0,1,3)]),(2,[(1,2,3)]),(1,[(1,2,3)]),(0,[(1,1,3)]),(0,[(2,1,3)]),(2,[(3,2,3)]),(1,[(3,2,3)]),(0,[(3,1,3)])]
 set_option maxRecDepth 16384 in
-def Zji : ZH := (ZAD.map (ZK true ZlH),[],[[]],[1,2,3,5,6,7,9,10,11,13,14,15,16,17,18,19,20,21,22],[0,4,8,12,23,24,25,26,27,28,29,30,31])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZyM : ZE true Zdl ZbW Zji := Zy (Zt Zqh (by decide +kernel)) (by decide +kernel)
-def ZyN : List Nat := [2,4,8,32,64,128,512,1024,2048,8192,16384,32768,65536,131072,262144,524288,1048576,2097152,4194304]
-def ZyO : List Nat := [1,16,256,4096,8388608,16777216,33554432,67108864,134217728,268435456,536870912,1073741824,2147483648]
-def ZuV := Zf Zji.cuts
-def ZuW := Zf (Zji.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZuX : ZD true Zdl ZbW Zrx Zji 1 1 8191 19 13 8192 (ofL [4504149450301441,144132782409646112,563018681287680,18016597801205764]) (ofL [1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,127]) ZyN ZyO ZuV ZuW := Zu Zjh ZyM (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZAE : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zhu : List (List Nat) := [[w1,w2,w4,w5,w0]]
+def ZiX : ZL := (ZBE.map (ZM true Zls),[],[[]],[2,3,9,10,11,13,14,15,16,17,18,19,20,21],[0,1,4,5,6,7,8,12,22,23,24,25,26,27,28,29,30,31])
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZuY : Zr true ZbW 6 Zhu := Zi (nl := 0) (nx := []) (Zb ZAE 2 [135136]) ZuX (Zq true ZbW 5) rfl rfl (by decide +kernel)
-def ZCc := Zf Zhu
-set_option maxRecDepth 16384 in
-lemma ZCd : 1 = Zhu.length := rfl
+lemma ZAi : ZH true Zat Zac ZiX := ZF (Zw ZsZ (by decide +kernel)) (by decide +kernel)
+def ZAj : List Nat := [4,8,512,1024,2048,8192,16384,32768,65536,131072,262144,524288,1048576,2097152]
+def ZAk : List Nat := [1,2,16,32,64,128,256,4096,4194304,8388608,16777216,33554432,67108864,134217728,268435456,536870912,1073741824,2147483648]
+def Zxb := Zg ZiX.cuts
+def Zxc := Zg (ZiX.kws.map Zy)
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma ZAF : ZN true Zdl ZbW 7 := Zs Zjh ZuY (by decide +kernel)
+lemma Zce : ZJ true Zat Zac ZtW ZiX 33 33 262143 14 18 262144 (ofL [18014467229220865,281476050456576,4398063288384,18014467229220865]) (ofL [1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,4095]) ZAj ZAk Zxb Zxc := ZA ZaI ZAi (by decide +kernel)
+set_option maxRecDepth 16384 in
+def Zee : List (List Nat) := [[9,12,19,16,5,1,4,2,14,3,24,33,13,27,30,22],[26,21,34,0,28,36,35,37,38,29,31,32,25,39,40,8],[7,41,42,15,18,23,11,6,10,46,17,45,20,47,48,43],[44]]
+set_option maxRecDepth 16384 in
+def Zho : List (List Nat) := [[w71,w1,w124,w24]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zxd : Zq true Zac 3 Zho := Zj (nl := 0) (nx := []) (Zb Zee 0 []) Zce (Zr true Zac 2) rfl rfl (by decide +kernel)
+def Zxe := Zg Zho
+set_option maxRecDepth 16384 in
+lemma Zxf : 1 = Zho.length := rfl
+set_option maxRecDepth 16384 in
+def Zhp : List (List Nat) := [[w71,w1,w77,w5,w24],[w1,w77,w32,w5,w24],[w71,w238,w1,w2,w4],[w71,w1,w2,w124,w0],[w1,w2,w124,w0,w42],[w1,w5,w124,w0,w24],[w1,0xc0c0ffc0c0c0ffc0,w2,w5,w0],[w1,w2,w5,0xffc0c0c0ffc0c0c0,w0]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zxg : Zq true Zac 4 Zhp := Zj (nl := 1) (nx := Zxe) (Zb Zee 2 [3595]) Zce Zxd Zxf rfl (by decide +kernel)
+def Zxh := Zg Zhp
+set_option maxRecDepth 16384 in
+lemma Zxi : 8 = Zhp.length := rfl
+set_option maxRecDepth 16384 in
+def Zhq : List (List Nat) := [[w71,w122,w1,w2,w4,w5],[w71,w1,w77,w2,w5,w0],[w71,w1,w2,w4,w5,w24],[w140,w21,w1,w2,w5,w0],[w140,w1,w2,w5,w0,w42],[w21,w1,w77,w2,w5,w0],[w1,w77,w2,w32,w5,w0],[w1,w77,w2,w5,w0,w42],[w1,w77,w5,w0,w24],[w1,w2,w4,w32,w5,w24],[w156,w1,w2,w4,w5,w0],[w238,w1,w2,w4,w5,w0],[w1,w2,w4,w5,0xff33ff00ff33ff00,w0],[w1,w2,w4,w5,w0,w138],[w1,w2,w5,w124,w0],[w1,w4,w5,w187,w0]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zxj : Zq true Zac 5 Zhq := Zj (nl := 8) (nx := Zxh) (Zb Zee 85 [0x4bbb0b00bab02c46,0x3c6401144b2acac,0xbcbcdc00cb467b01,0x7b000b7b100db0e1,0x541bb105014410,0xc5c5c4c5c4c00411,0xeaabcb0e0db1e04,0x110e288]) Zce Zxg Zxi rfl (by decide +kernel)
+def Zxk := Zg Zhq
+set_option maxRecDepth 16384 in
+lemma Zxl : 16 = Zhq.length := rfl
+set_option maxRecDepth 16384 in
+def Zhr : List (List Nat) := [[w71,w1,w2,w4,w5,w0],[w140,w1,w2,w5,w0],[w21,w1,w2,w4,w5,w0],[w53,w1,w2,w4,w5,w0],[w122,w1,w2,w4,w5,w0],[w1,w77,w2,w5,w0],[w1,w2,w4,w32,w5,w0],[w1,w2,w4,w5,w46,w0],[w1,w2,w4,w5,w0,w24],[w1,w2,w4,w5,w0,w42]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zxm : Zq true Zac 6 Zhr := Zj (nl := 16) (nx := Zxk) (Zb Zee 270 [0xeeb00112240e2622,0xa0e2a5b0e2cccc21,0xbe032e20bbbeb7b2,0x6b6b2e4b2e6b7e05,0xefb2e3bab2cb25e0,0xb335b30e0c001100,0xc0cdb33b3bfbfb3,0x2e140e16113233ab,0x80e131ec12e00e8b,0x611990e10fc03e18,0x210d10e00e8b1e1,0xb301d03e18811e,0x2d2e0662e42e69e,0xadb7b3c2c0e06cae,0x1c2c31ea62241e2,0x1e1c337c10203d21,0xe10e1b0e3233e202,0xe1001e13e1b60e80,0xd13008c8c4e08c01,0x1161141e1881e14,0x4e09c0e11e00e16c,0xb005d112bb7c9c9c,0xb5b4e2b5b5b2b2b5,0xe9bcb9b10109b3c5,0x220e32321]) Zce Zxj Zxl rfl (by decide +kernel)
+def Zxn := Zg Zhr
+set_option maxRecDepth 16384 in
+lemma Zxo : 10 = Zhr.length := rfl
+set_option maxRecDepth 16384 in
+def Zhs : List (List Nat) := [[w1,w2,w4,w5,w0]]
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zxp : Zq true Zac 7 Zhs := Zj (nl := 10) (nx := Zxn) (Zb Zee 29 [0xe5db5772e98e71e9,0x1e5cb06c0ab03c01,0xbb0b7c2c2e57b]) Zce Zxm Zxo rfl (by decide +kernel)
+def ZCK := Zg Zhs
+set_option maxRecDepth 16384 in
+lemma ZCL : 1 = Zhs.length := rfl
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma ZBF : ZS true Zat Zac 8 := Zt ZaI Zxp (by decide +kernel)
 
-def ZcB : Nat := 12163282290579646668
-def Zee : List Nat := [0,1,2,3]
-def Zry : List (Nat × Nat × Nat) := [(0,10,11),(1,0,2),(2,9,13),(3,2,10)]
+def Zf : Nat := 508887990328557738
 set_option maxHeartbeats 0 in
-lemma Zjj : Zv ZcB Zee Zry = true := by decide +kernel
-set_option maxRecDepth 16384 in
+lemma Zkx : Zf < 2 ^ 64 := by decide +kernel
 set_option maxHeartbeats 0 in
-def Zrz : List ZB := []
-lemma Zqi : ∀ p ∈ Zrz, Zc true Zee ZcB p := fun _ h => by cases h
-set_option maxRecDepth 16384 in
-def ZAG : List (Nat × List (Nat × Nat × Nat)) := []
-set_option maxRecDepth 16384 in
-def Zjk : ZH := (ZAG.map (ZK true Zrz),[],[[]],[2,3,6,7,11,13,15],[0,1,4,5,8,9,10,12,14])
-set_option maxRecDepth 16384 in
+lemma Zky : ZaN Zf stop_T = true := by decide +kernel
 set_option maxHeartbeats 0 in
-lemma ZyP : ZE true Zee ZcB Zjk := Zy (Zt Zqi (by decide +kernel)) (by decide +kernel)
-def ZyQ : List Nat := [4,8,64,128,2048,8192,32768]
-def ZyR : List Nat := [1,2,16,32,256,512,1024,4096,16384]
-def ZuZ := Zf Zjk.cuts
-def Zva := Zf (Zjk.kws.map Zw)
-set_option maxRecDepth 16384 in
+lemma Zxq : Zd true stop_R stop_T (18014673391583296,3,[4,5],false) := Zo (w := 6) stop_B Zcq ZdB (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma Zvb : ZD true Zee ZcB Zry Zjk 0 0 511 7 9 512 18049651735527937 9223372036854775807 ZyQ ZyR ZuZ Zva := Zu Zjj ZyP (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZAH : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zhv : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
+lemma Zxr : Zd true stop_R stop_T (1080880403243335680,5,[0,1,4],false) := Zo (w := 40) stop_B Zdy ZjH (by decide +kernel)
 set_option maxHeartbeats 0 in
-lemma Zvc : Zr true ZcB 3 Zhv := Zi (nl := 0) (nx := []) (Zb ZAH 0 []) Zvb (Zq true ZcB 2) rfl rfl (by decide +kernel)
-def ZCe := Zf Zhv
+lemma Zxs : Zd true stop_R stop_T (3458817291183992832,5,[0,5,4],false) := Zo (w := 12) stop_B Zdz ZjP (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zxt : Zd true stop_R stop_T (2459528347070365696,3,[2,3,5],true) := Zo (w := 17) stop_B Zbh ZbN (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zxu : Zd true stop_R stop_T (18374966859414961920,9,[5,1,2,0,4],false) := Zo (w := 8) stop_B Zah ZtB (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zxv : Zd true stop_R stop_T (1085102592571150095,8,[5,4,1,0,3],false) := Zo (w := 0) stop_B Zbj ZBm (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zxw : Zd true stop_R stop_T (50529027,3,[4,0,3],false) := Zo (w := 0) stop_B Zam Zas (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zxx : Zd true stop_R stop_T (12297829382473034410,6,[4,2,3,1,5],true) := Zo (w := 1) stop_B Zcw ZBu (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zxy : Zd true stop_R stop_T (868082074056920076,5,[5,4,0,3],false) := Zo (w := 2) stop_B Zdg ZtI (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zxz : Zd true stop_R stop_T (23925738092625920,3,[1,4,2],false) := Zo (w := 32) stop_B Zam Zas (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zta : Zd true stop_R stop_T (9259542123273814144,3,[4,3,5],true) := Zo (w := 7) stop_B Zbh ZbN (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Ztb : Zd true stop_R stop_T (202116108,3,[4,0,3],false) := Zo (w := 2) stop_B Zam Zas (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Ztc : Zd true stop_R stop_T (13889313184910721216,6,[0,3,5,4],false) := Zo (w := 6) stop_B ZbT ZtT (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Ztd : Zd true stop_R stop_T (13835269164735971328,4,[5,0,4],false) := Zo (w := 14) stop_B Zdd Zle (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zte : Zd true stop_R stop_T (16557098929935,4,[5,0,1,3],false) := Zo (w := 0) stop_B Zea Zli (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Ztf : Zd true stop_R stop_T (17361641481138401520,8,[1,0,3,5,4],false) := Zo (w := 4) stop_B ZaI ZBF (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Ztg : Zd true stop_R stop_T (14355442855575552,3,[0,4,2],false) := Zo (w := 32) stop_B Zam Zas (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zth : Zd true stop_R stop_T (18374686483949813760,4,[0,2,5,1],true) := Zo (w := 24) stop_B Zka ZsC (by decide +kernel)
+set_option maxHeartbeats 0 in
+lemma Zti : Zd true stop_R stop_T (3233857728,3,[4,0,3],false) := Zo (w := 6) stop_B Zam Zas (by decide +kernel)
 set_option maxRecDepth 16384 in
-lemma ZCf : 1 = Zhv.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZrA : ZN true Zee ZcB 4 := Zs Zjj Zvc (by decide +kernel)
-
-def ZbX : Nat := 9867537350239750384
-def Zdm : List Nat := [0,1,2,3]
-def ZrB : List (Nat × Nat × Nat) := [(0,10,11),(1,9,11),(2,0,4),(3,3,11)]
-set_option maxHeartbeats 0 in
-lemma Zjl : Zv ZbX Zdm ZrB = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma Zvd : Zc true Zdm ZbX (52428,3,[0,2,3],false) := Zk (w := 2) Zjl Zbg ZbM (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def ZlI : List ZB := [(52428,3,[0,2,3],false)]
+def Zlt : List ZG := [(18014673391583296,3,[4,5],false),(1080880403243335680,5,[0,1,4],false),(3458817291183992832,5,[0,5,4],false),(2459528347070365696,3,[2,3,5],true),(18374966859414961920,9,[5,1,2,0,4],false),(1085102592571150095,8,[5,4,1,0,3],false),(50529027,3,[4,0,3],false),(12297829382473034410,6,[4,2,3,1,5],true),(868082074056920076,5,[5,4,0,3],false),(23925738092625920,3,[1,4,2],false),(9259542123273814144,3,[4,3,5],true),(202116108,3,[4,0,3],false),(13889313184910721216,6,[0,3,5,4],false),(13835269164735971328,4,[5,0,4],false),(16557098929935,4,[5,0,1,3],false),(17361641481138401520,8,[1,0,3,5,4],false),(14355442855575552,3,[0,4,2],false),(18374686483949813760,4,[0,2,5,1],true),(3233857728,3,[4,0,3],false)]
 set_option maxRecDepth 16384 in
 set_option maxHeartbeats 0 in
-lemma Zqj : ∀ p ∈ ZlI, Zc true Zdm ZbX p := by
+lemma Ztj : ∀ p ∈ Zlt, Zd true stop_R stop_T p := by
   intro p hp
-  simp only [ZlI, List.mem_cons, List.not_mem_nil, or_false] at hp
-  subst p
-  exact Zvd
-set_option maxRecDepth 16384 in
-def ZAI : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
-set_option maxRecDepth 16384 in
-def Zjm : ZH := (ZAI.map (ZK true ZlI),[],[[]],[4,5,6,7,11,15],[0,1,2,3,8,9,10,12,13,14])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZyS : ZE true Zdm ZbX Zjm := Zy (Zt Zqj (by decide +kernel)) (by decide +kernel)
-def ZyT : List Nat := [16,32,64,128,2048,32768]
-def ZyU : List Nat := [1,2,4,8,256,512,1024,4096,8192,16384]
-def Zve := Zf Zjm.cuts
-def Zvf := Zf (Zjm.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zvg : ZD true Zdm ZbX ZrB Zjm 1 1 1023 6 10 1024 1127000493261825 1152921504606846975 ZyT ZyU Zve Zvf := Zu Zjl ZyS (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZAJ : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zhw : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zvh : Zr true ZbX 3 Zhw := Zi (nl := 0) (nx := []) (Zb ZAJ 1 [0]) Zvg (Zq true ZbX 2) rfl rfl (by decide +kernel)
-def ZCg := Zf Zhw
-set_option maxRecDepth 16384 in
-lemma ZCh : 1 = Zhw.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZAK : ZN true Zdm ZbX 4 := Zs Zjl Zvh (by decide +kernel)
-
-def ZaO : Nat := 12144221311614906608
-def Zbz : List Nat := [0,1,2,3,4]
-def ZrC : List (Nat × Nat × Nat) := [(0,18,19),(1,17,19),(2,0,4),(3,21,29),(4,3,19)]
-set_option maxHeartbeats 0 in
-lemma ZcC : Zv ZaO Zbz ZrC = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma Zvi : Zc true Zbz ZaO (2863311530,4,[2,1,4,3],false) := Zk (w := 1) ZcC ZgN Zln (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zvj : Zc true Zbz ZaO (4278255360,4,[0,2,1,4],false) := Zk (w := 8) ZcC Zjj ZrA (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zvk : Zc true Zbz ZaO (16711935,4,[0,1,2,4],false) := Zk (w := 0) ZcC Zjl ZAK (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zvl : Zc true Zbz ZaO (13369548,3,[0,2,4],false) := Zk (w := 2) ZcC Zbg ZbM (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def ZlJ : List ZB := [(2863311530,4,[2,1,4,3],false),(4278255360,4,[0,2,1,4],false),(16711935,4,[0,1,2,4],false),(13369548,3,[0,2,4],false)]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zqk : ∀ p ∈ ZlJ, Zc true Zbz ZaO p := by
-  intro p hp
-  simp only [ZlJ, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl
-  · exact Zvi
-  · exact Zvj
-  · exact Zvk
-  · exact Zvl
-set_option maxRecDepth 16384 in
-def ZAL : List (Nat × List (Nat × Nat × Nat)) := [(0,[]),(1,[]),(2,[]),(3,[])]
-set_option maxRecDepth 16384 in
-def Zjn : ZH := (ZAL.map (ZK true ZlJ),[],[[]],[4,5,6,7,12,13,14,15,19,23,27,29,31],[0,1,2,3,8,9,10,11,16,17,18,20,21,22,24,25,26,28,30])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZyV : ZE true Zbz ZaO Zjn := Zy (Zt Zqk (by decide +kernel)) (by decide +kernel)
-def ZyW : List Nat := [16,32,64,128,4096,8192,16384,32768,524288,8388608,134217728,536870912,2147483648]
-def ZyX : List Nat := [1,2,4,8,256,512,1024,2048,65536,131072,262144,1048576,2097152,4194304,16777216,33554432,67108864,268435456,1073741824]
-def Zvm := Zf Zjn.cuts
-def Zvn := Zf (Zjn.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZkN : ZD true Zbz ZaO ZrC Zjn 4 4 524287 13 19 524288 (ofL [144115462954287105,18014432869285888,2251804108660736,281475513582592]) (ofL [1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,127]) ZyW ZyX Zvm Zvn := Zu ZcC ZyV (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZrD : List (List Nat) := [[0,3,1,4,5,2]]
-set_option maxRecDepth 16384 in
-def Zhx : List (List Nat) := [[w15,w2,w4,w5,w0],[w1,w22,w4,w5,w0]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zvo : Zr true ZaO 4 Zhx := Zi (nl := 0) (nx := []) (Zb ZrD 0 []) ZkN (Zq true ZaO 3) rfl rfl (by decide +kernel)
-def Zvp := Zf Zhx
-set_option maxRecDepth 16384 in
-lemma Zvq : 2 = Zhx.length := rfl
-set_option maxRecDepth 16384 in
-def Zhy : List (List Nat) := [[w1,w2,w4,w5,w0]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zvr : Zr true ZaO 5 Zhy := Zi (nl := 2) (nx := Zvp) (Zb ZrD 12 [0x25211411031e0]) ZkN Zvo Zvq rfl (by decide +kernel)
-def ZCi := Zf Zhy
-set_option maxRecDepth 16384 in
-lemma ZCj : 1 = Zhy.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZAM : ZN true Zbz ZaO 6 := Zs ZcC Zvr (by decide +kernel)
-
-def ZbY : Nat := 4539134736135503614
-def Zdn : List Nat := [0,1,2,3]
-def ZrE : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,0,4),(3,6,14)]
-set_option maxHeartbeats 0 in
-lemma Zjo : Zv ZbY Zdn ZrE = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma Zvs : Zc true Zdn ZbY (65280,4,[0,1,2],false) := Zk (w := 8) Zjo ZcA ZiY (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def ZlK : List ZB := [(65280,4,[0,1,2],false)]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zql : ∀ p ∈ ZlK, Zc true Zdn ZbY p := by
-  intro p hp
-  simp only [ZlK, List.mem_cons, List.not_mem_nil, or_false] at hp
-  subst p
-  exact Zvs
-set_option maxRecDepth 16384 in
-def ZAN : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
-set_option maxRecDepth 16384 in
-def Zjp : ZH := (ZAN.map (ZK true ZlK),[],[[]],[1,2,3,4,5,6,7,9,10,11,12,13],[0,8,14,15])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZyY : ZE true Zdn ZbY Zjp := Zy (Zt Zql (by decide +kernel)) (by decide +kernel)
-def ZyZ : List Nat := [2,4,8,16,32,64,128,512,1024,2048,4096,8192]
-def Zza : List Nat := [1,256,16384,32768]
-def Zvt := Zf Zjp.cuts
-def Zvu := Zf (Zjp.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zvv : ZD true Zdn ZbY ZrE Zjp 1 1 15 12 4 16 18764998447377 281474976710655 ZyZ Zza Zvt Zvu := Zu Zjo ZyY (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZAO : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def Zhz : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zvw : Zr true ZbY 4 Zhz := Zi (nl := 0) (nx := []) (Zb ZAO 2 [1504]) Zvv (Zq true ZbY 3) rfl rfl (by decide +kernel)
-def ZCk := Zf Zhz
-set_option maxRecDepth 16384 in
-lemma ZCl : 1 = Zhz.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZAP : ZN true Zdn ZbY 5 := Zs Zjo Zvw (by decide +kernel)
-
-def ZaP : Nat := 538086671337892602
-def Zbj : List Nat := [0,1,2,3,4]
-def ZrF : List (Nat × Nat × Nat) := [(0,0,1),(1,17,19),(2,0,4),(3,4,12),(4,0,16)]
-set_option maxHeartbeats 0 in
-lemma ZbZ : Zv ZaP Zbj ZrF = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma Zvx : Zc true Zbj ZaP (13369548,4,[2,0,4],false) := Zk (w := 2) ZbZ ZcA ZiY (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zvy : Zc true Zbj ZaP (858993459,5,[0,4,2,3],false) := Zk (w := 0) ZbZ Zcz Zlv (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zvz : Zc true Zbj ZaP (983055,4,[0,4,1],false) := Zk (w := 0) ZbZ Zcu ZiK (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZvA : Zc true Zbj ZaP (286331153,3,[4,2,3],false) := Zk (w := 0) ZbZ Zak Zan (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZvB : Zc true Zbj ZaP (3435973836,6,[2,3,0,4],false) := Zk (w := 2) ZbZ Zby ZlB (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def ZlL : List ZB := [(13369548,4,[2,0,4],false),(858993459,5,[0,4,2,3],false),(983055,4,[0,4,1],false),(286331153,3,[4,2,3],false),(3435973836,6,[2,3,0,4],false)]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zqm : ∀ p ∈ ZlL, Zc true Zbj ZaP p := by
-  intro p hp
-  simp only [ZlL, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl
-  · exact Zvx
-  · exact Zvy
-  · exact Zvz
-  · exact ZvA
-  · exact ZvB
-set_option maxRecDepth 16384 in
-def ZAQ : List (Nat × List (Nat × Nat × Nat)) := [(0,[]),(1,[]),(2,[]),(3,[]),(4,[(1,2,3)]),(4,[(3,2,3)])]
-set_option maxRecDepth 16384 in
-def Zjq : ZH := (ZAQ.map (ZK true ZlL),[],[[]],[1,3,4,5,6,7,9,11,13,15,16,17,18,20,21,22,24,25,26],[0,2,8,10,12,14,19,23,27,28,29,30,31])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zzb : ZE true Zbj ZaP Zjq := Zy (Zt Zqm (by decide +kernel)) (by decide +kernel)
-def Zzc : List Nat := [2,8,16,32,64,128,512,2048,8192,32768,65536,131072,262144,1048576,2097152,4194304,16777216,33554432,67108864]
-def Zzd : List Nat := [1,4,256,1024,4096,16384,524288,8388608,134217728,268435456,536870912,1073741824,2147483648]
-def ZvC := Zf Zjq.cuts
-def ZvD := Zf (Zjq.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZvE : ZD true Zbj ZaP ZrF Zjq 6 6 8191 19 13 8192 (ofL [4504149450301441,144132782409646112,563018681287680,18016597801205764]) (ofL [1152921504606846975,1152921504606846975,1152921504606846975,1152921504606846975,127]) Zzc Zzd ZvC ZvD := Zu ZbZ Zzb (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZAR : List (List Nat) := [[2,5,1,0,3,4]]
-set_option maxRecDepth 16384 in
-def ZhA : List (List Nat) := [[w1,w2,w4,w5,w0]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZvF : Zr true ZaP 6 ZhA := Zi (nl := 0) (nx := []) (Zb ZAR 17 [0xe27e14545e0331e2,0x7e02e31]) ZvE (Zq true ZaP 5) rfl rfl (by decide +kernel)
-def ZCm := Zf ZhA
-set_option maxRecDepth 16384 in
-lemma ZCn : 1 = ZhA.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZAS : ZN true Zbj ZaP 7 := Zs ZbZ ZvF (by decide +kernel)
-
-def Zca : Nat := 552262331160725418
-def Zdo : List Nat := [0,1,2,3]
-def ZrG : List (Nat × Nat × Nat) := [(0,0,1),(1,9,11),(2,8,12),(3,0,8)]
-set_option maxHeartbeats 0 in
-lemma Zjr : Zv Zca Zdo ZrG = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma ZvG : Zc true Zdo Zca (3855,4,[0,3,1],false) := Zk (w := 0) Zjr Zcu ZiK (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def ZlM : List ZB := [(3855,4,[0,3,1],false)]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zqn : ∀ p ∈ ZlM, Zc true Zdo Zca p := by
-  intro p hp
-  simp only [ZlM, List.mem_cons, List.not_mem_nil, or_false] at hp
-  subst p
-  exact ZvG
-set_option maxRecDepth 16384 in
-def ZAT : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
-set_option maxRecDepth 16384 in
-def Zjs : ZH := (ZAT.map (ZK true ZlM),[],[[]],[1,3,5,7,8,9,10],[0,2,4,6,11,12,13,14,15])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zze : ZE true Zdo Zca Zjs := Zy (Zt Zqn (by decide +kernel)) (by decide +kernel)
-def Zzf : List Nat := [2,8,32,128,256,512,1024]
-def Zzg : List Nat := [1,4,16,64,2048,4096,8192,16384,32768]
-def ZvH := Zf Zjs.cuts
-def ZvI := Zf (Zjs.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZvJ : ZD true Zdo Zca ZrG Zjs 1 1 511 7 9 512 18049651735527937 9223372036854775807 Zzf Zzg ZvH ZvI := Zu Zjr Zze (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZAU : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def ZhB : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZvK : Zr true Zca 4 ZhB := Zi (nl := 0) (nx := []) (Zb ZAU 2 [1504]) ZvJ (Zq true Zca 3) rfl rfl (by decide +kernel)
-def ZCo := Zf ZhB
-set_option maxRecDepth 16384 in
-lemma ZCp : 1 = ZhB.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZAV : ZN true Zdo Zca 5 := Zs Zjr ZvK (by decide +kernel)
-
-def Zcb : Nat := 3381691970726276846
-def Zdp : List Nat := [0,1,2,3]
-def ZrH : List (Nat × Nat × Nat) := [(0,0,1),(1,0,2),(2,10,14),(3,6,14)]
-set_option maxHeartbeats 0 in
-lemma Zjt : Zv Zcb Zdp ZrH = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma ZvL : Zc true Zdp Zcb (65280,3,[0,1,2],false) := Zk (w := 8) Zjt Zak Zan (by decide +kernel)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-def ZlN : List ZB := [(65280,3,[0,1,2],false)]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zqo : ∀ p ∈ ZlN, Zc true Zdp Zcb p := by
-  intro p hp
-  simp only [ZlN, List.mem_cons, List.not_mem_nil, or_false] at hp
-  subst p
-  exact ZvL
-set_option maxRecDepth 16384 in
-def ZAW : List (Nat × List (Nat × Nat × Nat)) := [(0,[])]
-set_option maxRecDepth 16384 in
-def Zju : ZH := (ZAW.map (ZK true ZlN),[],[[]],[1,2,3,5,6,7,9,10,11,13],[0,4,8,12,14,15])
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zzh : ZE true Zdp Zcb Zju := Zy (Zt Zqo (by decide +kernel)) (by decide +kernel)
-def Zzi : List Nat := [2,4,8,32,64,128,512,1024,2048,8192]
-def Zzj : List Nat := [1,16,256,4096,16384,32768]
-def ZvM := Zf Zju.cuts
-def ZvN := Zf (Zju.kws.map Zw)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZvO : ZD true Zdp Zcb ZrH Zju 1 1 63 10 6 64 18300341342965825 1152921504606846975 Zzi Zzj ZvM ZvN := Zu Zjt Zzh (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZAX : List (List Nat) := [[0]]
-set_option maxRecDepth 16384 in
-def ZhC : List (List Nat) := [[w1,w2,w4,w5]]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZvP : Zr true Zcb 3 ZhC := Zi (nl := 0) (nx := []) (Zb ZAX 1 [0]) ZvO (Zq true Zcb 2) rfl rfl (by decide +kernel)
-def ZCq := Zf ZhC
-set_option maxRecDepth 16384 in
-lemma ZCr : 1 = ZhC.length := rfl
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZAY : ZN true Zdp Zcb 4 := Zs Zjt ZvP (by decide +kernel)
-
-def Zg : Nat := 508887990328557738
-set_option maxHeartbeats 0 in
-lemma ZvQ : Zg < 2 ^ 64 := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma ZvR : ZaY Zg stop_T = true := by decide +kernel
-set_option maxHeartbeats 0 in
-lemma ZvS : Zc true stop_R stop_T (1085102592571150095,8,[5,4,1,0,3],false) := Zk (w := 0) stop_B Zbi ZAl (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZvT : Zc true stop_R stop_T (17361641481138401520,8,[1,0,3,5,4],false) := Zk (w := 4) stop_B ZaH ZAu (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZvU : Zc true stop_R stop_T (18374966859414961920,9,[5,1,2,0,4],false) := Zk (w := 8) stop_B Zah Zre (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZvV : Zc true stop_R stop_T (3689348814741910323,7,[0,3,5,4,2],false) := Zk (w := 0) stop_B Zjc ZAx (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZvW : Zc true stop_R stop_T (23925738098196565,5,[1,4,5,2],false) := Zk (w := 0) stop_B Zko ZxD (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZvX : Zc true stop_R stop_T (18446462603027742720,5,[2,0,3,1,5],true) := Zk (w := 16) stop_B Zjf ZAC (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZvY : Zc true stop_R stop_T (12297641735351828480,4,[3,2,5,1],true) := Zk (w := 17) stop_B ZgN Zln (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZvZ : Zc true stop_R stop_T (50529027,3,[4,0,3],false) := Zk (w := 0) stop_B Zak Zan (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zwa : Zc true stop_R stop_T (18446744069414584320,7,[0,1,3,2,4],false) := Zk (w := 32) stop_B Zjh ZAF (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zwb : Zc true stop_R stop_T (3472328296227680304,6,[0,3,5,4],false) := Zk (w := 4) stop_B Zdf Zly (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zqp : Zc true stop_R stop_T (12297829382473034410,6,[4,2,3,1,5],true) := Zk (w := 1) stop_B ZcC ZAM (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zqq : Zc true stop_R stop_T (1085102592318504960,6,[0,1,4,3],false) := Zk (w := 32) stop_B Zdb Zls (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zqr : Zc true stop_R stop_T (23925738092625920,3,[1,4,2],false) := Zk (w := 32) stop_B Zak Zan (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zqs : Zc true stop_R stop_T (3689292520605548544,4,[2,0,3,5],true) := Zk (w := 16) stop_B Zed Zrv (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zqt : Zc true stop_R stop_T (19140590478557252,4,[4,5,2],false) := Zk (w := 2) stop_B Zcu ZiK (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zqu : Zc true stop_R stop_T (9838263505978427528,4,[4,3,2,5],true) := Zk (w := 3) stop_B Zjj ZrA (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zqv : Zc true stop_R stop_T (2459528347070365696,3,[2,3,5],true) := Zk (w := 17) stop_B Zbg ZbM (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zqw : Zc true stop_R stop_T (202116108,3,[4,0,3],false) := Zk (w := 2) stop_B Zak Zan (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zqx : Zc true stop_R stop_T (57421771435671756,5,[0,4,5,2],false) := Zk (w := 2) stop_B Zjo ZAP (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zqy : Zc true stop_R stop_T (13889313184910721216,6,[0,3,5,4],false) := Zk (w := 6) stop_B Zby ZlB (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma Zqz : Zc true stop_R stop_T (14757395258967641292,7,[5,2,0,3,4],false) := Zk (w := 2) stop_B ZbZ ZAS (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZqA : Zc true stop_R stop_T (14699973487531969536,5,[5,2,0,4],false) := Zk (w := 10) stop_B Zjr ZAV (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZqB : Zc true stop_R stop_T (16557098929935,4,[5,0,1,3],false) := Zk (w := 0) stop_B Zdd ZiT (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZqC : Zc true stop_R stop_T (14355442858917939,4,[0,4,2,5],false) := Zk (w := 0) stop_B Zjt ZAY (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZqD : Zc true stop_R stop_T (14355442855575552,3,[0,4,2],false) := Zk (w := 32) stop_B Zak Zan (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZqE : Zc true stop_R stop_T (18374966855136706560,6,[0,1,2,4],false) := Zk (w := 40) stop_B Zkh Zxd (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZqF : Zc true stop_R stop_T (67555025218437360,5,[0,1,4,5],false) := Zk (w := 4) stop_B Zeb Zrr (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZqG : Zc true stop_R stop_T (22518341739479120,4,[1,4,5],false) := Zk (w := 4) stop_B ZgL ZpI (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZqH : Zc true stop_R stop_T (1080880403243335680,5,[0,1,4],false) := Zk (w := 40) stop_B ZdB ZjX (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZqI : Zc true stop_R stop_T (3674993371882992384,6,[5,0,4,2],false) := Zk (w := 8) stop_B Zkf ZwW (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZqJ : Zc true stop_R stop_T (868082074056920076,5,[5,4,0,3],false) := Zk (w := 2) stop_B Zcz Zlv (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZqK : Zc true stop_R stop_T (18374686483949813760,4,[0,2,5,1],true) := Zk (w := 24) stop_B ZgN Zln (by decide +kernel)
-set_option maxHeartbeats 0 in
-lemma ZqL : Zc true stop_R stop_T (264913582878960,4,[5,0,1,3],false) := Zk (w := 4) stop_B Zdd ZiT (by decide +kernel)
-set_option maxRecDepth 16384 in
-def ZlO : List ZB := [(1085102592571150095,8,[5,4,1,0,3],false),(17361641481138401520,8,[1,0,3,5,4],false),(18374966859414961920,9,[5,1,2,0,4],false),(3689348814741910323,7,[0,3,5,4,2],false),(23925738098196565,5,[1,4,5,2],false),(18446462603027742720,5,[2,0,3,1,5],true),(12297641735351828480,4,[3,2,5,1],true),(50529027,3,[4,0,3],false),(18446744069414584320,7,[0,1,3,2,4],false),(3472328296227680304,6,[0,3,5,4],false),(12297829382473034410,6,[4,2,3,1,5],true),(1085102592318504960,6,[0,1,4,3],false),(23925738092625920,3,[1,4,2],false),(3689292520605548544,4,[2,0,3,5],true),(19140590478557252,4,[4,5,2],false),(9838263505978427528,4,[4,3,2,5],true),(2459528347070365696,3,[2,3,5],true),(202116108,3,[4,0,3],false),(57421771435671756,5,[0,4,5,2],false),(13889313184910721216,6,[0,3,5,4],false),(14757395258967641292,7,[5,2,0,3,4],false),(14699973487531969536,5,[5,2,0,4],false),(16557098929935,4,[5,0,1,3],false),(14355442858917939,4,[0,4,2,5],false),(14355442855575552,3,[0,4,2],false),(18374966855136706560,6,[0,1,2,4],false),(67555025218437360,5,[0,1,4,5],false),(22518341739479120,4,[1,4,5],false),(1080880403243335680,5,[0,1,4],false),(3674993371882992384,6,[5,0,4,2],false),(868082074056920076,5,[5,4,0,3],false),(18374686483949813760,4,[0,2,5,1],true),(264913582878960,4,[5,0,1,3],false)]
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma ZqM : ∀ p ∈ ZlO, Zc true stop_R stop_T p := by
-  intro p hp
-  simp only [ZlO, List.mem_cons, List.not_mem_nil, or_false] at hp
-  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ZvS
-  · exact ZvT
-  · exact ZvU
-  · exact ZvV
-  · exact ZvW
-  · exact ZvX
-  · exact ZvY
-  · exact ZvZ
-  · exact Zwa
-  · exact Zwb
-  · exact Zqp
-  · exact Zqq
-  · exact Zqr
-  · exact Zqs
-  · exact Zqt
-  · exact Zqu
-  · exact Zqv
-  · exact Zqw
-  · exact Zqx
-  · exact Zqy
-  · exact Zqz
-  · exact ZqA
-  · exact ZqB
-  · exact ZqC
-  · exact ZqD
-  · exact ZqE
-  · exact ZqF
-  · exact ZqG
-  · exact ZqH
-  · exact ZqI
-  · exact ZqJ
-  · exact ZqK
-  · exact ZqL
-set_option maxRecDepth 16384 in
-def ZAZ : List (Nat × List (Nat × Nat × Nat)) := [(0,[(0,2,3)]),(1,[(0,0,1)]),(2,[(0,1,3)]),(3,[]),(0,[(0,2,3),(1,1,5)]),(1,[(0,0,1),(1,4,5)]),(2,[(0,1,3),(1,4,5)]),(2,[(1,1,4),(0,3,5)]),(2,[(1,3,4)]),(3,[(0,0,1)]),(4,[]),(5,[(0,1,2)]),(6,[]),(0,[(0,3,4)]),(2,[(1,3,4),(0,0,2)]),(2,[(1,3,4),(0,0,4)]),(3,[(0,3,4)]),(2,[(0,2,4),(0,1,3),(1,4,6)]),(7,[]),(2,[(0,1,3),(1,4,5),(0,2,6)]),(4,[(0,2,3)]),(2,[(1,1,4),(0,0,2)]),(3,[(0,2,4)]),(8,[]),(9,[]),(10,[]),(10,[(0,1,4)]),(0,[(0,2,3),(1,2,3)]),(11,[(0,0,1),(1,0,1)]),(12,[]),(1,[(0,1,2)]),(8,[(0,0,2)]),(1,[(0,1,2),(1,1,4)]),(8,[(0,0,2),(1,0,4)]),(3,[(0,0,1),(1,0,3)]),(13,[(0,1,2)]),(14,[]),(0,[(0,2,3),(0,3,4)]),(2,[(0,1,3),(0,2,4)]),(3,[(0,0,1),(0,3,4)]),(8,[(0,0,2),(0,3,4)]),(4,[(0,1,3)]),(1,[(0,0,1),(0,1,2)]),(3,[(0,0,1),(0,2,4)]),(14,[(0,1,2)]),(15,[]),(3,[(1,0,3)]),(13,[]),(11,[(0,0,1)]),(16,[]),(0,[(0,2,3),(1,1,2)]),(17,[]),(2,[(0,0,1),(0,2,4),(2,0,6)]),(2,[(0,1,3),(0,0,2)]),(1,[(0,1,2),(1,0,1)]),(0,[(0,3,4),(0,0,2)]),(0,[(0,3,4),(1,2,3),(0,0,6)]),(10,[(0,0,4)]),(0,[(0,3,4),(1,2,3)]),(18,[(0,1,3)]),(11,[(0,0,3),(1,0,1)]),(19,[(0,0,1)]),(1,[(1,0,1)]),(2,[(1,1,3)]),(20,[]),(0,[(0,1,2),(1,2,3)]),(20,[(0,0,1)]),(2,[(0,1,4),(1,1,3)]),(2,[(1,1,3),(0,0,1)]),(2,[(1,1,3),(0,0,1),(0,2,4)]),(21,[]),(0,[(1,2,3),(0,4,5)]),(11,[(1,0,1),(0,3,4)]),(21,[(0,0,1)]),(19,[]),(22,[]),(2,[(1,1,3),(0,0,5)]),(1,[(1,0,1),(0,3,5),(1,4,6)]),(0,[(1,2,3),(0,0,5)]),(8,[(1,0,1)]),(2,[(0,0,2),(1,1,3),(0,0,6)]),(2,[(1,1,3),(0,2,4)]),(0,[(1,2,3)]),(11,[(1,0,1)]),(2,[(1,1,3),(0,2,4),(2,0,6)]),(2,[(1,1,3),(0,0,2)]),(2,[(1,1,3),(0,0,4)]),(2,[(0,0,4),(1,1,3),(3,5,6)]),(0,[]),(1,[]),(2,[]),(1,[(0,0,1),(0,1,2),(1,3,6)]),(1,[(0,1,2),(1,3,5)]),(1,[(1,1,4),(0,1,2),(1,3,6)]),(11,[(0,0,1),(0,3,4)]),(1,[(0,1,2),(0,3,4),(1,1,4)]),(0,[(0,3,4),(0,2,5)]),(1,[(0,1,2),(0,3,4)]),(1,[(0,1,2),(0,3,4),(1,5,6)]),(0,[(0,3,4),(1,1,3)]),(23,[]),(24,[]),(0,[(0,3,4),(1,2,5),(0,0,6)]),(0,[(0,3,4),(1,2,5)]),(11,[(1,0,2),(0,0,2),(0,3,5)]),(11,[(0,0,2),(0,3,4)]),(0,[(0,3,4),(0,1,5),(1,1,3)]),(18,[(1,0,1),(0,1,3)]),(0,[(0,3,4),(1,1,3),(0,1,5),(2,6,7)]),(0,[(0,3,4),(0,1,5)]),(1,[(0,1,2),(0,4,5)]),(1,[(0,1,2),(1,4,5)]),(0,[(0,3,4),(1,1,5)]),(2,[(0,0,4),(1,3,5)]),(2,[(1,3,4),(0,0,1)]),(25,[(1,0,3),(0,2,4)]),(25,[(1,0,3)]),(2,[(1,3,4),(0,2,4),(0,0,4)]),(26,[]),(2,[(1,3,4),(0,2,5),(0,0,4)]),(0,[(0,3,4),(0,0,1)]),(2,[(1,3,4),(0,0,4),(0,2,6)]),(27,[]),(2,[(1,3,4),(0,0,5)]),(0,[(0,3,4),(0,0,1),(1,3,6)]),(25,[(3,0,3)]),(28,[(3,0,2)]),(2,[(3,3,4),(0,0,3)]),(11,[(0,0,3)]),(2,[(3,0,3)]),(11,[(0,0,3),(1,0,2)]),(11,[(2,0,2),(0,0,3)]),(0,[(0,3,4),(0,1,3),(1,1,3)]),(0,[(0,3,4),(0,1,3)]),(2,[(3,3,4),(0,0,1)]),(2,[(3,3,4),(0,2,4)]),(2,[(3,3,4),(0,0,2)]),(2,[(3,3,4),(0,0,4)]),(2,[(3,3,4)]),(0,[(0,3,4),(0,1,2),(1,1,3)]),(2,[(3,3,4),(0,1,4),(0,2,4)]),(2,[(3,3,4),(0,1,4)]),(29,[(3,1,2)]),(1,[(0,1,2),(0,0,3),(1,1,4)]),(1,[(0,1,2),(0,0,3),(1,1,4),(1,6,7)]),(28,[(3,0,2),(1,1,3)]),(19,[(0,0,1),(1,0,3)]),(1,[(2,3,4),(0,1,2),(1,1,4)]),(1,[(1,1,4),(0,1,2),(2,5,6)]),(2,[(3,3,4),(2,0,3)]),(0,[(0,3,4),(0,1,2),(1,3,6)]),(0,[(0,3,4),(0,1,2)]),(0,[(0,3,4),(1,1,2)]),(1,[(0,0,3),(0,1,2),(1,5,6)]),(1,[(0,1,2),(0,0,3),(1,1,6)]),(1,[(0,1,2),(0,0,3),(1,4,6)]),(1,[(0,1,2),(0,0,3)]),(1,[(0,0,3),(1,1,5),(0,1,2),(3,5,7)]),(27,[(0,0,2)]),(2,[(0,0,4),(2,3,5),(0,2,5)]),(2,[(0,0,4),(2,3,5)]),(1,[(0,1,2),(0,3,4),(1,1,6)]),(2,[(2,0,3),(0,4,5)]),(30,[(0,2,3)]),(1,[(2,3,4),(0,1,2)]),(2,[(0,0,4)]),(2,[(0,3,4)]),(0,[(0,1,3)]),(0,[(0,1,3),(1,1,3)]),(2,[(0,3,4),(1,3,4)]),(2,[(0,3,4),(0,0,1),(1,3,4)]),(2,[(0,3,4),(0,0,1)]),(0,[(0,1,3),(0,0,2)]),(2,[(0,3,4),(0,0,1),(0,2,4)]),(11,[(0,0,2)]),(2,[(0,3,4),(0,2,4)]),(2,[(0,3,4),(0,2,4),(2,0,6)]),(2,[(0,3,4),(0,0,2)]),(0,[(1,1,3)]),(0,[(0,0,3)]),(1,[(1,1,4)]),(2,[(0,1,4),(1,3,4)]),(0,[(0,1,2),(1,1,3)]),(2,[(0,1,4),(0,2,4),(1,3,4)]),(0,[(0,1,2)]),(0,[(1,1,2)]),(0,[(0,0,1),(1,1,3)]),(8,[(1,1,4)]),(2,[(1,3,4),(0,1,5)]),(1,[(0,0,3),(1,1,4)]),(0,[(0,0,2)]),(0,[(0,0,2),(1,1,3)]),(2,[(0,0,1),(1,3,4),(1,5,6)]),(1,[(0,0,3),(1,1,4),(1,5,6)]),(2,[(0,0,1),(0,2,4),(1,3,4)]),(0,[(0,0,2),(1,1,3),(0,4,6)]),(11,[(1,0,2),(0,3,4)]),(11,[(1,0,2)]),(2,[(0,0,1),(1,3,4),(0,2,6)]),(11,[(2,0,2)]),(2,[(0,0,1),(1,3,4),(0,0,6)]),(2,[(0,0,1),(1,3,4),(0,0,6),(0,2,7)]),(19,[(1,0,3)]),(2,[(0,2,4),(1,3,4)]),(0,[(1,1,3),(0,4,5)]),(2,[(0,0,4),(3,2,5),(1,3,4)]),(2,[(1,3,4),(0,2,4),(2,0,6)]),(2,[(1,3,4),(0,2,5)]),(2,[(0,0,4),(1,3,4),(3,2,4),(2,0,7)]),(31,[]),(1,[(0,3,4),(1,1,4)]),(0,[(0,0,1)]),(1,[(2,3,4),(1,1,4)]),(2,[(0,0,4),(3,2,5),(1,3,4),(3,6,7)]),(2,[(0,0,3),(1,4,5)]),(1,[(1,1,4),(0,3,5)]),(2,[(1,3,4),(0,0,5),(0,2,6)]),(11,[(0,0,2),(1,0,2)]),(11,[(0,2,3),(1,0,2)]),(2,[(0,0,3)]),(11,[]),(2,[(0,0,3),(0,0,1)]),(2,[(0,0,3),(0,0,1),(0,0,2)]),(2,[(0,0,3),(0,0,1),(0,0,4)]),(2,[(0,0,3),(0,2,4)]),(2,[(0,0,3),(0,0,2)]),(2,[(0,0,3),(0,0,4)]),(2,[(1,0,3)]),(2,[(1,0,3),(0,1,5)]),(25,[]),(2,[(0,1,4),(1,3,5)]),(0,[(0,1,2),(1,3,5),(0,4,6)]),(2,[(0,2,4),(0,1,4),(1,3,6)]),(0,[(0,1,2),(1,3,5)]),(2,[(0,1,4)]),(2,[(0,1,4),(0,2,4)]),(11,[(0,1,2)]),(2,[(0,1,4),(0,0,2)]),(3,[(2,1,2),(0,2,4)]),(3,[(2,1,2)]),(0,[(1,1,2),(0,3,5)]),(2,[(1,1,4)]),(2,[(1,1,4),(0,0,1),(0,2,4)]),(2,[(1,1,4),(0,0,1)]),(2,[(0,2,4),(1,1,4)]),(11,[(1,1,2)]),(2,[(1,1,4),(0,2,4),(2,0,6)]),(2,[(0,0,4),(1,1,4)]),(2,[(1,1,4),(0,0,5)]),(2,[(0,0,1),(1,3,5)]),(2,[(0,2,4),(0,0,1),(1,3,6)]),(2,[(0,0,1)]),(2,[(0,0,1),(1,4,5)]),(2,[(0,0,2),(0,0,1),(1,4,6)]),(2,[(0,0,1),(0,2,4)]),(2,[(0,0,1),(1,3,5),(0,0,2)]),(2,[(0,0,1),(0,2,4),(1,4,5)]),(2,[(0,0,1),(1,4,5),(0,2,6)]),(1,[(0,3,4),(0,0,3)]),(2,[(0,2,4)]),(2,[(0,2,4),(0,0,4)]),(2,[(0,2,4),(0,0,4),(1,3,6)]),(2,[(0,0,4),(3,2,5)]),(2,[(0,2,4),(2,0,5)]),(2,[(0,0,2)]),(2,[(0,0,4),(3,2,4),(2,0,6)]),(1,[(0,3,4)]),(2,[(0,0,4),(0,3,5),(0,2,5)]),(2,[(0,0,4),(0,3,5)]),(1,[(0,3,4),(1,1,5)]),(2,[(0,0,4),(0,2,5),(1,3,5)]),(30,[]),(2,[(0,0,4),(0,2,5)]),(2,[(0,0,4),(2,0,4),(0,2,5)]),(1,[(2,3,4),(0,3,4)]),(1,[(0,3,4),(2,1,5)]),(2,[(0,0,4),(2,0,4)]),(19,[(0,2,3)]),(32,[]),(2,[(0,0,4),(3,3,5)]),(2,[(0,0,4),(3,1,5)]),(1,[(2,3,4)]),(11,[(0,1,3)]),(11,[(0,2,3)])]
-set_option maxRecDepth 16384 in
-def Zks : List Zad := ZAZ.map (ZK true ZlO)
-set_option maxRecDepth 16384 in
-set_option maxHeartbeats 0 in
-lemma Zkz : ∀ x ∈ Zks, Zco true stop_R stop_T x := Zt ZqM (by decide +kernel)
-set_option maxRecDepth 16384 in
-def Zzk : List Nat := [3319,3707,1373,64,2633,1024,2811,2468,3323,3644,3771,1332,2178,73,2404,2421,3709,1951,1934,3673,454,3624,1527,2649,15647427,15705688,8228144,7189154,16180033,14634729,6656577,16712257,15705681,2900112,13834274,14052656]
-set_option maxRecDepth 16384 in
-def Zzl : List Nat := [2363440,13713985,15635009,6722113,15607856,15700545,2896018,15701714,2363425,14313729,7691617,13768745,14030889,14045761,14364386,13697601,13767233,14302969,15643362,16425537,14562018,15635041,7720240,3961250,7728432,14314800,8252720,6655280,14297104,14559280,2896001,6787649,13830177,13830145,7691633,14047522,15701586,15701594,14513882,14497498,16441921,14297121,14297089,7687521,15958593,16494321,16421441,15897153,15701569,14630649,14561857,13963841,14029377,13980225,14062145,14364409,2896449,16178480,6623809,7184961,7717441,14581040,3052097,7770689,8224097,16494305,14430352,15643369,15701609,14030864,13982992,14030849]
-set_option maxRecDepth 16384 in
-def Zh : List (List Nat) := [[18,10,29,12,36,1048705,23,3,9,25,51,49,116,33,31,13],[24,20,0,41,1048706,15,47,101,128,16,1048703,130,48,26,2,1048707],[22,99,122,44,8,220,75,1048708,197,64,1,57,2716,1048709,60,55],[14,30,11,1048710,35,39,229,61,1048711,1048702,1048712,118,1048700,1048699,3657,196],[1048701,28,121,245,100,1048714,32,120,40,211,1048715,187,131,1048713,178,59],[3343,7,1048720,34,2197,3899,88,2400,1048716,1048717,74,190,45,3591,1048704,43],[1237,126,113,199,186,95,125,1048695,3379,1048718,1048721,1048724,70,97,1048719,167],[46,4958,83,3277,3609,2732,953,52,3934,2384,117,79,179,1048742,1048696,1048722],[195,3341,3655,1048726,4112,204,1048698,1048697,1048693,1048728,17,66,158,72,1048727,1048745],[5272,165,5286,1267,3047,1048744,1048738,109,1374,3567,1954,191,3835,21,1048729,1048683],[3620,123,114,38,935,4,2908,1048670,124,1865,1048725,1372,2268,905,1048694,1048757],[1048723,1048731,1048743,96,1048734,92,3001,1048691,71,4064,3325,1048680,1048741,106,1058,923],[5289,89,266,3023,2227,27,50,1048748,1048730,1048687,159,3405,1048737,1048662,1048733,1048740],[174,68,2325,142,623,1048749,1048681,210,1048654,3720,5270,5277,112,1048692,1048652,1048732],[1048678,1048669,1048791,1048667,2978,1048676,1048686,172,1048768,1048671,160,1048629,1048739,203,518,1048746],[1048685,1048771,1048665,1048675,3078,1048823,1048688,4956,3585,1048689,1048781,1048644,1048790,2455,3503,115],[94,208,1048690,105,1048765,205,1048787,1048682,1048761,6,2567]]
-lemma capStep {D D' : List Zj} (hD : Zd Zg D) (hs : List Nat) (h : ZdE Zg Zks D Zzl Zzk D' hs = true) : Zd Zg D' := ZjR ZvQ ZvR Zkz hD D' hs h
+  simp only [Zlt, List.mem_cons, List.not_mem_nil, or_false] at hp
+  rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact Zxq
+  · exact Zxr
+  · exact Zxs
+  · exact Zxt
+  · exact Zxu
+  · exact Zxv
+  · exact Zxw
+  · exact Zxx
+  · exact Zxy
+  · exact Zxz
+  · exact Zta
+  · exact Ztb
+  · exact Ztc
+  · exact Ztd
+  · exact Zte
+  · exact Ztf
+  · exact Ztg
+  · exact Zth
+  · exact Zti
+set_option maxRecDepth 16384 in
+def ZBG : List (Nat × List (Nat × Nat × Nat)) := [(0,[]),(1,[]),(2,[]),(3,[]),(4,[(1,3,4)]),(1,[(1,0,2)]),(5,[(0,2,3),(1,1,5)]),(6,[]),(7,[]),(8,[]),(1,[(0,0,1),(1,0,1)]),(9,[]),(5,[(0,2,3),(0,3,4)]),(10,[]),(5,[(0,2,3)]),(11,[]),(1,[(0,0,1)]),(8,[(0,2,3)]),(7,[(0,1,4)]),(7,[(0,0,4)]),(12,[]),(4,[(1,1,3)]),(13,[]),(14,[]),(4,[(1,1,3),(0,0,5)]),(12,[(1,2,3)]),(1,[(1,0,1)]),(4,[(0,0,2),(1,1,3),(0,0,6)]),(4,[(1,1,3),(0,2,4)]),(4,[(1,1,3),(0,0,2)]),(4,[(1,1,3),(0,0,4)]),(4,[(0,0,4),(1,1,3),(3,5,6)]),(5,[]),(15,[]),(4,[]),(15,[(0,1,2)]),(15,[(0,1,2),(1,3,5)]),(15,[(1,1,4),(0,1,2),(1,3,6)]),(15,[(0,1,2),(1,1,4)]),(15,[(0,1,2),(0,3,4),(1,1,4)]),(5,[(0,3,4),(0,2,5)]),(15,[(0,1,2),(0,3,4)]),(15,[(0,1,2),(0,3,4),(1,5,6)]),(16,[]),(5,[(0,3,4)]),(1,[(0,0,2),(1,0,2)]),(1,[(0,0,2)]),(5,[(0,3,4),(0,1,5),(1,1,3)]),(5,[(0,3,4),(1,1,3),(0,1,5),(2,6,7)]),(5,[(0,3,4),(0,1,5)]),(5,[(0,3,4),(1,1,5)]),(4,[(0,0,4),(1,3,5)]),(4,[(1,3,4),(0,0,1)]),(4,[(1,3,4),(0,2,4)]),(4,[(1,3,4),(0,2,5)]),(4,[(1,3,4),(0,0,2)]),(4,[(1,3,4),(0,0,4)]),(4,[(1,3,4),(0,0,5)]),(1,[(3,0,2)]),(4,[(3,3,4),(0,0,3)]),(5,[(0,3,4),(1,1,3)]),(1,[(2,0,2)]),(5,[(0,3,4),(0,1,3),(1,1,3)]),(5,[(0,3,4),(0,1,3)]),(4,[(3,3,4),(0,0,1)]),(4,[(3,3,4),(0,2,4)]),(4,[(3,3,4),(0,0,2)]),(4,[(3,3,4),(0,0,4)]),(4,[(3,3,4)]),(2,[(1,0,2)]),(5,[(0,3,4),(0,1,2),(1,1,3)]),(2,[(3,0,2)]),(1,[(3,0,2),(1,1,3)]),(15,[(2,3,4),(0,1,2),(1,1,4)]),(4,[(3,3,4),(2,0,3)]),(5,[(0,3,4),(0,1,2),(1,3,6)]),(5,[(0,3,4),(0,1,2)]),(4,[(0,0,4),(2,3,5)]),(4,[(2,0,3),(0,4,5)]),(15,[(2,3,4),(0,1,2)]),(4,[(0,0,4)]),(4,[(0,3,4)]),(5,[(0,1,3)]),(5,[(0,1,3),(1,1,3)]),(4,[(0,3,4),(1,3,4)]),(4,[(0,3,4),(0,0,1),(1,3,4)]),(4,[(0,3,4),(0,0,1)]),(4,[(0,3,4),(0,2,4)]),(4,[(0,3,4),(0,0,2)]),(5,[(1,1,3)]),(15,[(1,1,4)]),(5,[(0,1,2),(1,1,3)]),(5,[(0,1,2)]),(1,[(1,1,2)]),(4,[(0,0,1),(1,3,4),(0,0,6)]),(5,[(1,1,3),(0,4,5)]),(4,[(0,0,4),(3,2,5),(1,3,4)]),(4,[(0,0,4),(1,3,4),(3,2,4),(2,0,7)]),(17,[]),(15,[(0,3,4),(1,1,4)]),(15,[(2,3,4),(1,1,4)]),(4,[(0,0,3),(1,4,5)]),(18,[]),(4,[(0,0,3)]),(5,[(0,1,2),(1,3,5),(0,4,6)]),(5,[(0,1,2),(1,3,5)]),(1,[(0,1,2)]),(4,[(1,1,4)]),(4,[(0,2,4),(1,1,4)]),(4,[(0,0,2),(1,1,4)]),(4,[(0,0,4),(1,1,4)]),(4,[(1,1,4),(0,0,5)]),(4,[(0,0,1)]),(4,[(0,2,4)]),(4,[(0,0,4),(3,2,5)]),(4,[(0,0,2)]),(4,[(0,0,4),(3,2,4),(2,0,6)]),(15,[(0,3,4)]),(4,[(0,0,4),(0,3,5)]),(4,[(0,0,4),(2,0,4)]),(4,[(0,0,4),(3,3,5)]),(4,[(0,0,4),(3,1,5)]),(15,[(2,3,4)])]
+set_option maxRecDepth 16384 in
+def ZdD : List ZP := ZBG.map (ZM true Zlt)
+set_option maxRecDepth 16384 in
+set_option maxHeartbeats 0 in
+lemma Zds : ∀ x ∈ ZdD, ZbW true stop_R stop_T x := Zw Ztj (by decide +kernel)
+set_option maxRecDepth 16384 in
+def Zqz : List Nat := []
+set_option maxRecDepth 16384 in
+def ZqA : List Nat := [2363440,3431728,13713985,2896034,2363426,15635009,16159297,15701584,15643329,15701569,7687457,15700545,3431713,7691553,7687472,16175937,6622512,7691568,15607856,2896018,15701714,7770689,14578369,15643201,16175681,6730305,2363425,14313729,7691617,14364393,13768745,13964880,14030889,14630633,14561857,14045761,14364386,14302969,2363408,15635011,13697025,15643362,16425537,13964888,14095952,14562018,15635041,7691536,7720240,7185058,2363554,6622497,14048560,6652481,7728432,14314800,8252720,3961250,6655280,6722113,14297104,14559280,2896001,6787649,3493168,3964208,13830177,13830178,13830145,7691633,14030882,14047522,15701586,2896016,15701594,14513882,14497498,16441921,7687521,15958593,16494321,16421441,15897153,14630649,13963841,14029377,13980225,14062145,14364409,13697601,13767233,14094913,15643331,15635024,16708161,2371746,15827521,6652450,13898328,15701592,14048528,2896449,6660770,6652578,16178480,6623809,7184961,7717441,14581040,8219952,6626608,3428642,3052097,7246401,8219920,14628570,14297121,8224097,14297089,16494305,14430352,15643369,15701609,14030864,13982992,14030849,15697496,15635032,15644248,15701585,15643370]
+set_option maxRecDepth 16384 in
+def Zh : List (List Nat) := [[0,1,7,5,2,3,1048705,5112,5109,11,4795,1083,2342,1074,4803,3431],[769,3188,15,9,8,1048706,43,5205,2028,4780,2874,5117,760,4873,5120,3154],[1048703,3218,1048707,742,4798,4781,3820,1720,2294,751,2555,4134,4777,2571,3117,1048708],[4369,2840,20,26,2010,2886,4683,3116,1048709,19,2066,5139,61,4797,2554,1204],[3496,2472,890,4,93,1702,23,3821,1980,4806,1048710,2856,3099,3182,1752,2239],[18,2681,334,2164,4654,4322,1076,4825,1048711,4385,2241,56,3507,2822,4719,1048702],[1334,5129,2036,2904,2240,1048712,46,4799,872,58,1048700,1048699,3643,325,792,3430],[2034,4717,1048701,2257,4467,4796,3329,3489,1962,1213,1048714,4449,3164,4333,60,1020],[5130,4807,4199,1048715,2405,762,4019,2407,44,1048713,5149,1048720,1599,3311,1048716,1048717],[4405,4802,4114,1832,4368,1343,2075,1048704,2140,3100,39,1048695,1772,2862,1048718,2439],[1048721,899,1048724,2158,3773,3385,4387,3800,2223,3478,3414,4001,1048719,41,1850,5113],[4785,1704,13,4340,2222,4891,5165,744,1793,4821,3674,4264,2123,4397,51,4835],[5158,5110,3561,22,3494,5111,1106,1734,1828,1593,1285,1048742,1048696,1048722,4800,3180],[2383,5155,5159,3448,4788,2445,1048726,17,3738,1806,2682,1048698,1048697,3459,1048693,1048728],[4830,2831,5135,3659,3867,3932,327,1048727,1048745,4801,3955,3951,5123,95,4366,4360],[4363,1048744,1809,1048738,2701,2107,4351,3962,2747,357,1029,331,2205,89,3934,2894],[1048729,1048683,57,5114,3903,774,3229,2411,32,1048670,3345]]
+set_option maxHeartbeats 0 in
+lemma ZxA : ZcX Zf Zqz = true := by decide +kernel
+lemma capStep {D D' : List Zi} (hD : Zc Zf D) (hs : List Nat) (h : ZdV Zf ZdD D ZqA Zqz D' hs = true) : Zc Zf D' := ZjB Zkx Zky Zds hD ZxA D' hs h
+lemma capStepP (CP : List Nat) (hH : ZcX Zf CP = true) {D D' : List Zi} (hD : Zc Zf D) (hs : List Nat) (h : ZdV Zf ZdD D ZqA CP D' hs = true) : Zc Zf D' := ZjB Zkx Zky Zds hD hH D' hs h
 set_option maxRecDepth 16384 in
 def Ze : List (List Nat) := [[w3,w0,w2,w1,w4,w6,w5,w7,w8,w9,w10,w11,w12,w13,w14,w16],[w17,w18,w20,w19,w15,w22,w23,w25,w26,w28,w29,w30,w24,w31,w34,w27],[w35,w33,w36,w37,w38,w40,w39,w41,w43,w45,w47,w48,w49,w50,w51,w52],[w55,w57,w61,w63,w60,w62,w59,w65,w64,w68,w67,w66,w69,w72,w76,w75],[w74,w79,w80,w78,w85,w83,w84,w82,w87,w91,w90,w96,w95,w89,w103,w100],[w101,w102,w99,w98,w104,w119,w117,w118,w115,w110,w114,w116,w111,w112,w113,w109],[w127,w126,w125,w133,w131,w134,w135,w136,w108,w132,w150,w154,w152,w153,w148,w151],[w143,w149,w145,w146,w144,w147,w141,w142,w175,w171,w174,w173,w168,w170,w172,w167],[w169,w165,w166,w164,w160,w162,w163,w161,w159,w158,w204,w203,w205,w206,w198,w202],[w199,w200,w201,w197,w190,w191,w195,w193,w189,w194,w196,w192,w188,w272,w270,w271],[w273,w274,w256,w258,w259,w257,w261,w262,w260,w264,w265,w266,w268,w250,w255,w251],[w252,w253,w263,w254,w267,w269,w249,w241,w242,w248,w243,w244,w247,w245,w239,w240],[w246,0xf0f0f5ff00000000,0xf0f0aa00ffffaa00,0x70f77ffffffffff,0x11330022ffffaaaa,0x55ffaaaaaaaaaaaa,0xaa0055ff55ff55ff,0x555555ff55ff,0xf0f0f5f500000000,0xf0f0f5fff5fff5ff,0xf0f0f5ffffffffff,0x77ff77ff77ff,0x77ffffffffff,0xaaaa00aaaaaa,0xaa00ff00aa00aa00,0xf0f0fafaaaaaaaaa],[0xddffcccc55ff0000,0xffffaa00,0x88008800ff00ff00,0xaa000000ff00ff00,0xffffaa00ffffffff,0xffffaa00ffffff00,0xff00aa00ff00ff00,0xaa00ff00ff00ff00,0x11110000ffff0000,0x111155553333ffff,0x11115555ffffffff,0x55550000ffffaaaa,0x55ff000000000000,0xffff880000000000,0xffff880088008800,0xffffaaaaaa00aa00],[0xcccc0000eeeeaaaa,0xff00ee00ff00aa00,0xcccccccccc008800,0x88888888ffffffff,0xffffaaaaffffffff,0xcccccccc88880000,0xaaaa8888aaaa0000,0xeeeeaaaa00000000,0xeeeeaaaacccc0000,0xeeeeeeeeeeee0000,0xffffffffff00aa00,0xffff888888888888,0xffffaaaacccc8888,0xffffaaaaffff8888,0xffffccccaaaa8888,0xffffffffaaaa0000],[0xaaaaaaaa88888888]]
-def Zwc : List Zj := Zm Ze 256 4 [0x4200c3de4]
+def ZxB : List Zi := Zl Ze 256 4 (unB 35 0x4200c3de4 1)
+def ZxC : List Nat := [2678,2635,326,1803,3006,1852,3692,2438]
 set_option maxHeartbeats 0 in
-lemma Zwd : Zd Zg Zwc := capStep (ZdU Zg) (Zl 284 0 0 (Zb Zh 2 (unW 0xc7bdf2d9df 1))) (by decide +kernel)
-def Zwe : List Zj := Zm Ze 256 5 [0x849e81845,0x2c900c1895,0x8900c1895,0x20900c1895,0x2d140c18ad,0x2090241831,0x679141831,0x227c900c31,0x2280900c31,0x4080c103de4,0x4200c19e5,0x421ec0c3d,0x43824193d,0x4480c1a85,0x4c08168819]
+lemma ZxD : Zc Zf ZxB := capStepP ZxC (by decide +kernel) (ZdT Zf) (Zk 123 0 0 (Zb Zh 0 (unW 0 0))) (by decide +kernel)
+def ZxE : List Zi := Zl Ze 256 5 (unB 43 0x130205a20640224060d428043824193d00843d8187a010803067960406081ef202280900c31044f9201862019e45060c41048120c1882d140c18ad0412018312a022403062541648060c4a80849e81845 15)
+def ZxF : List Nat := [3707,333,2893,454,2212,2551,3709,3259,2367536,1397,3067,3766]
 set_option maxHeartbeats 0 in
-lemma Zau : Zd Zg Zwe := capStep Zwd (Zl 284 1 0 (Zb Zh 11 (unW 0x32fd7bdf32f6e1df3d9df32f635df3d9df3d9dfd111ef3d9df 4))) (by decide +kernel)
-def ZhM : List Zj := Zm Ze 256 6 [0xfc0834241829,0xfc2c14241829,0x14409400c1829,0x8e024101869,0x83424101869,0x2008e0241869,0x200834241869,0x202c14241869,0x840e0241069,0x84034241069,0x4081411f0f9,0x9f424101909,0x83424101909,0xb080c101909,0x420480c1959]
+lemma Zaw : Zc Zf ZxE := capStepP ZxF (by decide +kernel) ZxD (Zk 123 1 0 (Zb Zh 13 (unW 0x5cadfc5fef8dfcdadfc5f23f239dfc94dfe74dfc5fef8df5d0df594df 4))) (by decide +kernel)
+def ZhC : List Zi := Zl Ze 256 6 (unB 49 0x10812030656416101820321208342410190904fa12080c84810205047c3e41080684820d20840e024106910160a120c3488020d09061a44011c04830d2083424101869047012080c34d1025003060a5f85828483052fc0834241829 15)
+def ZqB : List Nat := [3707,3319,16712257,1024,1373,72,2811,3323,2152,3709,3673,2420]
 set_option maxHeartbeats 0 in
-lemma ZoC : Zd Zg ZhM := capStep Zau (Zl 284 15 0 (Zb Zh 5 (unW 0x7c24cfb69dfb69df 1))) (by decide +kernel)
-def ZhN : List Zj := Zm Ze 256 6 [0x8480c18ac45,0x8340c18ac45,0x8900c183045,0x4081419f045,0x4081419ac45,0x46c480c1845,0x420480c1845,0x409f80c1845,0x82c900c1845,0x82c15e81845,0x40849481845,0x408140e2c45,0x81c49e81045,0x2c140c18ac95,0x4a40c183095]
+lemma ZqC : Zc Zf ZhC := capStepP ZqB (by decide +kernel) Zaw (Zk 123 15 0 (Zb Zh 10 (unW 0x3dadfc09dfa29df001e29df585df3a4df5d0df 3))) (by decide +kernel)
+def ZhD : List Zi := Zl Ze 256 6 (unB 46 0x4a40c183095b0503062b25481c49e8104510205038b1144084948184520b057a0611482c900c18451027e0306114420480c184511b1203061144081419ac4510205067c1148900c18304520d03062b1148480c18ac45 15)
+def ZqD : List Nat := [3707,1373,6726209,2900112,3319,454,16687681,2468,3771,3709,1404,3661]
 set_option maxHeartbeats 0 in
-lemma ZoD : Zd Zg ZhN := capStep Zau (Zl 284 15 0 (Zb Zh 9 (unW 0xb211efb2ddf1b9df0e32f1e9dfa2f7c7c 3))) (by decide +kernel)
-def ZhO : List Zj := Zm Ze 256 6 [0x420480c1895,0x420380c1895,0x42ca40c1895,0x408a40c1895,0x420a40c1895,0x2c1c900c1095,0x81c900c1095,0x201c900c1095,0x408142419fd,0x408140c19fd,0x20480c1830ad,0x20340c1830ad,0x202ca40c18ad,0x2c1d140c10ad,0x4228c0c1931]
+lemma ZqE : Zc Zf ZhD := capStepP ZqD (by decide +kernel) Zaw (Zk 123 15 0 (Zb Zh 14 (unW 0xa801efa801efa8cdf04adf019dfc5f58ddfc5fc5fc09df049dff5f00 4))) (by decide +kernel)
+def ZhE : List Zi := Zl Ze 256 6 (unB 46 0x4228c0c1931b074503042b602ca40c18ad80d03060c2b60480c1830ad1020503067f4408142419fd80724030425481c900c1095b07240304254420a40c189510229030625442ca40c18951080e0306254420480c1895 15)
+def ZqF : List Nat := [3707,333,2633,3254,16687681,3771,2728,2178,7724336,3176,3596,3709]
 set_option maxHeartbeats 0 in
-lemma ZoE : Zd Zg ZhO := capStep Zau (Zl 284 15 0 (Zb Zh 14 (unW 0x11f1e9df32f5b2ddfa2fb2ddfa2f1e9df55ed0e5 3))) (by decide +kernel)
-def ZhP : List Zj := Zm Ze 256 6 [0x420140e3031,0x4201419f031,0x89024101831,0x70c0c101831,0x5140c101831,0x6c900c101831,0x20900c101831,0x4140e901831,0x204c14241831,0x4fc14241831,0x420a4241831,0x409f80c1831,0x40a940c1831,0x42d140c1831,0x409140c1831]
+lemma ZqG : Zc Zf ZhE := capStepP ZqF (by decide +kernel) Zaw (Zk 123 15 0 (Zb Zh 18 (unW 0x3eedf10f049dfc5f63dedfac0dff5ff5f049df6581df6585df42fa84df0e6 4))) (by decide +kernel)
+def ZhF : List Zi := Zl Ze 256 6 (unB 47 0x1024503060c42168a060c18840a940c18310813f01830621082909060c427e0a120c18a04c1424183108281d2030628240304060c764806080c1885140c1018310e18182030622240904060c42100a0cf8188420140e3031 15)
+def ZqH : List Nat := [3319,3707,1373,6726209,2900097,16687681,3323,2728,1397,1540,3176,3006]
 set_option maxHeartbeats 0 in
-lemma ZoF : Zd Zg ZhP := capStep Zau (Zl 284 15 0 (Zb Zh 11 (unW 0xfb32f11f1e9df21e9df7ca2f7c2d15f 2))) (by decide +kernel)
-def ZhQ : List Zj := Zm Ze 256 6 [0x421140c1831,0x5140c1831,0x202c900c1831,0x5008900c1831,0x2008900c1831,0x20900c1831,0x420900c1831,0x42016981831,0x408169c1831,0x42015481831,0x42016a01831,0x420140e2c31,0x201c90241031,0x441140c1031,0xa7c900c1031]
+lemma ZqI : Zc Zf ZhF := capStepP ZqH (by decide +kernel) Zaw (Zk 123 15 0 (Zb Zh 15 (unW 0x3d0df5cc5f10f9082dfc09df0f5f0c09dfdd0e29df589df 3))) (by decide +kernel)
+def ZhG : List Zi := Zl Ze 256 6 (unB 47 0x29f2403040c42208a060818a01c902410310840281c586210805a8060c42100aa40c188408169c183108402d3030621082403060c401048060c18a008900c1831a0112018306280b2403060c40028a060c188421140c1831 15)
+def ZqJ : List Nat := [3707,3319,16687681,333,6726209,2900112,3323,2208,2438,1527,3176,3709]
 set_option maxHeartbeats 0 in
-lemma ZoG : Zd Zg ZhQ := capStep Zau (Zl 284 15 0 (Zb Zh 19 (unW 0x9b7ca2f32f1e9df6e9df50f1e9df2d1e9df5b211ef5a2f7c20f11f8d11f 4))) (by decide +kernel)
-def ZhR : List Zj := Zm Ze 256 6 [0xa80900c1031,0x8b0900c1031,0x840900c1031,0x2040900c1031,0x41e79141031,0x201ea4900c31,0x420080c1a35,0x4080c101b11,0x4080c1019e5,0x834241018c9,0x8345c2418c9,0x834c02410c9,0x408140c1b15,0x420380c1a01,0x8345c241879]
+lemma ZqK : Zc Zf ZhG := capStepP ZqJ (by decide +kernel) Zaw (Zk 123 15 0 (Zb Zh 32 (unW 0xabac0df0f5fc5f396df049df54fdf549dfb801efb801efac0dfb801efae8df73f3dedf049dfae8dfdd049df6a801ef3dedfef8df6f5f003f10ff0f10fa801ef 8))) (by decide +kernel)
+def ZhH : List Zi := Zl Ze 256 6 (unB 46 0x8345c2418791080e0306804408140c1b1520d3009043248345c2418c920d0904063244080c1019e5102030406c44420080c1a35807a924030c441e791410318102403040c4840900c103122c2403040c4a80900c1031 15)
+def ZqL : List Nat := [333,3709,16712257,2900112,3323,2900097,3673,2468,2811,3771,3254,2178]
 set_option maxHeartbeats 0 in
-lemma ZoH : Zd Zg ZhR := capStep Zau (Zl 284 15 0 (Zb Zh 13 (unW 0xda5dffb4c0e4f1df51e9dfb211efeda2f1e9dffd7c 3))) (by decide +kernel)
-def ZhS : List Zj := Zm Ze 256 6 [0x200834241879,0x202c14241879,0x81c36a81079,0x408140c1aad,0x42c140c1a39,0x41c480c1239,0x420480c1919,0x420380c850d,0x4c081424190d,0x4089ab0190d,0x420480d1c3d,0x4203824843d,0x200834249c3d,0x202c14249c3d,0x409ec0c103d]
+lemma ZqM : Zc Zf ZhH := capStepP ZqL (by decide +kernel) Zaw (Zk 123 15 0 (Zb Zh 29 (unW 0xac8dfc05df50bdfeb5dfef9dfac8df50fdfac8df5c7c3d4df351dfeb4df351dfcc0df351dfae9df6396df049dfa801ef42f396dfff0dfaacdff5f049dfa2f0 8))) (by decide +kernel)
+def ZhI : List Zi := Zl Ze 256 6 (unB 47 0x1027b03040f50160a124e1ea00834249c3d08407049087a1081203470f42044d580c86cc081424190d084070190a1a10812030646420e2406091c842c140c1a3908102818355a2070daa041e50160a120c3ca00834241879 15)
+def ZqN : List Nat := [3707,3319,2633,2468,16712257,3323,194,2811,3709,1404,203,15705688]
 set_option maxHeartbeats 0 in
-lemma ZoI : Zd Zg ZhS := capStep Zau (Zl 284 15 0 (Zb Zh 10 (unW 0xed50fb2fb2fb8bdfb8bdfe2f0eb8ddffdadf 3))) (by decide +kernel)
-def ZhT : List Zj := Zm Ze 256 6 [0x40ab40c103d,0x42009b00c3d,0x200834241901,0x202c14241901,0x4081424193d,0x408380c193d,0x420380c193d,0x4380c193d,0x408980c193d,0x408340c193d,0x42c140c193d,0x408140c1b19,0x42c140c1a85,0x42038241911,0x420480c19b5]
+lemma ZqO : Zc Zf ZhI := capStepP ZqN (by decide +kernel) Zaw (Zk 123 15 0 (Zb Zh 25 (unW 0x42faa4dfc84df73fc09dfe2fe2faeadfc09dfaeadf0eef9df36fc09dfaecdf396dfaecdf396dfa84dfaecdfa84dfe3adf5c6dfac8dfac8df 7))) (by decide +kernel)
+def ZhJ : List Zi := Zl Ze 256 6 (unB 46 0x420480c19b51080e090644442c140c1a85102050306c6442c140c193d1020d03064f4408980c193d0010e03064f4420380c193d1020e03064f44081424193d80b05090640600834241901108026c030f440ab40c103d 15)
+def ZqP : List Nat := [3709,15962689,16687681,3707,2186,3673,2468,194,3766,3067,2633,13968976]
 set_option maxHeartbeats 0 in
-lemma ZoJ : Zd Zg ZhT := capStep Zau (Zl 284 15 0 (Zb Zh 25 (unW 0x5fb5f9cdfc60dff9cdfc60df435df8b435dfc60df32fb60df6e9dfc211ef6f1dfb60df6e9df435df5435dfb2fb2ff0fb8bdf 7))) (by decide +kernel)
-def ZhU : List Zj := Zm Ze 256 6 [0x42060140d5d,0x4206014715d,0x420a00c1885,0x42060b80d61,0x42060147161,0x408140c131d,0x420a00c5419,0x8c0814e81019,0x8c08a00c1019,0x420a00c5819,0x420380ce819,0x408a0cc0c19,0x421b8480c19,0x421ec0c1a,0x42008168819]
+lemma ZqQ : Zc Zf ZhJ := capStepP ZqP (by decide +kernel) Zaw (Zk 123 15 0 (Zb Zh 25 (unW 0x6589df5c6aa4dfa84df030df030df0eb5df030dfc5f0c801ef551df0549df6e2f54ddfe2f54ddf84faeadfa84df 6))) (by decide +kernel)
+def ZhK : List Zi := Zl Ze 256 6 (unB 48 0x42008168819000421ec0c1a0421b8480c190408a0cc0c190420380ce8190420a00c58198c08a00c10198c0814e810190420a00c54190408140c131d042060147161042060b80d610420a00c188504206014715d042060140d5d 15)
+def ZqR : List Nat := [3319,2728,463,194,2811,8228144,2633,14634729,14301217,3063,1032,2438]
 set_option maxHeartbeats 0 in
-lemma ZoK : Zd Zg ZhU := capStep Zau (Zl 284 15 0 (Zb Zh 14 (unW 0xcc190dffbf0f4f1df62f8bf1bdf462adf860dfb89df860df860df 4))) (by decide +kernel)
-def ZhV : List Zj := Zm Ze 256 6 [0x408385d8419,0x4fc08158419,0x408a1640c11]
+lemma ZqS : Zc Zf ZhK := capStepP ZqR (by decide +kernel) Zaw (Zk 123 15 0 (Zb Zh 29 (unW 0x4d840df50fdfeb5df70fdfd801eff801ef5c0901ef84f1f801efefedfd801ef395df03d0dfe7adf03d0df3a4dfe801efd20df3dedfd20dfd20df70fdfe801efd801ef 9))) (by decide +kernel)
+def ZhL : List Zi := Zl Ze 256 6 (unB 43 0x1022859030467e040ac20cc08385d8419 3)
+def ZqT : List Nat := [1852,15705665,3771,2220,1158,3319,3067,2633,3709,13701121,14634729,3006]
 set_option maxHeartbeats 0 in
-lemma ZoL : Zd Zg ZhV := capStep Zau (Zl 284 15 0 (Zb Zh 1 (unW 2207 1))) (by decide +kernel)
+lemma ZqU : Zc Zf ZhL := capStepP ZqT (by decide +kernel) Zaw (Zk 123 15 0 (Zb Zh 2 (unW 0x740df1901ef 1))) (by decide +kernel)
 set_option maxRecDepth 16384 in
-def Zwf : List Zj := (((ZhM ++ ZhN) ++ (ZhO ++ (ZhP ++ ZhQ))) ++ ((ZhR ++ ZhS) ++ (ZhT ++ (ZhU ++ ZhV))))
+def ZxG : List Zi := (((ZhC ++ ZhD) ++ (ZhE ++ (ZhF ++ ZhG))) ++ ((ZhH ++ ZhI) ++ (ZhJ ++ (ZhK ++ ZhL))))
 set_option maxRecDepth 16384 in
-lemma Zx : Zd Zg Zwf := (Za (Za (Za ZoC ZoD) (Za ZoE (Za ZoF ZoG))) (Za (Za ZoH ZoI) (Za ZoJ (Za ZoK ZoL))))
-def ZhW : List Zj := Zm Ze 256 7 [0x42008140cbd69,0x42008140c8569,0xc42008140cbc29,0x42008140d5c29,0x4200814715c29,0x420380c188429,0xc42008140c8429,0x42008140d6029,0x42060140d6029,0x420380c541829,0x8c081458101829,0x8345c24101829,0x8348824101829,0x6c083424101829,0x20083424101829]
+lemma Zs : Zc Zf ZxG := (Za (Za (Za ZqC ZqE) (Za ZqG (Za ZqI ZqK))) (Za (Za ZqM ZqO) (Za ZqQ (Za ZqS ZqU))))
+def ZhM : List Zi := Zl Ze 256 7 (unB 56 0x200834241018296c0834241018290834882410182908345c241018298c0814581018290420380c541829042060140d6029042008140d6029c42008140c84290420380c18842904200814715c29042008140d5c29c42008140cbc29042008140c8569042008140cbd69 15)
+def ZqV : List Nat := [3319,3707,16712257,2900130,14301217,2811,333,3323,2940,3673,3709,194]
 set_option maxHeartbeats 0 in
-lemma ZoM : Zd Zg ZhW := capStep Zx (Zl 284 138 0 (Zb Zh 30 (unW 0x4d22b4d2bfe5df228e9df223da9bdf54c860dffb9b860df7c4860df860df58b58f0001ffd50df860dfd50df 6))) (by decide +kernel)
-def ZhX : List Zj := Zm Ze 256 7 [0x7c083424101829,0x74083424101829,0x6c2c1424101829,0x202c1424101829,0x7c2c1424101829,0xf4081424101829,0xe4081424101829,0x4c081424101829,0x8c081424101829,0x834a80c101829,0x8c08380c101829,0x8c09400c101829,0x8c08340c101829,0x7c08340c101829,0x7c2c140c101829]
+lemma ZqW : Zc Zf ZhM := capStepP ZqV (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 68 (unW 0x161fa6f1313e45df1f8fa6f1749dff8fa6ff8ff8fa6f408d9badff8f2111ef9fadff8f6f011ef5a9df7c95fd20df5d5cabd20dff011ef95f00d20df5a9dff011efd20df5a9df6095ff011ef6f011ef8f0001ff520dfe49dfd20dfe49df5a9dfe8f3bf051dfe15dfe49df5a9df520dfe8fe51dfd011ef0d1df 16))) (by decide +kernel)
+def ZhN : List Zi := Zl Ze 256 7 (unB 56 0x7c2c140c1018297c08340c1018298c08340c1018298c09400c1018298c08380c1018290834a80c1018298c0814241018294c081424101829e4081424101829f40814241018297c2c1424101829202c14241018296c2c1424101829740834241018297c083424101829 15)
+def ZqX : List Nat := [3319,16712257,3707,2900112,14301217,1373,2811,3323,2980,3709,3673,329]
 set_option maxHeartbeats 0 in
-lemma ZoN : Zd Zg ZhX := capStep Zx (Zl 284 138 0 (Zb Zh 26 (unW 0xd2a5bdf2c22c4d200001ffff0001ff22c8c4d4d2b4d4d522b2b24d4da5bdf32f 5))) (by decide +kernel)
-def ZhY : List Zj := Zm Ze 256 7 [0x40a040c101829,0x420380c581829,0x2008340c241829,0x202c140c241829,0x8345c241829,0x82c145c241829,0x200834241829,0x50082c14241829,0x20082c14241829,0x202c14241829,0x204c0814241829,0x4fc0814241829,0x40838cc0c1829,0x8345c0c1829,0x82c145c0c1829]
+lemma ZqY : Zc Zf ZhN := capStepP ZqX (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 47 (unW 0x9badfed4bf19badf51f4bf151f1200001ff4bf3111ef2111efff0001ffa6f123f423f23f012111ef12111ef23f23f312111efe8f12111ef9badf661fa6f13311baf19badfc5f 9))) (by decide +kernel)
+def ZhO : List Zi := Zl Ze 256 7 (unB 55 0x20b051703060a40041a2e060c14840838cc0c182909f81028483052813020509060a4010160a120c14a0082c14241829a0105828483052008020d09060a44160a2e120c148008345c241829405828184830528020d0309060a42101c062c0c14840a040c101829 15)
+def ZqZ : List Nat := [3124,1373,16712257,2900112,8228144,3771,2152,3707,2811,3319,2421,2980]
 set_option maxHeartbeats 0 in
-lemma ZoO : Zd Zg ZhY := capStep Zx (Zl 284 138 0 (Zb Zh 49 (unW 0x3d0d3d2c42f3d2c3d22c3d8cf91df5fb2b0c2b0c0c50e2b0c0c2b0e0cfb0c0e2b3d53dc11df42f3d3d20e3d0d2cfbe91df5cf99f8b 7))) (by decide +kernel)
-def ZhZ : List Zj := Zm Ze 256 7 [0x8c2008140c1829,0x1448c08140c1829,0x81c345c245429,0x81c345c0c5429,0x8345cc0241029,0x834c0241029,0x82c14c0241029,0x834ec241029,0x81c3590241029,0x81c3520241029,0x81c356c241029,0x84034241029,0x20084034241029,0xfc081c34241029,0x82cb014241029]
+lemma Zra : Zc Zf ZhO := capStepP ZqZ (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 89 (unW 0x8ded8d51f96adf48d7c1df471fcbf8d28fdf43cf23f08d04bfef0df23f65c95f323f3395f942df33628fdf395f39011ef0e371f95f3396adf335c71f97fdf328fdf23f33cf3cf39011ef38d68db70df96adf48d71fcbf8d28fdf43cf23f0e8dedbaf51f97fdfe4fdf4bf5cdf0df4bfbaf010dfec1df0 15))) (by decide +kernel)
+def ZhP : List Zi := Zl Ze 256 7 (unB 57 0x20b2c0509040a5f8103868482052200840342410290004201a12081482070d5b09040a410386a40482052081c359024102900041a76120814820b053009040a40010698048205208345cc0241029040e1a2e062a1482070d1709150a6891810281830528c2008140c1829 15)
+def Zrb : List Nat := [3323,8228144,16712257,2900112,3771,2404,3707,3774,333,2811,2468,3677]
 set_option maxHeartbeats 0 in
-lemma ZoP : Zd Zg ZhZ := capStep Zx (Zl 284 138 0 (Zb Zh 27 (unW 0x40f20ed654f2b254f54f0e2aa0e20e25f0e242f22009ba9bdf 4))) (by decide +kernel)
-def Zia : List Zj := Zm Ze 256 7 [0x82c4014241029,0x202c4014241029,0x4c084014241029,0xfc2c1c14241029,0x40839640c1029,0x81c356c0c1029,0x144081d400c1029,0x170081c340c1029,0x40814581018d1,0x40814241018d1,0x408380c1018d1,0x409400c1018d1,0x408340c1018d1,0x42008140c18d1,0x54408140c18d1]
+lemma Zrc : Zc Zf ZhP := capStepP Zrb (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 51 (unW 0x391f9fe9f42fe17df13e9f33f9f33109011ef23f0f9f8b8b109011ef23f08df9f8d8d109011ef23f0440e9f4e9f423fab4bf4bf23f9fadf95f 8))) (by decide +kernel)
+def ZhQ : List Zi := Zl Ze 256 7 (unB 57 0x15102050306344084010281831a20408340c1018d10204a006080c6881020e030406344081028482031a2040814581018d1b8040e1a060814d102075003040a410386ad8182052040839640c10297e160e0a1208149302100509040a440588028482052082c4014241029 15)
+def Zrd : List Nat := [3323,16712257,3709,2900112,8228144,194,2811,333,3771,3317,3707,2633]
 set_option maxHeartbeats 0 in
-lemma ZoQ : Zd Zg Zia := capStep Zx (Zl 284 138 0 (Zb Zh 21 (unW 0x1a9bdf26b8c8b2a9bdf8a11ef00e11df005a1df5654f2b254f 4))) (by decide +kernel)
-def Zib : List Zj := Zm Ze 256 7 [0x42008140c1b21,0x4c081424101869,0x4081424101869,0x408380c101869,0x408e00c101869,0x408340c101869,0xc408140c101869,0x409bc0c101869,0x204c0814241869,0x4200814241869,0x42008380c1869,0x42008e00c1869,0x42008340c1869,0x4202c140c1869,0xc42008140c1869]
+lemma Zre : Zc Zf ZhQ := capStepP Zrd (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 40 (unW 0x23f023f9fadf961f23f023f023f5bf009fadfa011ef5a9df4bf1f9f23f3cf4bf1d70df246f123f4bf23f401df6e9f133e9f33 7))) (by decide +kernel)
+def ZhR : List Zi := Zl Ze 256 7 (unB 56 0xc42008140c186904202c140c1869042008340c1869042008e00c1869042008380c186904200814241869204c08142418690409bc0c101869c408140c1018690408340c1018690408e00c1018690408380c101869040814241018694c081424101869042008140c1b21 15)
+def Zrf : List Nat := [3707,3319,16712257,14052656,2178,14634729,2208,96,1024,3709,2152,3067]
 set_option maxHeartbeats 0 in
-lemma ZoR : Zd Zg Zib := capStep Zx (Zl 284 138 0 (Zb Zh 23 (unW 0x3bf53bf53bfed60adf7c5fb9b52b2c53bffb3bf60adf7c54c2b 4))) (by decide +kernel)
-def Zic : List Zj := Zm Ze 256 7 [0x422b8140c1869,0x42009bc0c1869,0x81ce0241069,0x20081ce0241069,0x81c34241069,0x20081c34241069,0x4c084014241069,0x4084014241069,0x202c1c14241069,0x40840380c1069,0x40840e00c1069,0x40840340c1069,0x81f240c1069,0x40841bc0c1069,0x408140c10bcf9]
+lemma Zrg : Zc Zf ZhR := capStepP Zrf (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 50 (unW 0x23ff011efe8fe4fdf695f23f695f42f95ff011ef71f95f065c23f71f95fab671f395f51f5111efa6f56adf3111ef23fe8f623f5c23f3111ef23f0623f71f7c2111ef71f323f4cf3bf4111ef 10))) (by decide +kernel)
+def ZhS : List Zi := Zl Ze 256 7 (unB 55 0x1020503042f3e420420de06083480081f240c1069081080681820d2102103803041a4204201c060834a02c1c14241069081080284820d3302100509041a50040e1a12083480081c34241069401039c04820d2002073809041a421004de060c348422b8140c1869 15)
+def Zrh : List Nat := [3323,16712257,3709,2468,1154,3771,8228144,2811,194,3707,333,3673]
 set_option maxHeartbeats 0 in
-lemma ZoS : Zd Zg Zic := capStep Zx (Zl 284 138 0 (Zb Zh 39 (unW 0x260df2c02c000f2c557ced65fb4c09b60010f0264c9b60f0e04c09c0df60f2c0c7c0d2b7c 5))) (by decide +kernel)
-def Zid : List Zj := Zm Ze 256 7 [0x408140c111cf9,0x408140c1084f9,0x408140c109cf9,0x40814241018f9,0x408480c1018f9,0x408380c1018f9,0x40abc0c1018f9,0x408340c1018f9,0x40b280c1018f9,0x4202c140c18f9,0x42008140c18f9,0x408140c11c0f9,0xf4081424101909,0x4081424101909,0x408380c101909]
+lemma Zri : Zc Zf ZhS := capStepP Zrh (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 64 (unW 0xa20dfe8fe15df0d1df51ff9f46f2f8f51f223f00669bddf46f9bddf042f165c7c3e9fab1f9f33bbddff2f3007c9bddfe9fab1f9f339bddf3bbddf7c33146f51f356adf0ed346f61f61fdbf0 10))) (by decide +kernel)
+def ZhT : List Zi := Zl Ze 256 7 (unB 56 0x408380c10190904081424101909f40814241019090408140c11c0f9042008140c18f904202c140c18f9040b280c1018f90408340c1018f9040abc0c1018f90408380c1018f90408480c1018f9040814241018f90408140c109cf90408140c1084f90408140c111cf9 15)
+def Zrj : List Nat := [3707,3319,1024,16180033,2980,2186,2811,2633,2152,3709,15705688,2933]
 set_option maxHeartbeats 0 in
-lemma ZoT : Zd Zg Zid := capStep Zx (Zl 284 138 0 (Zb Zh 23 (unW 0xf8b5251bffddfb1ddfd00001ff72fa1ddf2a1ddf27c0e00fffddfffddfb2fa1ddfa1ddfdf0001ff 6))) (by decide +kernel)
-def Zie : List Zj := Zm Ze 256 7 [0x409f40c101909,0x409880c101909,0x408340c101909,0xc408140c101909,0x40b2c0c101909,0x45008140c1909,0x408140c101a3d,0x408140c101b31,0x408140c101b35,0x420140c183159,0x408480c101959,0x4202c140c1959,0x45008140c1959,0x408140c11c159,0x408140c193339]
+lemma Zrk : Zc Zf ZhT := capStepP Zrj (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 33 (unW 0x3111efe49df0000edf623fe49df71f000edf66111ef00edf71f300edfe5ddfd00001ff31161fa6f1e023fe5ddfe8fe5ddfe2fe5ddfdf0001ff 8))) (by decide +kernel)
+def ZhU : List Zi := Zl Ze 256 7 (unB 56 0x408140c1933390408140c11c159045008140c195904202c140c19590408480c1019590420140c1831590408140c101b350408140c101b310408140c101a3d045008140c1909040b2c0c101909c408140c1019090408340c1019090409880c1019090409f40c101909 15)
+def Zrl : List Nat := [3707,3319,2367504,16712257,7695664,3323,2728,2178,2152,3709,2811,2633]
 set_option maxHeartbeats 0 in
-lemma ZoU : Zd Zg Zie := capStep Zx (Zl 284 138 0 (Zb Zh 20 (unW 0x7c2b1aadf90f132fb40001ff1aadfa2f6b0001ff1e157c156b8bf0f4cf 4))) (by decide +kernel)
-def Zif : List Zj := Zm Ze 256 7 [0x408140c199445,0x82c140c18ac45,0x408140c18ac45,0x81c480c10ac45,0x81c340c10ac45,0x4081424183045,0x408480c183045,0x408380c183045,0x408340c183045,0x46c140c183045,0x420140c183045,0x40a080c183045,0x408a40c183045,0x4081548183045,0x81c900c103045]
+lemma Zrm : Zc Zf ZhU := capStepP Zrl (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 34 (unW 0x525dfe8fdbf0e15df3941dfbaf71f00adff9fbb061fc5f61f525dfb40001ffdbf979df00adff5f6b0001ff1e06a6f0060084f1 7))) (by decide +kernel)
+def ZhV : List Zi := Zl Ze 256 7 (unB 52 0x81c900c1030454081548183045408a40c18304540a080c183045420140c18304546c140c183045408340c183045408380c183045408480c183045408142418304581c340c10ac4581c480c10ac45408140c18ac4582c140c18ac45408140c199445 15)
+def Zrn : List Nat := [3323,8228144,2900112,3709,2468,1373,6726209,462,3707,3006,2182,2412]
 set_option maxHeartbeats 0 in
-lemma ZoV : Zd Zg Zif := capStep Zx (Zl 284 138 0 (Zb Zh 45 (unW 0x3afc5adf168df6cfa7c4b0001ff3af11fc5adfa2f7ca2f7ca2f47f7cab750001ff7c2b7cf3f4bf750001ff7c70f2af15f2b4b0001ff57cafb7ca37f7cf0f33f1c2adf7c172df 9))) (by decide +kernel)
-def Zef : List Zj := Zm Ze 256 7 [0x4081c1411ac45,0x4081c15ac45,0x408140dc01845,0x408480c101845,0x408140dc41845,0x408140d041845,0x4082c14241845,0x40814241845,0x4082c480c1845,0x408480c1845,0x4082c380c1845,0x408380c1845,0x4082c340c1845,0x408340c1845,0x46c2c140c1845]
+lemma Zro : Zc Zf ZhV := capStepP Zrn (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 55 (unW 0xcfdfc40001ff0c7df160df7b04b0001ffc40001ff10ff5f0f5f0f5f5b0001ff03750001ff039bddf52ddf03aa0001ff9bddf750001ff52ddf03470001ff034b0001ff0c7df60e4fdf7b0c7df5c0e4fdf7b670001ff084f95f17f095f9bddf00d1df61f 13))) (by decide +kernel)
+def Zef : List Zi := Zl Ze 256 7 (unB 51 0x11b0b05030611402041a060c22c082c340c1845008107018308b020b0e0306114020424060c22c082c480c1845008102848308b020b050906116040a06820c22c08140dc41845810901820308b020503700611402040e0ad622c081c1411ac45 15)
+def Zlu : List Nat := [1373,16687681,3707,6726209,3319,2900112,3323,2178,2468,3709,64,2487]
 set_option maxHeartbeats 0 in
-lemma ZlP : Zd Zg Zef := capStep Zx (Zl 284 138 0 (Zb Zh 38 (unW 0x32f9a11efb6f11f26b11f0e6b1e11f1e8b11f9a11ef11f11ffb11ffb50f8d211fb6f1e211fed4cfb0e00d611dfa0d57f 6))) (by decide +kernel)
-def Zeg : List Zj := Zm Ze 256 7 [0x4202c140c1845,0x4e408140c1845,0x45008140c1845,0x4082e080c1845,0x4082ca40c1845,0x4082c15481845,0x4201c480c1045,0x4081df80c1045,0x82c1c900c1045,0x82c1c15e81045,0x4081c49481045,0x4081c140ec045,0x2c1c140c10ac95,0x42c140c183095,0x408140c183095]
+lemma Zlv : Zc Zf Zef := capStepP Zlu (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 57 (unW 0xc5f10f9071f10f0e010f52ddfe8f10f10f0071f0e010f52ddf10f10f5c71f10f5c73ff0fe8f910fe8f071fe8f0e010fe8fdbfa6f42f7ca6fe8f5cd07df71fe8f0e2ed660df7bed390001ffa6f 10))) (by decide +kernel)
+def Zeg : List Zi := Zl Ze 256 7 (unB 54 0x408140c18309510b0503060c256c1c140c10ac95102070503b01144081c4948104520b07057a0411482c1c900c1045102077e03041144201c480c10451020b0552061144082ca40c18451020b82030611445008140c1845139020503061144202c140c1845 15)
+def Zlw : List Nat := [3707,1373,6726209,3254,2900112,16687681,3771,2208,2438,3709,3323,462]
 set_option maxHeartbeats 0 in
-lemma ZlQ : Zd Zg Zeg := capStep Zx (Zl 284 138 0 (Zb Zh 30 (unW 0x11f2dab11f10fccab6addf5c2adf109bed4c505510f559b0e11f111f111ff6f 4))) (by decide +kernel)
-def Zeh : List Zj := Zm Ze 256 7 [0x420140c183095,0x4140c183095,0x41ca40c103095,0x4082c140c1895,0x4202c140c1895,0x42c140c1895,0x42008140c1895,0x408140c1895,0x420140c1895,0x4201c480c1095,0x4201c380c1095,0x42c1ca40c1095,0x4081ca40c1095,0x4201ca40c1095,0x420140c183195]
+lemma Zlx : Zc Zf Zeg := capStepP Zlw (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 42 (unW 0x10f71f3111efdbfdd310ff2f4d350ddfe9f6dbfa72df905dfe9fe8f02ebfab42f7ce8f6066f2f66ab10f10f46f10f010f010f590001ff 7))) (by decide +kernel)
+def Zeh : List Zi := Zl Ze 256 7 (unB 51 0x1080503060c656100e5206084ac081ca40c1095858394818212b08070e0304256100e2406084a80420140c1895008102818312b080205030625402160a060c4ac202c140c1895810582818312b072903040c254020a060c184ac20140c183095 15)
+def Zly : List Nat := [3707,1373,6726209,3319,16687681,3771,2438,2988,3104,2900112,2486,3709]
 set_option maxHeartbeats 0 in
-lemma ZlR : Zd Zg Zeh := capStep Zx (Zl 284 138 0 (Zb Zh 56 (unW 0xc1bdfa2fc5adf4ced4ced4c56cddf56cddffb22b6f0d2b6f1e2b6f11f2b6f1e211f5c2bdf2b6f11f2b6f1e211f511f11f6a11ef32f0e2b6fb6f20fb6faa11ef0e211fc50001ffa2f6c0001ff 10))) (by decide +kernel)
-def Zei : List Zj := Zm Ze 256 7 [0x4081c142411fd,0x4081c140c11fd,0x4081c1410820d,0x408140c101a0d,0x4081c1458120d,0x8480c101830ad,0x8340c101830ad,0x202c140c1830ad,0x420140c1830ad,0x201c480c1030ad,0x201c340c1030ad,0x82ca40c1018ad,0x202c1ca40c10ad,0x4212c140c1929,0x61008140c1929]
+lemma Zlz : Zc Zf Zeh := capStepP Zly (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 69 (unW 0x972dff5f0d1df7c42fa79df7c42f00edfbbbdf7c6600adf5c00adf99ed995f9961f9910f9971f23f0e923f10f671f910f2e910f610f10f71f5011efc5f5011efe9fe9f9950ddf95011ef03f7111ef94f942df942df99110f6011efc50001fff5f6c0001ff 13))) (by decide +kernel)
+def Zei : List Zi := Zl Ze 256 7 (unB 54 0x61008140c19291084b0503064a602c1ca40c10ad20b290304062b601c340c1030ad8071203040c2b4420140c1830ad80b0503060c2b48340c101830ad2120304060c2b44081c1458120d102050304068344081c1410820d102070503047f44081c142411fd 15)
+def ZlA : List Nat := [3707,1373,8228144,2900112,3319,2763,16687681,3771,2208,3323,194,3661]
 set_option maxHeartbeats 0 in
-lemma ZlS : Zd Zg Zei := capStep Zx (Zl 284 138 0 (Zb Zh 41 (unW 0x2b10c2532fba11ef556addf6cffb6addf6cf260001ff2390dfa2ff90001ffd1f7cf5abc2adf36f6addf08f23f36f6addf08f23f0d8e1df1f28df8e1df5024f0 8))) (by decide +kernel)
-def Zej : List Zj := Zm Ze 256 7 [0x42008140c1929,0x420140c1929,0x46c140c101931,0x420140c101931,0x40a8c0c101931,0x4214c140c1931,0x45008140c1931,0x42008140c1931,0x420140c1931,0x420140c18bc31,0x408140dca3031,0x408140c123031,0x408141019f031,0x420140c188031,0x408140c19c831]
+lemma ZlB : Zc Zf Zei := capStepP ZlA (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 50 (unW 0x306c5f95f3cf6a6f93fdf650ddf160df93fdf5c50ddf160df260001ff9940df94ff5ff90001ff35f270001ff63b89df5cfcbf860001ff525df27f5cfcbf860001ff525df27fedbaf0e87dfbafbaf624cf09f2 11))) (by decide +kernel)
+def Zej : List Zi := Zl Ze 256 7 (unB 51 0x102050306720c6100a060c4018c08141019f0318102818246063020503728c0c6100a060c5e1880420140c1931840102818326314020503064c610a60a060c98c0a8c0c10193184028182032631b050304064c402100a060c94c2008140c1929 15)
+def ZlC : List Nat := [3319,16687681,3965346,3323,2728,2900112,2893,333,3673,3707,194,3006]
 set_option maxHeartbeats 0 in
-lemma ZlT : Zd Zg Zej := capStep Zx (Zl 284 138 0 (Zb Zh 40 (unW 0xab8a11ef14af560001ff90f32f8a11ef158a11ef199f17cdfa2fc2bdf2b0c2b3f2df2232f0c22b0c2d0fc8f7c2b2b12fda11ef2ca11ef290df0c2 8))) (by decide +kernel)
-def Zek : List Zj := Zm Ze 256 7 [0x4201c140dc831,0x408141019ac31,0x420140c191c31,0x420140c188431,0x420140c189c31,0x420140dc01831,0x420140cd41831,0x420140c541831,0x420140c641831,0x46c1424101831,0x4201424101831,0x47c1424101831,0x408a424101831,0x46c480c101831,0x420480c101831]
+lemma ZlD : Zc Zf Zej := capStepP ZlC (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 69 (unW 0x525df3e8f00dbdfa6f525dfc90001ffe45df9a9df560001ffbb525dfc5fe8f0525df6e8f0ec1df0dbdff5f61f94f3942df339aadfa6f28fdf95f99c5f61f393c011ef391ca0001ffa6f0a6fc011ef3e46dfc011ef94f3942df39111ef9aadfa6f28fdf95fbb6df08111ef061fbb6df30 14))) (by decide +kernel)
+def Zek : List Zi := Zl Ze 256 7 (unB 51 0x108120304060c6362406080c18c08a4241018318f8284820306308050904060c6360a12080c18c20140c6418318402818a8306308050335060c6100a06e00c18c20140c189c31840281831086308050306470c6040a080cd618c201c140dc831 15)
+def ZlE : List Nat := [3124,3707,2468,7695664,16687681,1154,3323,3709,6726209,3624,2186,1935]
 set_option maxHeartbeats 0 in
-lemma ZlU : Zd Zg Zek := capStep Zx (Zl 284 138 0 (Zb Zh 21 (unW 0x570f560001ff34fd0f515ffdb6f22b2267faa11ef1aadffe9df0d5afa9fd1bdf 4))) (by decide +kernel)
-def Zel : List Zj := Zm Ze 256 7 [0x46c380c101831,0x420380c101831,0x46d880c101831,0x46c340c101831,0x420340c101831,0x5cc140c101831,0x4d8140c101831,0x5d0140c101831,0x4b4140c101831,0x47c140c101831,0x82c900c101831,0x8900c101831,0x408900c101831,0x46ca40c101831,0x420a40c101831]
+lemma ZlF : Zc Zf Zek := capStepP ZlE (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 31 (unW 0x9bddfe4fdf69bddf3e4fdf560001ff19f1609bddfa2f23f71fdbf03095f1b90001ff7111ef00adfe49df1e61fed660001ffda0001ff0cfdf 7))) (by decide +kernel)
+def Zel : List Zi := Zl Ze 256 7 (unB 52 0x420a40c10183146ca40c101831408900c101831008900c10183182c900c10183147c140c1018314b4140c1018315d0140c1018314d8140c1018315cc140c101831420340c10183146c340c10183146d880c101831420380c10183146c380c101831 15)
+def ZlG : List Nat := [3707,3319,16687681,6726209,2900112,1373,72,3323,3673,2208,3624,3766]
 set_option maxHeartbeats 0 in
-lemma ZlV : Zd Zg Zel := capStep Zx (Zl 284 138 0 (Zb Zh 44 (unW 0x9bfbc5adf7c9b5a2f7cdb5bf57cdb5e1f5760001ffab0001ff6a11ef7c7c350001ff00ffba5f35f0db6fab1ab1ab1ab16b2b6b770df8b8bf3f8b 8))) (by decide +kernel)
-def Zem : List Zj := Zm Ze 256 7 [0x4081698101831,0x4081548101831,0x420140d041831,0x420140c581831,0x420140d241831,0x420140c241831,0x408145c241831,0x4202c14241831,0x4500814241831,0x4200814241831,0x42014241831,0x42016140c1831,0x42014dc0c1831,0x40815980c1831,0x40814cc0c1831]
+lemma ZlH : Zc Zf Zel := capStepP ZlG (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 57 (unW 0xab5c46fa71dfbb9df0ab6f5f935dfa79df01d60001ff94f6cbf01645f694f7c1df760001ff71fab0001ff5011ef00350001ff05c6bfcafeddbf3030303046fcbf03cbf03046f030 9))) (by decide +kernel)
+def Zem : List Zi := Zl Ze 256 7 (unB 51 0x102053303060c6040acc060c18c2014dc0c18318402c2818306201080509060c610040a120c18c500814241831840582848306302051709060c6100a06120c18c20140d2418318402818b0306308050341060c6040aa4080c18c081698101831 15)
+def ZlI : List Nat := [3766,1503,6726209,2900097,16687681,2208,3323,3707,1024,1852,3188,3176]
 set_option maxHeartbeats 0 in
-lemma ZlW : Zd Zg Zem := capStep Zx (Zl 284 138 0 (Zb Zh 29 (unW 0xab2ab199fdd34fb6fc1bdffb2b0cfb2250c22b20c271f160001ff0d9b16bf1 4))) (by decide +kernel)
-def Zen : List Zj := Zm Ze 256 7 [0x408145c0c1831,0x4202c480c1831,0x45008480c1831,0x42008480c1831,0x420480c1831,0x4202c380c1831,0x45008380c1831,0x42008380c1831,0x420380c1831,0x450099c0c1831,0x4202c980c1831,0x42008980c1831,0x420980c1831,0x4202c340c1831,0x45008340c1831]
+lemma ZlJ : Zc Zf Zem := capStepP ZlI (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 52 (unW 0x39306011efec1df61f6011efd1f19fbf2dfdbf94f5c4c3942df35c9aadf6011ef28fdf95f6011ef99661f371f93976df0395f905f160001ff05bdfed71f0dbdf71f0ebdf71f3111efab03111ef3c0001ff0 11))) (by decide +kernel)
+def Zen : List Zi := Zl Ze 256 7 (unB 51 0x114020d03060c610161a060c1880420980c18318401130183063080b2603060c62804ce060c1880420380c1831840107018306314020e03060c610161c060c1880420480c1831840109018306314021203060c6101624060c18c08145c0c1831 15)
+def ZlK : List Nat := [3707,1373,6726209,3255,16687681,2900097,3771,2208,3709,3673,1024,2438]
 set_option maxHeartbeats 0 in
-lemma ZlX : Zd Zg Zen := capStep Zx (Zl 284 138 0 (Zb Zh 41 (unW 0x2b6b70f260adf0e0c0d11fa2ff3f11f70f11f0d11f70f0c0cc2f11fa2f8b11ff3f8b70f11f0e0ca0f71f11fa2f760001ff11f70f11f11f0d77f 8))) (by decide +kernel)
-def Zeo : List Zj := Zm Ze 256 7 [0x42008340c1831,0x420340c1831,0x420e4140c1831,0x4506c140c1831,0x4204c140c1831,0x53420140c1831,0x47420140c1831,0x4202ca40c1831,0x45008a40c1831,0x42008a40c1831,0x420a40c1831,0x408140c133c31,0x408140c122c31,0x420140ec41031,0x41c140e901031]
+lemma ZlL : Zc Zf Zen := capStepP ZlK (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 60 (unW 0x30395f994f4c0e395f6011ef52ddfed10ff5f61f371f10f395f10f310f94fa111ef0e395f3111ef52ddf06f10ff5f071f10f30395f10f94f0e395ff3f52ddf05f10ff5f760001ff71f10f310f95f10fed7a0001ff 11))) (by decide +kernel)
+def Zeo : List Zi := Zl Ze 256 7 (unB 51 0x1070503a4040c6100a07620818c08140c122c31810281826786201082903060c6100452060c18c5008a40c183184059481830631d080503060c69a100a060c18c204c140c18318a0d82818306308390503060c402101a060c18c2008340c1831 15)
+def ZlM : List Nat := [3323,3709,2468,16687681,8228144,2900112,2633,333,3707,72,3774,2186]
 set_option maxHeartbeats 0 in
-lemma ZlY : Zd Zg Zeo := capStep Zx (Zl 284 138 0 (Zb Zh 53 (unW 0xdd5afb6fa9f7bf0d1fb2da2f52da2ff6f390dfc5adf2d6af2dd8f0c260001ffa2fddb4f0c7ccc71f70fa0f46f0cb6f0cb6f3bf0cd1f2ab10c20c2b0c45f22a2f70f2 9))) (by decide +kernel)
-def Zep : List Zj := Zm Ze 256 7 [0x40814c0241031,0x408b014241031,0x4084014241031,0x4204014241031,0x204c1c14241031,0x4fc1c14241031,0x81c90241031,0x4201ca4241031,0x40816400c1031,0x40815640c1031,0x40814c00c1031,0x408b0480c1031,0x40840480c1031,0x42040480c1031,0x408b0380c1031]
+lemma ZlN : Zc Zf Zeo := capStepP ZlM (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 73 (unW 0xd1fe87dfe9fdbf52ddfe87df660001ffdbf0cfdfda0001ff950001ffed094f5cddf5f6ddf5f590001ff940dfbb9dfddd50001ff979dfdda90001ff3260001fff5fd1f0af304d05f3f3f6cf3dbf3dbfebf335f95f995f3061f3e4fdf961f94f96adf0e3e4fdf95fdafdbf99f5f61fe5bdf33cf9 15))) (by decide +kernel)
+def Zep : List Zi := Zl Ze 256 7 (unB 54 0x408b0380c1031108101203040c440840480c10311022c1203040c440814c00c1031102055903040c440816400c1031108072909040c40081c9024103113f070509040c604c1c14241031108100509040c440840142410311022c0509040c440814c0241031 15)
+def ZlO : List Nat := [3323,16687681,3771,8228144,2900112,3709,2468,454,2633,3707,463,3774]
 set_option maxHeartbeats 0 in
-lemma ZlZ : Zd Zg Zep := capStep Zx (Zl 284 138 0 (Zb Zh 18 (unW 0x70f6cddff2f82fe8fc5adf0e036fc4f6a11ef15f15f547f22bb6f 4))) (by decide +kernel)
-def Zer : List Zj := Zm Ze 256 7 [0x40840380c1031,0x42040380c1031,0x408b19c0c1031,0x40840980c1031,0x4081df80c1031,0x4081e940c1031,0x42c1d140c1031,0x4081d140c1031,0x4201d140c1031,0x41d140c1031,0x408b0340c1031,0x40840340c1031,0x42040340c1031,0x46cb0140c1031,0x4081f400c1031]
+lemma ZlP : Zc Zf Zep := capStepP ZlO (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 30 (unW 0xe9f3e4fdf52ddf525df3cf525df3cf56f10ff60001ffbb9dfd07df1125cf1af94f5011ef03cf06e9f52ddf5b0001ff93dbf 7))) (by decide +kernel)
+def Zer : List Zi := Zl Ze 256 7 (unB 51 0x10207d003040c636580a060818c2040340c10318108068182063022c0d03040c4020e8a060818c201d140c10318103a281820630b074503040c6040f4a060818c081df80c10318108130182063022c6703040c610201c060818c0840380c1031 15)
+def ZlQ : List Nat := [3707,1373,3319,6726209,16687681,2367504,3771,1821,3323,2178,1397,2468]
 set_option maxHeartbeats 0 in
-lemma Zma : Zd Zg Zer := capStep Zx (Zl 284 138 0 (Zb Zh 18 (unW 0x2bb6f82f44fd1f5d0df08f82fe1f50533f7cf58b0001fff3f6cddf 4))) (by decide +kernel)
-def Zes : List Zj := Zm Ze 256 7 [0x81ea4900c1031,0x202c1c900c1031,0x50081c900c1031,0x20081c900c1031,0x201c900c1031,0x4201c900c1031,0x408b0a40c1031,0x40840a40c1031,0x42040a40c1031,0x4081c169c1031,0x4201c15481031,0x4201c16a01031,0x408b0480c12c9,0x409b00c101a35,0x4080c101a35]
+lemma ZlR : Zc Zf Zer := capStepP ZlQ (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 40 (unW 0x969df23ff9f93fdf3e4fdfdbf93fdf23f3cf93fdf23f3cfd07df10f29f35f10f860001ff10f5011efa79df52ddf52ddf45f652ddf71f1e9f617f270001ff68b0001ff23f23f352ddf23f 10))) (by decide +kernel)
+def Zes : List Zi := Zl Ze 256 7 (unB 55 0x1020304068d4204d806080d1a8408b0480c12c90840382d402062108070552040c42040e0b4e0818842040a40c1031081081481820621022c2903040c42100e4806081880201c900c103140103920182063402072403040c50160e48060818881ea4900c1031 15)
+def ZlS : List Nat := [1373,3707,2468,6726209,3254,1154,16712257,3771,7695664,3323,198,2421]
 set_option maxHeartbeats 0 in
-lemma Zmb : Zd Zg Zes := capStep Zx (Zl 284 138 0 (Zb Zh 56 (unW 0x28cf0f6b299f42f6b17cdf64adf6b17cdf64adf87f99f5537f2d10fa2fc5adf540fcc40f1c8d2afc5adfe1f1c6cfe2f6cf8bfba0001ffc5adf850001ff6a11ef7ce1f4af850001ff6cfe1f57c67f7bf1cb4f00d0001ffac7c 12))) (by decide +kernel)
-def Zet : List Zj := Zm Ze 256 7 [0x40a040c101acd,0x4080c101acd,0x40814241018c9,0x834a80c1018c9,0x408380c1018c9,0x408340c1018c9,0x408145c2418c9,0x40814c02410c9,0x81c345c2410c9,0x81c342410c9,0x170081c340c10c9,0x408140c101ad1,0x40838241019a1,0x408380c1019a1,0x42008142419a1]
+lemma ZlT : Zc Zf Zes := capStepP ZlS (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 97 (unW 0x46f4094f46f84f023f946f00cdf71fec1df000dbdf5a9df96adf00dbdf5a9df96adf820dfec1df96adfb111ef525df4cf46f00cdf14fdf4cf97ddf46f6e08dfdbf6e88dfdbf670001ff97ddfddf2ff5fe9fbb9df634d3193fdff0fe9f470001ff97ddfe4fdfbb9dfd07df45f146f160dff8f36f160df360001ffba0001ffe9fbb9df850001ff5011efe4fdfe9f045f71f46fe9fc90001ff850001ff160df45f46f60e9fb90001ff950001ff10af20d0001ff94f10 23))) (by decide +kernel)
+def Zet : List Zi := Zl Ze 256 7 (unB 57 0x1080205090668408107018203342040838241019a102040a06080d68dc02070d030432400103868482192081c345c2410c902040a60120864810205170906324081068182031920408380c1018c9041a5406080c648102050904063240008101820359a040a040c101acd 15)
+def ZlU : List Nat := [2811,3644,15705688,1024,1373,324,3323,3319,2633,13834274,3707,1852]
 set_option maxHeartbeats 0 in
-lemma Zmc : Zd Zg Zet := capStep Zx (Zl 284 138 0 (Zb Zh 35 (unW 0x89fa1bdf11e0ed0265fb065532f3bf32f2c8c4d0001ffad0b9d8b5cf187df187df8bad8b41f0b99f8b 6))) (by decide +kernel)
-def Zeu : List Zj := Zm Ze 256 7 [0x42008140c19a1,0x408380c101a45,0x42008140c1a45,0x408380c101a49,0x42008140c1a49,0x408380c101a01,0x42008140c1a01,0x40838c024124d,0x81c34241079d5,0x83424101879,0x82c1424101879,0x408145c241879,0x4200814241879,0x42008380c1879,0x42008340c1879]
+lemma ZlV : Zc Zf Zet := capStepP ZlU (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 91 (unW 0x23f61f28fdf740df28fdf28fdf61f071f71f4bf2f9fe17dfe111ef0c7df71ff9f0e2e17dfe17df42f20cfdf0d111efc111ef549df00cfdf65c20ecbdf0cfdf6ebf94f6ebf94fc111efc5febfcbf94f4bfebf94fc5f51fcbfc111ef04d0001ffebf94f5a9df5a9dfbb6df405a9df94f57c1df7c1df05a9df010df71f0e6df0e6df05a9dfc111efa011ef5a9df4071f9b6df05a9df5baf71fec1df0 20))) (by decide +kernel)
+def Zeu : List Zi := Zl Ze 256 7 (unB 52 0x42008340c187942008380c18794200814241879408145c24187982c1424101879008342410187981c34241079d540838c024124d42008140c1a01408380c101a0142008140c1a49408380c101a4942008140c1a45408380c101a4542008140c19a1 15)
+def ZlW : List Nat := [3707,3774,16712257,13834274,1332,3323,1024,3709,64,2811,2633,15705688]
 set_option maxHeartbeats 0 in
-lemma Zmd : Zd Zg Zeu := capStep Zx (Zl 284 138 0 (Zb Zh 24 (unW 0x3bffb55eddb5db5fa11ef50fdb2ea11ef2fefdfcc32f4547af8b89f 4))) (by decide +kernel)
-def Zev : List Zj := Zm Ze 256 7 [0x4202c140c1879,0x81c345c241079,0xb4081c34241079,0x20081c34241079,0x7c081c34241079,0x202c1c14241079,0x7c081c340c1079,0x4081c16a81079,0x4081c140c12ad,0x42c1c140c1239,0x408480c101919,0x4202c140c1919,0x45008140c1919,0x4201c480c1119,0x408980c183d0d]
+lemma ZlX : Zc Zf Zeu := capStepP ZlW (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 64 (unW 0xebf46f5c71f71f94f46f46f71f94f6671f94f42febf71f94f16976df549dff9f19aadf60211ef73f71f171f549df0f111ef71f071fe4fdf549dfe55df4de17dfa6f0cfdfa6fc5f71f06095df0a6fa6f4bf4bf71f7d0001ff4bfebfa6f061f740dfa6f 13))) (by decide +kernel)
+def Zev : List Zi := Zl Ze 256 7 (unB 56 0x408980c183d0d04201c480c1119045008140c191904202c140c19190408480c101919042c1c140c123904081c140c12ad04081c16a810797c081c340c1079202c1c142410797c081c3424107920081c34241079b4081c34241079081c345c24107904202c140c1879 15)
+def ZlY : List Nat := [3707,3319,15962689,16712257,333,3323,2367504,2633,2811,2208,1852,194]
 set_option maxHeartbeats 0 in
-lemma Zme : Zd Zg Zev := capStep Zx (Zl 284 138 0 (Zb Zh 35 (unW 0x8e1df59ba1bdf50f9bed511f5a1bdf5a1bdf5050b11efa5bdf0a5bdf5b2f0a5bdf205b2f02edf2cdfcb3bfbd0001ff 6))) (by decide +kernel)
-def Zew : List Zj := Zm Ze 256 7 [0x42008140c850d,0x42008140c9d0d,0x420081424190d,0x42008380c190d,0x408980c190d,0x42008340c190d,0x4202c140c190d,0x44c08140c190d,0x4200816b0190d,0x42008140c1ad5,0x408140c1ad5,0x42008340cbc3d,0x4202c140cbc3d,0x408480c111c3d,0x4202c140d1c3d]
+lemma ZlZ : Zc Zf Zev := capStepP ZlY (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 65 (unW 0x61f28fdf61f28fdf61f2211ef93fdf6e4fdfab0cfdf525df61fa76df73fab95f42f525df6cbf3cf10f66525df6a76df0cfdf26e1f9badf94f46f19badfdbf0c7df6e2f0cfdf09badfdbf549df016e2fe4fdf0cfdf13cf0cfdf042fe8bdfbb0cfdfebf46fbd0001ff94f95f 14))) (by decide +kernel)
+def Zew : List Zi := Zl Ze 256 7 (unB 51 0x1080b0503470f6042406088e1ec202c140cbc3d840106819787a0102050306b5610040a060d6ac200816b0190d898102818321b080b05030643610041a060c8680408980c190d840107018321b080205090643610040a064e86c2008140c850d 15)
+def Zma : List Nat := [3709,2468,2811,2178,14634729,15705665,1852,3766,2551,3707,14034985,2633]
 set_option maxHeartbeats 0 in
-lemma Zmf : Zd Zg Zew := capStep Zx (Zl 284 138 0 (Zb Zh 39 (unW 0x32f9bfb4fa2f9bfdd9bfb2fb2f62fb2f1462f5b2f62ffb13bf162f2b62f2b3e62f9bf62f9bf60adf9bfbc50001ff62f18f62f9bf1e0001ff 7))) (by decide +kernel)
-def Zex : List Zj := Zm Ze 256 7 [0x45008140d1c3d,0x408382410843d,0x420081424843d,0x42008380c843d,0x420380c843d,0x42008980c843d,0x42008340c843d,0x4202c140c843d,0x45008140c843d,0x83424109c3d,0x82c1424109c3d,0x4200814249c3d,0x42008380c9c3d,0x42008980c9c3d,0x42008340c9c3d]
+lemma Zmb : Zc Zf Zew := capStepP Zma (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 55 (unW 0xc5f525df0afbaff5fbafd1f1ee2f61f071f252df23f942df7c1df7c1df023fe2fc111ef6e2fe2f5c0ebf0bafe2f3d011efe2f3d011ef1ee2f61fe2fe2f77f94f4111ef7c1df7c1dfab5cd011efc50001ffe2f5a0001ffe2f051df1e0001ff051df 13))) (by decide +kernel)
+def Zex : List Zi := Zl Ze 256 7 (unB 52 0x42008340c9c3d42008980c9c3d42008380c9c3d4200814249c3d82c1424109c3d0083424109c3d45008140c843d4202c140c843d42008340c843d42008980c843d00420380c843d42008380c843d420081424843d408382410843d45008140d1c3d 15)
+def Zmc : List Nat := [3707,3319,15705665,2980,1397,64,14634729,2633,3709,14052656,2178,2664]
 set_option maxHeartbeats 0 in
-lemma Zmg : Zd Zg Zex := capStep Zx (Zl 284 138 0 (Zb Zh 38 (unW 0xfbb2f62f8b62f5fbb2fdb5a17dfdb5cbdb1e228f9bf28f9bf8b9bf28fcc28f8bb0f9d8b9bf10f1b11ef8b9bf32f9bf5e0001ff 7))) (by decide +kernel)
-def Zey : List Zj := Zm Ze 256 7 [0x4202c140c9c3d,0x45008140c9c3d,0xf408142410183d,0x4c08142410183d,0x408174410183d,0x420380c58183d,0x408385c24183d,0x420083824183d,0x420089824183d,0x420083424183d,0x4202c1424183d,0x204c081424183d,0x450081424183d,0x4fc081424183d,0x420081618183d]
+lemma Zmd : Zc Zf Zex := capStepP Zmc (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 54 (unW 0xebf00cdf5ce2f00cdfe2f0e2f65c00cdfe2ff8f16e15dff8f1f8fdbf696adf935dfbb00cdf100cdf00e15df4211ef00f8ff20dff20df094ff20df4d7c1df03cf0620df00f2fb6f00d1dfc5f5e0001fff8f 11))) (by decide +kernel)
+def Zey : List Zi := Zl Ze 256 7 (unB 56 0x420081618183d04fc081424183d0450081424183d204c081424183d04202c1424183d0420083424183d0420089824183d0420083824183d0408385c24183d0420380c58183d0408174410183d4c08142410183df408142410183d045008140c9c3d04202c140c9c3d 15)
+def Zme : List Nat := [3709,2811,2468,2633,3707,3766,194,1397,2551,15705688,2186,14634729]
 set_option maxHeartbeats 0 in
-lemma Zmh : Zd Zg Zey := capStep Zx (Zl 284 138 0 (Zb Zh 27 (unW 0xb2f81f89f24fa17dfa17df20f52bb2f52bb2f62fc6f62fad0a0001ff9dc80df8ba5bdfa5bdf89fa17df7e0001ffb2f 6))) (by decide +kernel)
-def Zez : List Zj := Zm Ze 256 7 [0x420081554183d,0x40838cc0c183d,0x408385c0c183d,0x4202c480c183d,0x45008480c183d,0x4202c380c183d,0x45008380c183d,0x4202c980c183d,0x4202c340c183d,0x45008340c183d,0x4214c140c183d,0x40a040c103d,0x409b00c103d,0x83424101901,0x82c1424101901]
+lemma Zmf : Zc Zf Zey := capStepP Zme (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 27 (unW 0xe2f61f5740df09f03f63e2f63e2fe2fecfe2ff8ff8f40a0001ff0740df0740dff8febf7e0001ffe2f 6))) (by decide +kernel)
+def Zez : List Zi := Zl Ze 256 7 (unB 52 0x82c1424101901008342410190100409b00c103d0040a040c103d4214c140c183d45008340c183d4202c340c183d4202c980c183d45008380c183d4202c380c183d45008480c183d4202c480c183d408385c0c183d40838cc0c183d420081554183d 15)
+def Zmg : List Nat := [3709,2811,2980,2633,194,3774,15705688,2178,1032,3707,1397,15647427]
 set_option maxHeartbeats 0 in
-lemma Zmi : Zd Zg Zez := capStep Zx (Zl 284 138 0 (Zb Zh 41 (unW 0xdb51bdb4ccb3b11ef1b0e217cdf6bed28c50e6b2b11ef2d6dad0b41f9d0b8b8bad2b11efb2fb2f62f8b62f8b060001ff62f0a1dfadb2f 7))) (by decide +kernel)
-def ZeA : List Zj := Zm Ze 256 7 [0x4200814241901,0x42008380c1901,0x42008980c1901,0x42008340c1901,0x4202c140c1901,0x45008140c1901,0x42008140c193d,0x408140c193d,0x4083824101911,0x4200814241911,0x42008380c1911,0x420380c1911,0x42008980c1911,0x42008340c1911,0x4202c140c1911]
+lemma Zmh : Zc Zf Zez := capStepP Zmg (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 70 (unW 0x16e45dfe5ddf100edff9f17c96adfbbe55df71f8211ef71f7211ef71fd111ef10000edf06211ef3cf0dbdf042f405a9df94f696adf023f005211efdd040094f55023f005211ef61fe2f61fe2f61f61fe2f61f0e2f0060001ffe2fff0df23f461fe2f 13))) (by decide +kernel)
+def ZeA : List Zi := Zl Ze 256 7 (unB 51 0x1080b05030644610041a060c88c2008980c1911008407018322308020e030644610040a120c88c083824101911008102818327b08020503064f628040a060c80c202c140c19018401068183203080226030640610041c060c80c200814241901 15)
+def Zmi : List Nat := [3707,3774,15962689,15704641,2980,3965346,1397,3709,194,3323,2633,2811]
 set_option maxHeartbeats 0 in
-lemma Zmj : Zd Zg ZeA := capStep Zx (Zl 284 138 0 (Zb Zh 55 (unW 0x28fa1ddf528ffa5df58bfa5df20f28f8d28f6b11ef7a11ef172df558b7b11effa5df34f21ffa5dfc2f4cfe5df59b9b5c60df10fc9bdf6b11effa5df5b11ef13f2df172df144b11ef9b4cfa5dfb2f5b2ffbb2f62f62f5be0001ffb2f 12))) (by decide +kernel)
-def ZeB : List Zj := Zm Ze 256 7 [0x45008140c1911,0x408480c1019b5,0x4202c140c19b5,0x45008140c19b5,0x408a00c1018bd,0x46008140c115d,0x460081470115d,0x408a00c101881,0x4081ca0881081,0x474081ca01081,0x420601c140d75,0x420601c147175,0x420480c191e,0x408a00c101885,0x42038241886]
+lemma Zmj : Zc Zf ZeA := capStepP Zmi (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 61 (unW 0xf20df661ff20df6003f94ff20dff0f23f07011ef0d1df3cf6605bf3bfa211ef19fe4f06f7ce45df71fc011ef61f6ab61fab60f2fbfadf61f061f252df0d1df61f0942df09211efab7ca011efe2febf6e2febf5c0ee2f6be0001ffe2f 12))) (by decide +kernel)
+def ZeB : List Zi := Zl Ze 256 7 (unB 51 0x1080e090621a045006080c4280420480c191e840c03828e2eb08180705035d63a040e500840c081ca088108181140182031031802051c0457630040a0608aec08a00c1018bd8a0102818336b080b0503066d6042406080cdac5008140c1911 15)
+def Zmk : List Nat := [3709,3965346,73,2144,16712257,3707,2468,3323,8228144,1154,2633,3067]
 set_option maxHeartbeats 0 in
-lemma Zmk : Zd Zg ZeB := capStep Zx (Zl 284 138 0 (Zb Zh 27 (unW 0xe8f10f84f8cffe5dfd0f5bfed5fb08e1df8e1df52cc15cf99fd0f50f9ba1ddfedabff8ffe5df 5))) (by decide +kernel)
-def ZeC : List Zj := Zm Ze 256 7 [0x46008b80c1161,0x4600814701161,0x20083424189e,0x202c1424189e,0x420480cd41a,0x408a00c105419,0x8345c24641a,0x20083424641a,0x202c1424641a,0x408a00c581019,0x834a858101a,0x408380ce81019,0x4081488e81019,0x4740814e81019,0x4083984241019]
+lemma Zml : Zc Zf ZeB := capStepP Zmk (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 61 (unW 0xa011ef5bff60001fff2f9f9dfb9fb2fe45dfa6f1a011ef5bfd60001ff42f9f9df61f61f6e08df61f61f5ce08dfe87df2bafbafa6fbaf623f0e42df4dbaf0e42dfbaf010dfa6fec1df161fe45df3cf73fab97cdf95f42f525df9bddf7f0001ffe45df3cf10f525df61fe45df3cfc011ef 14))) (by decide +kernel)
+def ZeC : List Zi := Zl Ze 256 7 (unB 51 0x1020e6109040663a040a74080cc081488e810198107019d02032020d2a160406a0450062c080c8202c1424641a040106848c834020d17091906a045006082a0c80420480cd41a040582848313c08020d090627a30040a3808b0c6008b80c1161 15)
+def Zmm : List Nat := [3766,2728,15704641,1503,1674,8228144,3707,3709,3323,2811,194,2900130]
 set_option maxHeartbeats 0 in
-lemma Zml : Zd Zg ZeC := capStep Zx (Zl 284 138 0 (Zb Zh 24 (unW 0xfd50fa9bdf41158beda5f558af97fc4f20f8d20fe8f8cf58cfba11efbf0001ff 4))) (by decide +kernel)
-def ZeD : List Zj := Zm Ze 256 7 [0x834a824101a,0xf409f424101a,0x4c08e024101a,0xf4083424101a,0x4c083424101a,0x408a0dc0c1019,0x408a0880c1019,0x5b808480c1019,0x46c08a00c1019,0x42008a00c1019,0x47408a00c1019,0x46c60b80c1019,0x42060b80c1019,0x409ec0c101a,0x40ab40c101a]
+lemma Zmn : Zc Zf ZeC := capStepP Zmm (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 65 (unW 0x4cfe8febfc011efa2fe8f73f9fadf94f0f9f00c111ef694f0b211ef5bf6211eff8ff9ff9f4cf71f71f705df42f6bf71f71f66211ef972dfc011ef66211ef61f71fb211ef5bfb50001ff6211ef4cfe90001ff71f5bf1af6211efebf4cf03ff0f972dfc011ef03ff60001ff71f61fb2f94f6b2f94fbf0001ff 15))) (by decide +kernel)
+def ZeD : List Zi := Zl Ze 256 7 (unB 51 0x102ad03040680204f606080d42060b80c10198d8c1701820331d0228030406610045006080cc6c08a00c1019b701090182033022822030406604506e06080c84c083424101a1e8106848203413023809040687a04fa12080d00834a824101a 15)
+def Zmo : List Nat := [3319,3707,1540,1117,3673,320,8228144,16179777,2811,14634729,3644,2208]
 set_option maxHeartbeats 0 in
-lemma Zmm : Zd Zg ZeD := capStep Zx (Zl 284 138 0 (Zb Zh 27 (unW 0xb9f84f99f46f8bf2d99f23d23d2bb1ddf9bd0fb4fd0f6cfe5df0a1df8e1df99f34f21f34f730001ff4d0001ff 6))) (by decide +kernel)
-def ZeE : List Zj := Zm Ze 256 7 [0x46c6014701019,0x4206014701019,0x47c0815841019,0x420480d041a,0x42038dc581a,0x42008140ce819,0x4200815842419,0x8345ca8241a,0x204c08e0241a,0x204c0834241a,0x4fc0834241a,0x204c2c14241a,0x4fc2c14241a,0x4206014700c19,0x4203a1c0c1a]
+lemma Zmp : Zc Zf ZeD := capStepP Zmo (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 72 (unW 0x4bfb211ef960001ffb9fbafcbfec1df4bfb211ef6cf360001ff705dfddbafcbfec1df0161ff9f01394fa7cdfab785df705df7c1df71f71f4bf4bf00af71f4bf4bf03e45df46f525df4cfebfc011efff0df46fcbfbaf7c1dfec1df19fb211efa011efcbfe4fb211efa011efe4adf19fb211efa011efcbf730001ffb211efa011efcbfb211efa011ef4d0001ffcbf 18))) (by decide +kernel)
+def ZeE : List Zi := Zl Ze 256 7 (unB 51 0x1080e870306a10300a38060c804fc2c14241a0409858284834013f020d090681026041a120d0204c08e0241a01068b9504835080205610906610040a06740c8042038dc581a00840901a08351f0205610406610300a38080cc6c6014701019 15)
+def Zmq : List Nat := [3319,2811,2208,15705688,2633,463,194,2900130,14634729,3707,3709,2421]
 set_option maxHeartbeats 0 in
-lemma Zmn : Zd Zg ZeE := capStep Zx (Zl 284 138 0 (Zb Zh 22 (unW 0x60001ffabfb40001fffa0001ff250001ff47fb4f5030001ffd40001ff89f8db4fa9bdf199f4a1dfa5bdf222bb1ddf 6))) (by decide +kernel)
-def ZeF : List Zj := Zm Ze 256 7 [0x2008358c0c1a,0x202c158c0c1a,0x40849980c1a,0x42008a00c19,0x54409400c1a,0x421b82c140c19,0x451b808140c19,0x422d808140c19,0x6d808140c19,0x4206008b80c19,0x42060b80c19,0x42009b00c1a,0x4206008147019,0x42060147019,0x408145d8419]
+lemma Zmr : Zc Zf ZeE := capStepP Zmq (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 56 (unW 0x60001ff5bfbf2df94f94f5d23f7f0001ff71fb40001fffa0001ff5bf250001ff5b0001ff0af5bf6030001ff28fd40001ff5bfe8f740df28cdff0fe8fbb6df0aff011ef9fadf94fc111ef0c211ef5bfe8f5bf5bfa011ef20ddf301dfe8f9badfc72df0f8fb72df61fa6fb36df0f8fb76df394fa7cdf 15))) (by decide +kernel)
+def ZeF : List Zi := Zl Ze 256 7 (unB 51 0x1020517610640210300a380cc20600814701900840136018340108182e030661030045c060c806d808140c19845b010281833146e02050306610dc160a060c8054409400c1a0084011401832010212660306810160ac6060d02008358c0c1a 15)
+def Zms : List Nat := [3262,3707,16712257,2152,3259,1397,2468,2811,333,3965346,2633,454]
 set_option maxHeartbeats 0 in
-lemma Zmo : Zd Zg ZeF := capStep Zx (Zl 284 138 0 (Zb Zh 54 (unW 0x2fbd1f32ddf0e2d90df82b2b0c0c2b4ca5f0c4760001ff560001ffa0f99f2b60adf0c60adf0c2b2bc2f60adf6cba11ef7c2b12b0c0c2b8b11ef0e17c10c1b0a1df100001ff1e0cdd0c0caf0001ff 10))) (by decide +kernel)
-def ZeG : List Zj := Zm Ze 256 7 [0x4201ca00c1055,0x420601cb80d79,0x420601c147179,0x4081ca00c1139,0x8345cc02466,0x408380dd811,0x408340dd811,0x42060140d7c11,0x4206014717c11,0x4201ca00c5811,0x4081ca0885811,0x474081ca05811,0x4201c380ce811,0x8c081c14e811,0x834a8c02412]
+lemma Zmt : Zc Zf ZeF := capStepP Zms (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 130 (unW 0xf8f9906df5ce8f35ff8fa6f28cdf4111ef28fdfc011efc011ef00f8f0f8f28fdf028fdf0b72df00e395f5d61fa6f361f7c61f28fdf6bfb36df30c011ef760001ff5bf560001fff3f5a9df97fdfec1df095f0e3a6f361f06f61f28fdf395f046f46f346f3bf046f346f361f3bb6df361fa6fe211ef0061f061f97fdf028fdf00e46f361f97fdfc011ef61f0ef8f97fdf46f1ff0df46f61f97fdf100001ffb211efa011ef5bf2211eff8f97fdf1e3d1f33af0001ffb211efa011ef5bf2211efcbf6011efa011ef5bf2211efc011efa011ef5bf2211ef61fe4adf 28))) (by decide +kernel)
+def ZeG : List Zi := Zl Ze 256 7 (unB 51 0x20d2a300904846040e0a7408c201c380ce8118e8103940b0230207282216046100e50062c08c206014717c11840c0281af82201020d037604402041c06ec08808345cc024668103940182273081807051c5e610300e5c06bcc201ca00c1055 15)
+def Zmu : List Nat := [333,3124,7189154,2900112,3771,3319,8228144,3323,2208,324,2811,3624]
 set_option maxHeartbeats 0 in
-lemma Zmp : Zd Zg ZeG := capStep Zx (Zl 284 138 0 (Zb Zh 44 (unW 0x750001ffa5bdf00a5bdf440b9bdf50f48b58b0fd25110f20ee0df008c4601ef1e6b00a0ea7df4601ef1e8b9b11ef9d0df560adf9d0df50fef0001ff 8))) (by decide +kernel)
-def ZeH : List Zj := Zm Ze 256 7 [0x4c0840e02412,0x4c0840342412,0x4084a400c12,0x408a0ec0c11,0x4081ca1200c11,0x4081ca0cc0c11,0x4200840a00c11,0x40840a00c11,0x4d8081ca00c11,0x8c081ca00c11,0x4206150b80c11,0x4600840b80c11,0x4206040b80c11,0x4601c16dc7011,0x4206150147011]
+lemma Zmv : Zc Zf ZeG := capStepP Zmu (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 101 (unW 0xa011ef750001ff6211ef5bf28fcbf9badfd07df2906df214fdf08fdf4cf08fdf4cf4cf9badf4cf0024c4cfafadf73f4cf94f94f0e46df0602a011efbafbafa2fe9f0f9f61f60f9f61ff2f9f9f244009aadfd07dfbbfdf8211ef3cfdf00f9f96adf002400d07df266df266df3cfdf00228df00a011ef28f6211ef5bff211efcbf4cfbaf08fdf94f61fd20df9fadf694f61f94fd20df9fadf73fef0001ffe87df 20))) (by decide +kernel)
+def ZeH : List Zi := Zl Ze 256 7 (unB 51 0x1081854051c046300e0b6e3808c206040b80c118c010817018230818542e0304446040e500608cd8081ca00c1100810814018230802102803046040e50660608c081ca1200c110081141d8182201021290030482604201a120904c0840e02412 15)
+def Zmw : List Nat := [3707,1373,3254,7189154,1024,7695664,1951,2468,15704641,2404,2811,3323]
 set_option maxHeartbeats 0 in
-lemma Zmq : Zd Zg ZeH := capStep Zx (Zl 284 138 0 (Zb Zh 31 (unW 0x2ad0df5cb240f2b240fba11ef262fad0df20f1e0c2f02e7df40f40f4b7c6c8daf0001ffaa4b5fd 5))) (by decide +kernel)
-def ZeI : List Zj := Zm Ze 256 7 [0x4600840147011,0x4206040147011,0x650601c147011]
+lemma Zmx : Zc Zf ZeH := capStepP Zmw (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 67 (unW 0x361f6f9f52ddfbfadfbb0f9f361f30301361f03f71f1e20cfdf06f271f71f147df71f33171f0e9f3f0fa6faf0001ff71f71f7b8b1b211ef6211ef5bfcbf4cf23f97ddf6b211ef0311ef4cf93fdf4cf23f961dfa2fb211ef0311ef93fdf4cf23f97ddf 13))) (by decide +kernel)
+def ZeI : List Zi := Zl Ze 256 7 (unB 51 0x1941807051c0461030200a3808c600840147011 3)
+def Zmy : List Nat := [3644,1821,2988,2367504,1115,7695664,15647427,2404,3323,2551,3070,2208]
 set_option maxHeartbeats 0 in
-lemma Zmr : Zd Zg ZeI := capStep Zx (Zl 284 138 0 (Zb Zh 5 (unW 0x6d9bdf22b2 1))) (by decide +kernel)
+lemma Zmz : Zc Zf ZeI := capStepP Zmy (by decide +kernel) Zs (Zk 123 138 0 (Zb Zh 7 (unW 0x9011ef09011ef309011ef 2))) (by decide +kernel)
 set_option maxRecDepth 16384 in
-def Zwg : List Zj := (((((ZhW ++ ZhX) ++ (ZhY ++ ZhZ)) ++ ((Zia ++ Zib) ++ (Zic ++ (Zid ++ Zie)))) ++ (((Zif ++ Zef) ++ (Zeg ++ (Zeh ++ Zei))) ++ ((Zej ++ Zek) ++ (Zel ++ (Zem ++ Zen))))) ++ ((((Zeo ++ Zep) ++ (Zer ++ (Zes ++ Zet))) ++ ((Zeu ++ Zev) ++ (Zew ++ (Zex ++ Zey)))) ++ (((Zez ++ ZeA) ++ (ZeB ++ (ZeC ++ ZeD))) ++ ((ZeE ++ ZeF) ++ (ZeG ++ (ZeH ++ ZeI))))))
+def ZxH : List Zi := (((((ZhM ++ ZhN) ++ (ZhO ++ ZhP)) ++ ((ZhQ ++ ZhR) ++ (ZhS ++ (ZhT ++ ZhU)))) ++ (((ZhV ++ Zef) ++ (Zeg ++ (Zeh ++ Zei))) ++ ((Zej ++ Zek) ++ (Zel ++ (Zem ++ Zen))))) ++ ((((Zeo ++ Zep) ++ (Zer ++ (Zes ++ Zet))) ++ ((Zeu ++ Zev) ++ (Zew ++ (Zex ++ Zey)))) ++ (((Zez ++ ZeA) ++ (ZeB ++ (ZeC ++ ZeD))) ++ ((ZeE ++ ZeF) ++ (ZeG ++ (ZeH ++ ZeI))))))
 set_option maxRecDepth 16384 in
-lemma Zp : Zd Zg Zwg := (Za (Za (Za (Za (Za ZoM ZoN) (Za ZoO ZoP)) (Za (Za ZoQ ZoR) (Za ZoS (Za ZoT ZoU)))) (Za (Za (Za ZoV ZlP) (Za ZlQ (Za ZlR ZlS))) (Za (Za ZlT ZlU) (Za ZlV (Za ZlW ZlX))))) (Za (Za (Za (Za ZlY ZlZ) (Za Zma (Za Zmb Zmc))) (Za (Za Zmd Zme) (Za Zmf (Za Zmg Zmh)))) (Za (Za (Za Zmi Zmj) (Za Zmk (Za Zml Zmm))) (Za (Za Zmn Zmo) (Za Zmp (Za Zmq Zmr))))))
-def Zig : List Zj := Zm Ze 256 8 [0x408140c10bd69,0x408140c108569,0x46c08140c101969,0x42008140c101969,0x42008140c1969,0x42008140c1ae1,0x42008140c19dd,0x46c08140c101b49,0x42008140c1a55,0x40840140c1255,0x408380c1018bc29,0x42008140c18bc29,0xc408140c10bc29,0x408140c115c29,0x4081470115c29]
+lemma Zp : Zc Zf ZxH := (Za (Za (Za (Za (Za ZqW ZqY) (Za Zra Zrc)) (Za (Za Zre Zrg) (Za Zri (Za Zrk Zrm)))) (Za (Za (Za Zro Zlv) (Za Zlx (Za Zlz ZlB))) (Za (Za ZlD ZlF) (Za ZlH (Za ZlJ ZlL))))) (Za (Za (Za (Za ZlN ZlP) (Za ZlR (Za ZlT ZlV))) (Za (Za ZlX ZlZ) (Za Zmb (Za Zmd Zmf)))) (Za (Za (Za Zmh Zmj) (Za Zml (Za Zmn Zmp))) (Za (Za Zmr Zmt) (Za Zmv (Za Zmx Zmz))))))
+def ZhW : List Zi := Zl Ze 256 8 (unB 59 0x102051c04570a402040a0608ae148c408140c10bc29840102818317853020e0304062f0a40204200a06092a8042008140c1a558d81028182036920108020503067740210040a060d708042008140c19698401028182032d31b02050304065a402040a060842b480408140c10bd69 15)
+def Zrp : List Nat := [3644,2811,2980,16712257,2404,3965346,3323,14052656,194,333,2633,3707]
 set_option maxHeartbeats 0 in
-lemma ZoW : Zd Zg Zig := capStep Zp (Zl 284 573 0 (Zb Zh 151 (unW 0x25cf24021df0e23f2df1e25cf24f11df1e12f2df221125cf2432f11a7fb50df112212aaf38f2bb0f15cf38fd0fa31df1f2df8b2f631ef240f29212210e2bb7f9b7f0c2b91e2b13d2bf5f0e2bb7f9b7f0c2b92e12b2b0c0c2b0e17c2e1b631ef2b6aedf2b0c0c56f2b9af2be631ef5d50dffb112e2bb631ef3db631ef9af2e631ef3d2b2bfdfecedf6acdf28cf42cdf2d631ef51b50df0e10e26acdf25cf56f24b631ef32f156f11a7fb50df0e10e2 22))) (by decide +kernel)
-def Zih : List Zj := Zm Ze 256 8 [0x408140c134c29,0x408380c10188029,0x42008140c188029,0x4081c3888108029,0x474081c38108029,0x474081c34108029,0x8c081c14108029,0x420081c140d7429,0x420081c14717429,0x408380c10188429,0x42008140c188429,0xc408140c108429,0x46008140c116029,0x408140c116029,0x408140c135029]
+lemma Zrq : Zc Zf ZhW := capStepP Zrp (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 296 (unW 0xe0fcc9010dfe0f9e0f0e6fdf82f9c21eff70dfd2fdf0e0cc252dfcc0e0e0fcc9010dfe0f9e0f0e6fdf82f9c21efe70dfd2fdf1e0cc152dfcc1e07bfcc9010df90e6fdf82fc5fd2fdf00420df0e011fdf11fdfcc0e0965f460001ff183df3620df3b0e0fc6fdfc2fdf010df118df183df1cc990dfcc052df0e0f38e21ef33bce0f3e0fe6fdf9c21ef0e83f1d2fdf83f359dfe0f3b3b303383f065f365f336d36d365f365f9be6fdf355f65f3b3b0e30e0f1e0f3d7f118df3bdb3db336d36d3db3db0e6fdf055f7e21ef3b3b1e0dbdb1e3db3dbe6fdf0e0c211ef055f003b3b0e01e21ef5d350edf0e32af3e6fdf10bdf36e21ef6c211ef355f5cdb003eafeaf364f64f339f39f331e21ef11e21efc2fdf10bdf28fdb1eaf64f39fc2f6e21ef1311fdfd2edf28fdbeaf64f39f5dcc50cdf9ccb2fcc38bdf937fe6fdf5e21ef6d2fdf5d028f055f0db00cceafcc066f66f0c2f7bfeaf911fdfcc50cdf9010df2af90e6fdf82f1e21efc5fd2fdf02af00420df00db007bf7bfcc039f39f04e21ef66f39f9 49))) (by decide +kernel)
+def ZhX : List Zi := Zl Ze 256 8 (unB 59 0x102050304d40a402040a0608b014c6008140c1160291881028182108530802050306210a6041c06080c4214c20081c147174298401038281ae8522302070504200a63a040e1a084014c74081c381080298103871102100530802050306200a6041c06080c401480408140c134c29 15)
+def Zrr : List Nat := [3644,8228144,3323,2900112,16712257,2468,2404,2551,333,3707,3319,64]
 set_option maxHeartbeats 0 in
-lemma ZoX : Zd Zg Zih := capStep Zp (Zl 284 573 0 (Zb Zh 87 (unW 0xe0163f00f004001128cf2fb1163f00f8cf2442118cf421df63ffbdf2df28cf25b50df112212fb52b1121df8cff5fd0faf2df8bb7f0021df8f2dfb7f4f11df50e041e04040e0548f560f48f48f4f2df0e041e10e011 11))) (by decide +kernel)
-def Zii : List Zj := Zm Ze 256 8 [0x42008140c189c29,0x42008140ee41829,0x408380c10541829,0x42008140c541829,0x42008140c641829,0x408380c58101829,0x408148858101829,0x474081458101829,0x8340c24101829,0x82c140c24101829,0x408145c24101829,0x408148824101829,0x83424101829,0x82c1424101829,0x46c081424101829]
+lemma Zrs : Zc Zf ZhX := capStepP Zrr (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 174 (unW 0xaa2a2283f70f9e21ef92f55f83f03b3b0e03b0e03b3b03b0aa9ab2f95c70f0055f3b3b0e03b0e03b3b03b0aab2f380df3b5cc52df5b95bb2f9670f28f055f005d0e05d5d9aa5c61c6df355f3b03ba080dfb2fd7f55f155f952df03b0ea3f6d12f0f1ff70df752df93f0ea6d12f0f1fe70df159df693f06ddf92f82f282f2283f83f2e03b0e02282fa4fa2aa4f83f6ae21ef149dfa4f60aa12fa4fcd3ba12fa4f118df12f352dfaa2a24082f83f70f70f09e21ef92f0083f021e0 24))) (by decide +kernel)
+def ZhY : List Zi := Zl Ze 256 8 (unB 60 0x46c0814241018290082c1424101829000083424101829408148824101829408145c2410182982c140c24101829008340c24101829474081458101829408148858101829408380c5810182942008140c64182942008140c541829408380c1054182942008140ee4182942008140c189c29 15)
+def Zrt : List Nat := [3319,16712257,8228144,3323,2900112,2152,3707,333,2208,2811,194,3709]
 set_option maxHeartbeats 0 in
-lemma ZoY : Zd Zg Zii := capStep Zp (Zl 284 573 0 (Zb Zh 103 (unW 0x4cccb4f4d2bf5f2db4ddb4d10fbbf503f5bf9b44f10f8d20e3b0e4d46f42f4d42f84fc60001ff24d235fed2524d4d2cb23b23b3b23b223b2524baf823d4d10f4d4f4af4d2af42f4d42f10f6d03f160001ff219f42f2c4dcb2cb3b23b3b621df09f5803df4d4f641dfed703df232f521df103df0e2b1 15))) (by decide +kernel)
-def Zij : List Zj := Zm Ze 256 8 [0x420081424101829,0x47c081424101829,0x474081424101829,0x40838dc0c101829,0x40815200c101829,0x40814a80c101829,0x40838880c101829,0x40834880c101829,0x46c08380c101829,0x42008380c101829,0x47408380c101829,0x46c09880c101829,0x46c08340c101829,0x42008340c101829,0x47408340c101829]
+lemma Zru : Zc Zf ZhY := capStepP Zrt (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 145 (unW 0x7c4d0af13d7f13bd0f1e1f2f070001ff14f676fd60001ffab44fbc29ff2ff0f3b13b1a3f113d0e16cf414f11b9fc60001ff9e5f11caf42f4690e1bb45d0e1a3f4e16bc10e60001ffbcbc408d1f2f03afc90001ff3d1470001ff411f2fa1a76fe5f160001ff41a0001ff451fa1bb4bba5d11a00580dfacacdf6ae21ef3d762df0a3af5a0df42f662dfaacdbc13baac5fbc3b3ba480dfbc062df3baacd33b3aa3cd3b0 21))) (by decide +kernel)
+def ZhZ : List Zi := Zl Ze 256 8 (unB 59 0x11d020d0304060a610041a06080c14c6c08340c1018298d81310182030531d020e0304060a610041c06080c14c6c08380c101829810691018203053020e220304060a6040a5406080c14c0815200c10182981071b8182030531d02050904060a63e040a12080c14c20081424101829 15)
+def Zrv : List Nat := [3124,16712257,3323,8228144,2900112,2404,3707,3709,2468,2811,333,3766]
 set_option maxHeartbeats 0 in
-lemma ZoZ : Zd Zg Zij := capStep Zp (Zl 284 573 0 (Zb Zh 61 (unW 0xf0f4b9b2c4b52c22b24b2af5df5f26cf5f3d531df513df521dfd0f50c6cf5fd0f313dfd1f821df2c48f28c48f113dfd0f3d431df884838f013dfd0fddc4f4dcccc5af4d64f57fcccce2f4d22b 10))) (by decide +kernel)
-def Zik : List Zj := Zm Ze 256 8 [0x46c2c140c101829,0x4202c140c101829,0x5cc08140c101829,0x4d808140c101829,0x4f408140c101829,0x4e408140c101829,0x5d008140c101829,0xc46c08140c101829,0x75408140c101829,0x44c08140c101829,0x4b408140c101829,0xc42008140c101829,0x8c08140c101829,0x48c08140c101829,0x47c08140c101829]
+lemma Zrw : Zc Zf ZhZ := capStepP Zrv (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 99 (unW 0xa84f1ab70f70f1aa163acd13b31aa1470001ff1c37bfd7f13b0ea3d7f13b490dfa70f472df0ea480df13b630ea3d7f13b272dfa35f780df51f70fa4f10aa4f072df10390df141c1c0acd43ba70f183dff62df1d1f1af1a4f4d4d660001ff149f390001ff3b4d4d36f1cd13b3 14))) (by decide +kernel)
+def Zia : List Zi := Zl Ze 256 8 (unB 64 0x47c08140c101829048c08140c101829008c08140c101829c42008140c10182904b408140c101829044c08140c101829075408140c101829c46c08140c10182905d008140c10182904e408140c10182904f408140c10182904d808140c10182905cc08140c10182904202c140c101829046c2c140c101829 15)
+def Zrx : List Nat := [3707,3774,16712257,2404,2811,3965346,333,3323,2208,7695664,1032,3709]
 set_option maxHeartbeats 0 in
-lemma Zpa : Zd Zg Zik := capStep Zp (Zl 284 573 0 (Zb Zh 63 (unW 0x4554b864f9cc4b50f8959be1fc50001ff4535f0e4cd0e43d214b9c14b5992b4b3d2becedf24b9c14b5914b9b94b9c4b9c252b22b2f2fab2 7))) (by decide +kernel)
-def Zil : List Zj := Zm Ze 256 8 [0x46c60140c101829,0x42060140c101829,0x46c08b80c101829,0x42008b80c101829,0x46c081470101829,0x420081470101829,0x42008140c581829,0x42008140d241829,0x42008140c241829,0x408145c241829,0x4200814241829,0x4200814700c1829,0x4200814dc0c1829,0x40814cc0c1829,0x408145c0c1829]
+lemma Zry : Zc Zf Zia := capStepP Zrx (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 87 (unW 0x661149f9b3b4d173f11c9b6d0fab45fc50001ff06caf1c70f0e03b001c001cd3d11011ef0180f1c1c3b016331c311c13d2edf11011ef180f3b016301ab3180f3b180f3b163cd13b3156f3d7f13b 10))) (by decide +kernel)
+def Zib : List Zi := Zl Ze 256 8 (unB 59 0x102051703060a402040a66060c14c200814dc0c18298401028e01830520108020509060a402040a2e120c14c2008140c24182984010281a4830530802050316060a610040a38080c14c6c0814701018298401170182030531b022e0304060a610300a06080c14c6c60140c101829 15)
+def Zrz : List Nat := [3766,2811,8228144,16712257,3323,2900097,333,2208,1804,2404,3707,3709]
 set_option maxHeartbeats 0 in
-lemma Zpb : Zd Zg Zil := capStep Zp (Zl 284 573 0 (Zb Zh 86 (unW 0x550e3d9883d83d83d93d4cb77f9c8cbcb9cb438f2bf11df723df552b9b20f2b0e0c8d3e2b5c4f0e3dfd83d3d81e3d55948fb31df09fcc3d252b3d2bf5f24c3d252b3db0ff5f2fb1210f2d2b12becedf210fa13df 11))) (by decide +kernel)
-def Zim : List Zj := Zm Ze 256 8 [0x42008380c1829,0x42008980c1829,0x42008340c1829,0x450082c140c1829,0x420082c140c1829,0x4202c140c1829,0x4206008140c1829,0x4204c08140c1829,0x45008140c1829,0x4742008140c1829,0xc42008140c1829,0x42060140c1829,0x42008b80c1829,0x4200814701829,0x75808140c125829]
+lemma ZrA : Zc Zf Zib := capStepP Zrz (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 145 (unW 0x668d48d9bbc1e48d43b408d0aabba7a0001ff80fbc414fbb3b49bbb0aacdbccd66f183df3b3aacdcde70df682df663ab03f0e3cd3f0fcd14f3cd33b3b1e361af8d48da2fbc448d43b40e8d66cd9bcd3baacd3baaa90dfcacdf3b4d0ea3f1cd1600ea3f13d7f17c0ea1cd1600ea13d7f15ca0acccd3d1f2fdd3b3a0acc3d2edf1f2f972dfd7f 17))) (by decide +kernel)
+def Zic : List Zi := Zl Ze 256 8 (unB 59 0x1d602050304960a40210040a380c148042008b80c182900840c0281830523108020503060a63a10040a060c148045008140c18298409810281830530818020503060a40210160a060c14c20082c140c18298a01058281830520108020d03060a40210044c060c148042008380c1829 15)
+def ZrB : List Nat := [3707,3319,16712257,3965346,14301217,3323,333,2811,2980,462,2421,3709]
 set_option maxHeartbeats 0 in
-lemma Zpc : Zd Zg Zim := capStep Zp (Zl 284 573 0 (Zb Zh 132 (unW 0x167df22b2b0c0c2b2b021df2b59b1e2b5db7f0cb7f0c0e2b5233df0e2bab2b2b0c0c2b2b421df2b50f0c2b33f723df1e2b0c0c2bccd50df550001ff12e2b12d6c09f9c2b90c2b2b90e2b9ab6c19f2b6c0c321df63f50f533df2b0731ef2b0c0c8d2b20f4e2b0c6c52bab0c52c2b2b6c6ccc2b52b6c2b2bb0f2b2bb7f0c6c6c0cb14df6c0cb7f9b7f2e0c6c0cd8f6c0c121df0c0cc23df6c0e0c 20))) (by decide +kernel)
-def Zin : List Zj := Zm Ze 256 8 [0x81c340c24105429,0x81c3424105429,0x82c1c1424105429,0x4201c380c105429,0x4081c145c245429,0x4081c145c0c5429,0x450081c140c5429,0x420081c140d7829,0x420601c140d7829,0x4081c380c113829,0x408140dd81029,0x42008140d7c1029,0x4200814717c1029,0x4201c380c581029,0x4081c3888581029]
+lemma ZrC : Zc Zf Zic := capStepP ZrB (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 182 (unW 0x9e21ef1e0f83f0c6df192f65f65f1e365f365f3f70df36ab330be21efbe21ef1e3be21ef3be21ef336192df3304c21ef2e34c21ef34c21ef3380df3b373f333b17f682df33b3b365f65f1e365f365f4d3550001ff035d5d1e30dd365fcacdf3b5c21ef5c21efcc80fcc0e35c21ef35c21ef33cc3bcc2e31c31a0001ff33b65f3365f280df3b73f492df1e3f0f303f333b3b4e363b3b33cc36cc3b0e3e5f334d360e33b3b1e365f1c65f365f3365f365f70f331c33b3b1e365f65f365f365f365fa90001ff33080df5d7df33b3b3b82df1e3 27))) (by decide +kernel)
+def Zid : List Zi := Zl Ze 256 8 (unB 60 0x4081c38885810294201c380c5810294200814717c102942008140d7c102900408140dd810294081c380c113829420601c140d7829420081c140d7829450081c140c54294081c145c0c54294081c145c2454294201c380c10542982c1c14241054290081c342410542981c340c24105429 15)
+def ZrD : List Nat := [3323,8228144,3774,2900112,16712257,2208,2144,3707,333,1951,3709,1545]
 set_option maxHeartbeats 0 in
-lemma Zpd : Zd Zg Zin := capStep Zp (Zl 284 573 0 (Zb Zh 70 (unW 0x243dfab31df50f443df002021df2043df041f11df2cc0e047121ef0e10200f0e040e01e1b33df9d0df421dffba33dfb7f9d0df750001ff7c45724f7521df833df8b0ecaf51f234f22caf0dd0220651fe8fa01c0001ff 11))) (by decide +kernel)
-def Zio : List Zj := Zm Ze 256 8 [0x4081c3488581029,0x474081c38581029,0x474081c34581029,0x8c081c14581029,0x20081c340c241029,0x202c1c140c241029,0x408145cc0241029,0x40814c0241029,0x40814ec241029,0x4081c1590241029,0x4081c1520241029,0x4081c156c241029,0x81c345c241029,0x82c1c145c241029,0x81c3488241029]
+lemma ZrE : Zc Zf Zid := capStepP ZrD (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 130 (unW 0xae21efa4fa4f1a2df7b93faa90dfc6f73f3a2df93f0ea3f112f0dacdf0f70df1f92df93f0ea112f0dacdf0e70df14d93f3daa2ad0f24014f9e21ef92f03d0023d93d9e0a12fa92dfacdad20df380df5c992df93f0ead20df750001ff3b3bcd0093f1ca3b643b09f43ba480dfc6f792df03bb2f3b92f21fb2fb2f21f14fde21efce21ef02ddf9e5f19f19b2f1d1f45d21f0a3f1c05d5d2121fa4ff60001ff8b41c0001ffa5d 21))) (by decide +kernel)
+def Zie : List Zi := Zl Ze 256 8 (unB 62 0x81c348824102920b07051709040a40081c345c24102910207055b09040a44081c152024102910207056409040a40040814ec24102900102053009040a4408145cc024102980b07050309040a60081c340c24102902302070516040a4474081c3458102911d02070e16040a44081c3488581029 15)
+def ZrF : List Nat := [3323,3774,16712257,2900112,8228144,3771,454,333,3707,3071,2208,3189]
 set_option maxHeartbeats 0 in
-lemma Zpe : Zd Zg Zio := capStep Zp (Zl 284 573 0 (Zb Zh 111 (unW 0xea9baa5f2aa0ad40001ffa8c06a68c73fd1f71fb9f0673f73f2d4c4cf529b73f05c5c73fe1f35fcb450001ff73f5c05c04f0604f604f004f0e5a52aa1731ef81e255225f25f281e271f8820d56cb0a02c84f664f169df0d58df1e0e4ddf621df064f409b004064fa0343dfa0a 14))) (by decide +kernel)
-def Zip : List Zj := Zm Ze 256 8 [0x20081c34241029,0x7c081c34241029,0x74081c34241029,0x420084014241029,0x4084014241029,0x50082c1c14241029,0x20082c1c14241029,0x7c082c1c14241029,0x202c1c14241029,0x7c2c1c14241029,0x4c081c14241029,0x204c081c14241029,0x8c081c14241029,0x7c8c081c14241029,0x4fc081c14241029]
+lemma ZrG : Zc Zf Zie := capStepP ZrF (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 150 (unW 0x8b48bab16bf48b8b1ae21efae21ef8bd40001ff8bae21ef5d0218b1ae21ef08d35f05fbc960001ff218d4dd7c164ab8d1448d45fcaf4450001ff8d0e45d4218d18d28d6bc6bc3b6bc3b7b6947bee21ef14f13b40e066948d914f13b40e005fbc44012fed6f1ff1f1bb112f8b43d51fa3df1fb9f83f83f11011ef49f06ddf92f2d0f2200dacdf580df03b49f02ab220249fa7b2a2a2df7b3d2ae21ef7b 20))) (by decide +kernel)
+def Zif : List Zi := Zl Ze 256 8 (unB 63 0x13f02070509040a7e46040e0a120814808c081c14241029409810382848205201302070509040a403e160e0a12081480202c1c14241029f8105838284820528020b070509040a6804160e0a1208148004084014241029084010802848205201d02070d09040a403e040e1a1208148020081c34241029 15)
+def ZrH : List Nat := [3323,3644,16712257,6656577,7695664,3707,333,1154,3319,2811,3771,2468]
 set_option maxHeartbeats 0 in
-lemma Zpf : Zd Zg Zip := capStep Zp (Zl 284 573 0 (Zb Zh 152 (unW 0x2d2f2f044f60080f64f0f631ef1c3e07bf040041b84f006f44f1b0f631ef1c1e0750001ff1b01b2e0c8f29f0001f0001feddcdce4ff6f1b29f61b60e1b0080f084f0dc06f46f61b84f0dcb9f6ccf631efb4f254f40f81e25cc45f40f2b2a2a1ca051f1ea229f068c8c4cf251f80f1c80f051f80f80f64f5c2731ef5c80fba0001ff251f750001ff5c0600e01f4cffbfb206f1c06f006f1b84f084f1be2f06f061b60e1b 21))) (by decide +kernel)
-def ZeJ : List Zj := Zm Ze 256 8 [0x40815640c1029,0x40814c00c1029,0x40838ec0c1029,0x40834ec0c1029,0x4081c15900c1029,0x4081c39200c1029,0x4081c35200c1029,0x4081c38cc0c1029,0x4081c34cc0c1029,0x4081c156c0c1029,0x81c34a80c1029,0x81c345c0c1029,0x82c1c145c0c1029,0x4200840380c1029,0x40840380c1029]
+lemma ZrI : Zc Zf Zif := capStepP ZrH (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 220 (unW 0x2dd956f13d29f13b2290f49f1c3b18e21ef121d0f22001c1c950001ff44f03b02003b9f3329f33b18e21ef131d0f321c1c750001ff44f3b33a3f392fd0f2e2ca0001ff1c1c650001ff44f213b90f2290f92f42fd0f334af590001ff3650001ff5c9df1313b33a3f31290f21c3bb9f1336cf13b3b9f13960001ff14d8e21ef0af33d0f31c1c144f3b030064ddaf0e33b148b18b121f8b4aa8b8b91c1c650001ffe5fa215d0a01421f90f190f121f90f449f4fe21ef490fba0001ff921f1c1c750001ffe5f4215d5d2490f90f15c5c33d31313d33b9f43dce21efb9f336f331315d5d33a3f3 29))) (by decide +kernel)
+def ZeJ : List Zi := Zl Ze 256 8 (unB 60 0x40840380c10294200840380c102982c1c145c0c10290081c345c0c10290081c34a80c10294081c156c0c10294081c34cc0c10294081c38cc0c10294081c35200c10294081c39200c10294081c15900c10290040834ec0c10290040838ec0c10290040814c00c10290040815640c1029 15)
+def ZmA : List Nat := [3707,1373,2900112,16712257,8228144,3771,3319,324,3323,2811,2468,3644]
 set_option maxHeartbeats 0 in
-lemma Zms : Zd Zg ZeJ := capStep Zp (Zl 284 573 0 (Zb Zh 109 (unW 0xf631ef0e40f4b8b50e40f8b6c40fd43df73f0d010f073f73f0e2c5c5c73f5c5c02d08fcb2c2c5c05c8c2c04f02c00ba0001fffc0e05c00750001ff05c08c08c57625ccb684f641dfc43df60f6251dfb43df2aa051df242f2c4b26b26b0ea4ba43dfaa8ba8b225f183c21212daf3731ef83c2121 15))) (by decide +kernel)
-def ZeK : List Zj := Zm Ze 256 8 [0x4d8081c380c1029,0x8c081c380c1029,0x4d8081ee80c1029,0x40840980c1029,0x8c081d400c1029,0x4200840340c1029,0x40840340c1029,0x4d8081c340c1029,0x8c081c340c1029,0x7c081c340c1029,0x4200950140c1029,0x4206150140c1029,0x4082cb0140c1029,0x408b0140c1029,0x4082c40140c1029]
+lemma ZmB : Zc Zf ZeJ := capStepP ZmA (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 190 (unW 0xa8e21ef5ba3a3315d9df3b060e30aa5baf1f333bca2df8deda1f2f2fb5b3d8d451fa9e21efaa51f51fa448da141dd860001ff451f51f0e45d0afb0a8d205b3d22ba0001ffa9e21efa4a0e2a121750001ff24a23b0a2065b11a94359dfbb1ab9f5a0dfba2df1c6f1a5b1b0df3ba5baa2df3ba5b3b9a3d8b9e21efa5b28f8b55fafa0df949ae5f13b008b0aa8ba9e21ef5b55f7b8b75adf13b9a2df8b7b08b0aa9ad0f8d05b55f403b1e0aa9ad0f0c0001ff0f21ef5b55f403b1e0 24))) (by decide +kernel)
+def ZeK : List Zi := Zl Ze 256 8 (unB 59 0x1020b100503040a40204580a060814c082cb0140c1029840c2a0281820530802540503040a43e040e1a06081488c081c340c10299b01038681820520102100d03040a61004201a06081488c081d400c1029008108130182053360207ba03040a446040e1c060814cd8081c380c1029 15)
+def ZmC : List Nat := [3707,1373,6656577,3319,16712257,2900112,3771,3323,2811,64,3644,2988]
 set_option maxHeartbeats 0 in
-lemma Zmt : Zd Zg ZeK := capStep Zp (Zl 284 573 0 (Zb Zh 119 (unW 0x240f51240f23c1221240f3b0001ff1ad0df421df210f553df10ad0df46f27c451f80f80f51f80f80f5c5c064f5c2731ef5c80f2c51f55c00e01f5cfc051f005c2e02c8bf08c008c67b5c2240f40ffb2cb2c4b6b226b2c40fc2f5d280f51f001c2e0a5f5008c008cf631ef1e40f4b8b40f40f92e0531df041f50e080ff43df 16))) (by decide +kernel)
-def ZeL : List Zj := Zm Ze 256 8 [0x4202c40140c1029,0x4600840140c1029,0x44c0840140c1029,0x4206040140c1029,0x40b5c140c1029,0x7c082c1c140c1029,0x7c2c1c140c1029,0x650081c140c1029,0x8c20081c140c1029,0x7c8c081c140c1029,0x1448c081c140c1029,0x570081c140c1029,0x4200840b80c1029,0x40840b80c1029,0x4081c14cc701029]
+lemma ZmD : Zc Zf ZeK := capStepP ZmC (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 259 (unW 0x3a363be0fa0a5b1f21efa3ad0f3ae0f3e0f9c21efa044f3b1e03a33b0001ff3b9b21efa0a39b21efcd380df1f2f4b2dfe0fa3da05ba13e0f6cf3b13b3d009e21ef5b5ba5b5b21f90fa90fa21f90f4a14149f4fe21ef490f51fa21f6e5f4aa5d5d248c21ef90f90f4a9e21efa5b4a2a21f22a1210e251fa360001ffe5f2a3b00201aa5b5b143b3a3a5b3d33a5c3bb3a1e5f3b00303aa5b306f333b90fa9e21efa5b21f22a1210e26bfa622a3b0020e0fa8e21efa5be0fa3a3d3ae0f3e0f39c21efa15d9df3b0330e0faa5b5bae0f3be0fa9e21efa5be0fa2aae0f2e0f0e29c21efa490df5d9df2a3b060e20e0faa5b5bae0f3bea2df 31))) (by decide +kernel)
+def ZeL : List Zi := Zl Ze 256 8 (unB 65 0x1020705331c040a4000810817018205204200840b80c102902b8040e0a060814d12302070503040a4f9181038281820528c20081c140c10290328040e0a060814801f0b070503040a4f81058382818205200040b5c140c1029021030200a060814811302100503040a408c010802818205204202c40140c1029 15)
+def ZmE : List Nat := [3707,1373,3319,6656577,16712257,8228144,1024,3323,3771,2811,2468,2404]
 set_option maxHeartbeats 0 in
-lemma Zmu : Zd Zg ZeL := capStep Zp (Zl 284 573 0 (Zb Zh 75 (unW 0x2cb64731ef5d40f24bfb0e240fb0f2353df0057b74003f05040080f064f400e4ddf71f01f17b63e00d931df001f0001f080f2e03c100112b210f753df40fa51df140f63f10f653df29cfab2 10))) (by decide +kernel)
-def ZeM : List Zj := Zm Ze 256 8 [0x4081c16dc701029,0x420084014701029,0x4084014701029,0x4d8081c14701029,0x650081c14701029,0x4081c141080d1,0x48c08140c1018d1,0x408140c1018d1,0x4081c145810d1,0x47c081c142410d1,0x4081c142410d1,0x4081c380c10d1,0x4081d400c10d1,0x4081c340c10d1,0x420081c140c10d1]
+lemma ZmF : Zc Zf ZeL := capStepP ZmE (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 141 (unW 0xa3f0bcbb1a2f21ef5ba3a387f3bc0bc5c0e0aa5ba0e32b2df025b5b6113d1c3b0276f262025b5b290f249f3baa05ba22dacdf05f90f3baa05ba113b92f5bd0f2287f37f1e2bced890dfbc2a3b90f2290f5b5ba290f123ba9e21ef5ba3ad0f387f3bc0bc3b1e0a03dacd33f2f6b2dfa39b0df1ca0a33bf2f5b2df3adb0001ff333b 17))) (by decide +kernel)
+def ZeM : List Zi := Zl Ze 256 8 (unB 59 0x108020705030434402040e1a060868804081d400c10d10081038701821a20102070509043463e040e0a120868804081c145810d10081028182031a323020503040634402040e0a084068e50081c147010299b0103828e02052010210051c040a61004200a380814c081c16dc701029 15)
+def ZmG : List Nat := [3323,16712257,3709,6656577,8228144,1024,3707,333,2404,2811,3254,2633]
 set_option maxHeartbeats 0 in
-lemma Zmv : Zd Zg ZeM := capStep Zp (Zl 284 573 0 (Zb Zh 104 (unW 0x400e4ddf52cbf51f3e0506b006bcbf51f3e05008c008c2e0508b008b2e0502002064f64f169df0d58df1e0e4ddf10f064f0b531efb531ef09b5520f49b44cd411419b20f661df40044e02069b00f631ef240f0e2fb0e240f2b24c2cb453df6 12))) (by decide +kernel)
-def ZeN : List Zj := Zm Ze 256 8 [0x47c081c140c10d1,0x544081c140c10d1,0x44c08140c101869,0x408140c101869,0x4204c08140c1869,0x42008140c1869,0x4081c140c105469,0x4c081c14241069,0x204c081c14241069,0x420081c14241069,0x4081c14241069,0x420081c380c1069,0x4081c380c1069,0x420081ce00c1069,0x4081ce00c1069]
+lemma ZmH : Zc Zf ZeM := capStepP ZmG (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 201 (unW 0xa022dacdf693d93f3f21efa21f22a1e2a670f2a20f00293f093f3f21efa21f22a1e2a6270f2a20f00293f093f2518df1e265d9df70f220f09c9c2293f093f2d0f2200693f020f02093f093f249f20f93f49f92f2d0f2200dacdff2f359df020f49f82f220f20f282f82f93fabd0f6603f01cab1c70f0020f3e0ab03f1c5c0df02d0f21e0dafdf0fafdf20f82f082f82f02a3fa3f0a3f10e82f1ab0ea3f10e82f2a3f8e21efa3f3a3fd0f3382f82f3d82f82f014f082f5c0e00ea3f30e82f382f37c93fa3fa3fc6f0bc0e82fbb82f3b2df193f 27))) (by decide +kernel)
+def ZeN : List Zi := Zl Ze 256 8 (unB 62 0x4081ce00c106910802073803041a4004081c380c106910802070e03041a4004081c1424106910802070509041a604c081c1424106901302070509041a44081c140c10546900108020503061a44204c08140c186900102050304061a444c08140c101869151020705030434447c081c140c10d1 15)
+def ZmI : List Nat := [3707,1373,16712257,3254,14052656,8228144,324,3323,1544,2468,3771,3709]
 set_option maxHeartbeats 0 in
-lemma Zmw : Zd Zg ZeN := capStep Zp (Zl 284 573 0 (Zb Zh 103 (unW 0xdc00e1f0e02c46f008d0df060f2cddddfd60f0e046f8b7c0060fe2fc2f60f7c0f631eff2f0e046f206059bf0f07cf69b4c0a0fc2f1b0f631ef71f1e02af8c0df01b959b9520ffb92bfb4c1b3f9b4c4c2b9b510f99fb4c12b14c9bb3f92b0400ac0001ff010064f 13))) (by decide +kernel)
-def ZeO : List Zj := Zm Ze 256 8 [0x4081c980c1069,0x420081c340c1069,0x4081c340c1069,0x44c0840140c1069,0x40840140c1069,0x4202c1c140c1069,0xf04c081c140c1069,0x4b4081c140c1069,0x422b81c140c1069,0x420081dbc0c1069,0x4081dbc0c1069,0x4082c140c1018f9,0x4e408140c1018f9,0x408140c1018f9,0x4f408140c101909]
+lemma ZmJ : Zc Zf ZeN := capStepP ZmI (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 194 (unW 0x3fb24ddffb5b33fb45f3237f33fb6cf323b3213fbfbd1f12fd1f83fa2f13b12ffb24ddf5b5bccfb3fb337f312f6cf5d9df3b12f0e020fbfb36f5bfbf1f06f13b028e21ef5b56f0e3facdf6cf3b02026ab84f312f270001ff13bab7c2f3f12f06f33b28e21ef5b05f2322facdf470001ff3be50df23fb5b6d3b3fbfb6fbfbabfb1c9b1c12f612f03f70feacdf5c12f5b6d333b3b5c7c033ffbabfb1c7c12f7c33bfbfbabfb6f2f37f39b1c70f5c12f5b3b7c6d030fb7cab33f9b3021f05bb3f22ac0001ff20b3fb3f5b5bb3f212f249f20f 27))) (by decide +kernel)
+def ZeO : List Zi := Zl Ze 256 8 (unB 64 0x4f408140c101909000408140c1018f904e408140c1018f904082c140c1018f90004081dbc0c10690420081dbc0c10690422b81c140c106904b4081c140c1069f04c081c140c106904202c1c140c106900040840140c1069044c0840140c10690004081c340c10690420081c340c10690004081c980c1069 15)
+def ZmK : List Nat := [3707,3774,16712257,3323,1024,2178,2468,2811,3771,324,333,7695664]
 set_option maxHeartbeats 0 in
-lemma Zmx : Zd Zg ZeO := capStep Zp (Zl 284 573 0 (Zb Zh 86 (unW 0x4c34fe1f1bfdcdf9b9bc4ffd59b260dfc2f150f72f2d9b72f20f21f72f4c103f00dc046f000f7cd1f2cdc5dc7c0d1b34f7c0977dfdc0977dfa0fc7f6f631ef9b9bb4f914c1cc9b1b00e2f002c46f006b06b2c8d0fd7af61e098b09 12))) (by decide +kernel)
-def ZeP : List Zj := Zm Ze 256 8 [0x46c08140c101909,0x408140c101909,0x4d8081c140c123d,0x4081c140c123d,0x408140c10183159,0x4082c140c101959,0x4081c140c119445,0x82c1c140c10ac45,0x4081c140c10ac45,0x408140c10183045,0x4082c140c183045,0x408140c183045,0x4081c1424103045,0x4081c480c103045,0x4081c380c103045]
+lemma ZmL : Zc Zf ZeO := capStepP ZmK (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 165 (unW 0x7c19f33f45f35de3cdfabd0fabb3f1afb3fbc6d6db3fa2fd2fdf1c70fb3f6ab28fa20df55f06f0b3feaf64f64f73f39fc2fc2f3ddb3fabb3f33f38f28f64fc2f31f03fb3f33fe4f38f7c28f064fc2f24ddf76f223bc2bc6cfd2fdf0e035f51f3f1f683f30ed33d3dcd19f1c9df21f0f1f33b31f3231f31ff3ff1f370001ff1c9df13b8e21efabd0fabbc0afbc9bd2fdf3b07c04dab324ddf3d33bc36f32bc36cfc2fdf3d2fdf23b0203f0f3a2ff1f7d0001ffc2fdf13b24ddf33d3bc33bc1e1c9b5d9df5d9dfd2fdf1c3b021c0 26))) (by decide +kernel)
+def ZeP : List Zi := Zl Ze 256 8 (unB 60 0x4081c380c1030454081c480c1030454081c142410304500408140c1830454082c140c183045408140c101830454081c140c10ac4582c1c140c10ac454081c140c1194454082c140c101959408140c10183159004081c140c123d4d8081c140c123d00408140c10190946c08140c101909 15)
+def ZmM : List Nat := [3707,3774,8228144,2900112,3323,2468,333,324,6726209,3771,3709,3071]
 set_option maxHeartbeats 0 in
-lemma Zmy : Zd Zg ZeP := capStep Zp (Zl 284 573 0 (Zb Zh 107 (unW 0xaa1df7c0f3fc52dfa4c6a1df7c070fb52dfa8a1df15f01b201df99f259b10fdd37f227c7cd1f11f4e8fdd1ababfbedddab2deaf2e4fab72fc2f7ca10001ffab23f5f0001ff9b7bff8f7c24f4a0dfa69b51fdbdf211dfa2d0424df7cab531efafbfb4c110f00f1600001ffab23fb12df0e0cc10104c520f66ffb4c111b19f0001ff66ff5f21 17))) (by decide +kernel)
-def ZeQ : List Zj := Zm Ze 256 8 [0x4081c340c103045,0x4201c140c103045,0x4081e080c103045,0x4081ca40c103045,0x4081c1548103045,0x4082c140c101845,0x4082c140c1845,0x408140c1845,0x4081c140dc41045,0x4081c140d041045,0x4082c1c14241045,0x4081c14241045,0x4082c1c480c1045,0x4081c480c1045,0x4082c1c380c1045]
+lemma ZmN : Zc Zf ZeP := capStepP ZmM (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 170 (unW 0x901dfc6f023bb1df7bfb7c501dfc6f02fb3ab1df7b701df21f023660dfec1df96d0fabf2fd1f670001ff21f990035f10f0f60001ffd1f06d02f02f5c42f1c70f70fd1f1ddf50001ff94af02f38fa4f06f21f0a10001ffed27f5f0001ffab950001ff21f10f009f3bf40df7b13bab60e3bdf3b660df7bfbdd266f07b3d9c20f7b20f5c5c7cfb0fb20f9c9c20ff2f3d00600001ff02f27fa71df22bc24dfc21ef0e20f09c9c21e20f0212f20f20f9cfbfb7cfb603f6d7cf1c70f5c20f3b20f0d21ef0d21ef7c20ffc21ef20f20f00320f00efb9f0001ff12f7cfd7f13b0d21ef07bf 29))) (by decide +kernel)
+def ZeQ : List Zi := Zl Ze 256 8 (unB 59 0x1020b070e030411402040e24060822c082c1c480c104500810382848208b020b07050904116040e0a06820822c081c140dc4104500008102818308a01020b05030611604160a06080c22c081c154810304581039481820608b02078203040c116100e0a06081822c081c340c103045 15)
+def ZmO : List Nat := [3323,3709,2468,2900112,6726209,16687681,333,3771,2178,3707,3254,3006]
 set_option maxHeartbeats 0 in
-lemma Zmz : Zd Zg ZeQ := capStep Zp (Zl 284 573 0 (Zb Zh 110 (unW 0xf8f0d4fcbff8f82f82f0d1fbc8df8fbaf82f0fbf8f50ff2f05282f51f02252215f01e282f0052d1110f0dc2f2faf29b7c7ccc7c220f2e404fe15731efcbffdcdf9b57c59b11f54c2fed51edfbedf2f2afed57f10b1df7ca072df511df9b82f5f0cdf0acfa57c611dfc9f511dfda1df7c0dc9f072dfcc7a1df7c01b562dfa 16))) (by decide +kernel)
-def ZeR : List Zj := Zm Ze 256 8 [0x4081c380c1045,0x4082c1c340c1045,0x4081c340c1045,0x4202c1c140c1045,0x450081c140c1045,0x4082c1e080c1045,0x4082c1ca40c1045,0x4082c1c15481045,0x4081c140dc445,0x42c1c140c103095,0x4081c140c103095,0x4201c140c103095,0x41c140c103095,0x4082c1c140c1095,0x4202c1c140c1095]
+lemma ZmP : Zc Zf ZeQ := capStepP ZmO (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 127 (unW 0x10f03afc6f92f0e10f235fb0ff0f10fe60001ff10f23b5c10f73f56f26dbdb910fdb0db0061e0db3bdb1e010f2063bdd0db0f2fed06f9d40dfdb0ab004d0003fce01c8e01c04f21efe3cdfabd0f606ab10f6006f42f601c42f5c42f56f1c470001ff42f390001ff0e0ff01dfdb07bfc1df660dfab10f616f2060df7b6db0660df360df660dfc01dfdb0ed360dffc1df4d601df0234c1df7b 19))) (by decide +kernel)
+def ZeR : List Zi := Zl Ze 256 8 (unB 59 0x1080b0705030425604160e0a06084a8041c140c10309584038281820612b02070503040c256160e0a0608184a804081c140dc44581058382a90208b020b0729030411604160f04060822c50081c140c104584058382818208a0102070d030411604160e1a060822804081c380c1045 15)
+def ZmQ : List Nat := [3323,3644,2468,6726209,16687681,3965346,3771,1154,333,3707,3319,1821]
 set_option maxHeartbeats 0 in
-lemma ZmA : Zd Zg ZeR := capStep Zp (Zl 284 573 0 (Zb Zh 104 (unW 0x282f2d582f82f9b22fb0e20e51f9b51f6731ef6226282fc7fdd1dfc9f172df82fc7fe2fab023fa82f57cfa5fab01ddf1e026731ef110008f000d611dfa5cc150fcc82ff8f05f8f151182f10f8d19bcbf51ff8f82f206b6b56b6b82f01e6bf8f05f8f82f82f08b8bdb1df8b8b82f01e8b 14))) (by decide +kernel)
-def ZeS : List Zj := Zm Ze 256 8 [0x42c1c140c1095,0x420081c140c1095,0x4081c140c1095,0x4201c140c1095,0x408140c10183195,0x4201c140c103195,0x4081c140c120d,0x82c140c101830ad,0x408140c101830ad,0x81c480c1030ad,0x81c340c1030ad,0x202c1c140c1030ad,0x4201c140c1030ad,0x82c1ca40c10ad,0x4092c140c101929]
+lemma ZmR : Zc Zf ZeR := capStepP ZmQ (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 136 (unW 0x910fdd610f10ff1fab995c998bedf98b21ef67edf0e21fabc6f21fc6f5f21ef21f192fd0fd0f99cc1910f370001ff9b21efc31df360df0d1df10ff1f370001ffe0f21f36f3127f7b10f6270001ff6bf3cb6dff6cdf92f2d0f22ccdb2e0f21f95f21ef0020860001ff22ed1c660df7b64d073f4d10f10f0610f060010ff2ff0f0ab21f92f21f10f10f9cc0e060010f03b1e010f06c6f92fdb10f518df10fcc1e0c11df0010f03b1e0 21))) (by decide +kernel)
+def ZeS : List Zi := Zl Ze 256 8 (unB 62 0x4092c140c1019290020b072903042b44201c140c1030ad80b070503040c2b40081c340c1030ad002071203040c2b4408140c101830ad20b050304060c2b4004081c140c120d108070503040c654408140c101831950010807050304254004081c140c109510802070503042540042c1c140c1095 15)
+def ZmS : List Nat := [3707,1373,8228144,3319,2900112,6656577,2763,2468,3323,3771,194,3104]
 set_option maxHeartbeats 0 in
-lemma ZmB : Zd Zg ZeS := capStep Zp (Zl 284 573 0 (Zb Zh 141 (unW 0xdbfb9b4599df63f63f00550e09bfb24d0df6abc9f0d9b36f260001ff9babfdbdf0e0cceb0001ff95fdf8731ef9531efbd00f30001ffcbf00901df1e0cceb0001ff095fdf8731ef9531ef111df00140001ffcbf00901df00ed2c0001ff63f4a0df5a1df223f1e0001ffed10f63f6c0001ff140001ffabfdbdf0ea5750dfa0d548f7731ef4c1aa132f0dcdf424dfc9fbb0001ffb531efb40001ff23f424df251f251f251f0d251f51e21251f251f82f251f250f0e21221282fcc551ffdcdf251f82f251f25d1df2e2 25))) (by decide +kernel)
-def ZeT : List Zj := Zm Ze 256 8 [0x408140c101929,0x4212c1c140c1129,0x610081c140c1129,0x420081c140c1129,0x4201c140c1129,0x4094c140c101931,0x408140c101931,0x408140c1018bc31,0x408140c10188031,0x4201c140c108031,0x4081c1488108031,0x474081c14108031,0x4081c140c11c831,0x4081c140dc831,0x4081c1411ac31]
+lemma ZmT : Zc Zf ZeS := capStepP ZmS (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 272 (unW 0x15cab9c9c092f5b4f8df3b3b15d3b187fbc66bc31f3f21ef19c9c12fbb3f6dfbab5c9460df13360dfedab5cf260001ffab3e3bdf92f5b1187f87f14deb0001ffe5f8bedf7f21ef8b21ef5d115d25d5df30001ff31f3f21ef11fb470df12b3f6dfb92f5b87f87f114deb0001ff18bedf7f21ef8b21ef5d1125d5d140001ff31f3f21ef11fb470df12b3f6dfb42f2c0001ff3bf40df401df127f6d1e0001ff42ff2f3b6c0001ff140001ff31f1e3bdf92f5b7bd0f7b87f7b6f10df7bbced6e74dfbca4f6f21ef7c20f3b0e20f09c9c7b0e20f7b20f20f0c5fd2bdff2cdf66f360df349dfbb0001ff1c9c20fb40001ff27f1c66ffb9fb67edf9921fed87f921fbc6995c9dfbc3d3b12f0e3d912ffacdffacdf93d3d0967edf5b921f10f87f921fbc973f995d9dfbc20f3b3d20f920f20f09c9c90e20f920f20f0fb95b10f4d63d9c20ffb67edfe3cdf921f10f87fb3f9b3f21fbcfb9431df995c9dfbc20ffb3d20f992fd0fd0f9920f 45))) (by decide +kernel)
+def ZeT : List Zi := Zl Ze 256 8 (unB 59 0x1020705046b0c402040e0a06e418c081c140c11c8318e81038282100630207052204200c6100e0a06084018c08140c101880318102818203178620102050304064c604a60a06080c98804201c140c11298401038281822538402070503044a610960e0a06089480408140c101929 15)
+def ZmU : List Nat := [3644,16687681,8228144,3323,2900112,2468,2633,454,333,3707,3319,1691]
 set_option maxHeartbeats 0 in
-lemma ZmC : Zd Zg ZeT := capStep Zp (Zl 284 573 0 (Zb Zh 113 (unW 0xe00dbc0001ff0090f050bf2e0adbf9fbdf2d20fa0010b531efb531ef0154caabe4fab531ef119fbdf42e9df48f5af132f2e9df1b9f48f67f15af38f56f67f23f112fdcdf3bdb3b5cc5ed6a4df20d0001fff20001ffdbfb2d6169df41bd58df12f0631ef5442f531efac0df140dc5244051dc50f223bd58dfdb0631ef5ee1df44f531efcd1141 17))) (by decide +kernel)
-def ZeU : List Zj := Zm Ze 256 8 [0x408140c10191c31,0x408140c10188431,0x408140c10189c31,0x408140c11c01831,0x408140c10d41831,0x408140c10541831,0x408140c10641831,0x408140dc4101831,0x408140d04101831,0x408140c58101831,0x408140c24101831,0x4082c1424101831,0x4081424101831,0x40816140c101831,0x40814dc0c101831]
+lemma ZmV : Zc Zf ZeT := capStepP ZmU (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 162 (unW 0x292f2d0f26dedbc0001ff21c3b2bb26530001ff2292f2d0f227b06ddf82f6ddd03f7b1c2202293f093f67c7b34af7b0082fa4f83f1c0149dfa4f660001ff0c5f149df21f0960001ffa4fb90001ff0660001ffd7f183df2afb90001ff27f0031f15de3cdf1d0f1fb16dfb64d61c1cfb42f55f3b5d10d0001ffc2fc2ff20001ffeaf31f5d15cdd5dc2f1fb92f03d0f3cc21ef93f6005c9dff1f3b37f0bc21ef3d0f1f0fb013f1f60fb001603f1f73f011d0f1cc21ef6d6d41df01c1c055f3bbc21ef2e0 25))) (by decide +kernel)
+def ZeU : List Zi := Zl Ze 256 8 (unB 59 0x10205370304060c6040b0a06080c188040814241018318105828482030630205030904060c6040a062c080c18c08140d04101831810281b882030630205030419060c6040a06082a0c18c08140c10d418318102818238030630205030406270c6040a06080c4218c08140c10191c31 15)
+def ZmW : List Nat := [3124,8228144,16687681,2900112,3323,2980,3709,3707,2633,194,1373,3766]
 set_option maxHeartbeats 0 in
-lemma ZmD : Zd Zg ZeU := capStep Zp (Zl 284 573 0 (Zb Zh 69 (unW 0x538f90f1cb4bf4cebfb531ef423bdb8bf539f5af67f50f20d0001fff2f2600001ff2dbfbbe0001ff320001ffd4f37fd1f4d4fd1f4d4f1f0001ff930001ff28c0001ff0d130001ffebf71f15151fd26c0001ffab57f020001ffbaf9af57f115f5fcbf11ff1df11 13))) (by decide +kernel)
-def ZeV : List Zj := Zm Ze 256 8 [0x40814880c101831,0x4082c480c101831,0x408480c101831,0x4082c380c101831,0x408380c101831,0x4082c340c101831,0x408340c101831,0x46c2c140c101831,0x4202c140c101831,0x4e408140c101831,0x46c08140c101831,0x45008140c101831,0x42008140c101831,0x53408140c101831,0x47408140c101831]
+lemma ZmX : Zc Zf ZeU := capStepP ZmW (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 83 (unW 0x61c1c183dfbb0bbaa0001ff7c170001ff011d0f1360001ff6d6d90001ff660001ff44fb90001ff73f5b3b10d0001ff56f0600001ff031f15cbe0001ff3b320001ff3af670001ff1c35f03af35f03af1f0001ff930001ff98c0001ffed130001fffb170001ff05f03b65b060a2f96c0001ff1390001ff020001fffbe60001ff10bdf390001ff003b6d7f3f21ef00e51df00 19))) (by decide +kernel)
+def ZeV : List Zi := Zl Ze 256 8 (unB 59 0x11d02050304060c69a040a06080c18c2008140c1018318a01028182030631b02050304060c672040a06080c18c202c140c1018318d858281820306201020d0304060c604161a06080c1880408380c1018318105870182030620102120304060c604162406080c18c0814880c101831 15)
+def ZmY : List Nat := [3707,3774,6726209,16687681,1373,2900112,332,3323,2980,3709,2186,3673]
 set_option maxHeartbeats 0 in
-lemma ZmE : Zd Zg ZeV := capStep Zp (Zl 284 573 0 (Zb Zh 103 (unW 0xc0f54c0f1b0001ff4c0f21f1c0001ff21abc0f0d1730001ffc0f150001ffababf5f21abc0f72f9f0001ff1730001fffd0d2c0001ff2730001ffd9fabcf0001ff2600001ff2cbfc0fc0f3b545f54bfc0f24f223f03f6bba1df6bc0ffbaf0001ffc00001ffd0fc0fdbc0f549f5c0ffc0001ffd0f23f57f8baa1df8bc0ffb4f0001ffe00001ffd0fcbfdbc0f5b5f5c0f24fc0f45fd0f23f8dd1ff0fe91dffb2f0001ff850001ff0d48f2e1df1 22))) (by decide +kernel)
-def ZeW : List Zj := Zm Ze 256 8 [0x46c140c101831,0x420140c101831,0x4082ca40c101831,0x408a40c101831,0x450082c140c1831,0x420082c140c1831,0x4202c140c1831,0x45008140c1831,0x42008140c1831,0x420140c1831,0x408140c136031,0x4201c140c10d431,0x4081c1424105431,0x4201c140c105431,0x41c140c12ec31]
+lemma ZmZ : Zc Zf ZeV := capStepP ZmY (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 124 (unW 0x170f65b0170f1b0001ff86f01e4f1c0001ff5b90ed1ed0730001ff1150001ff02f02fd7f9002f138f9f0001ff0730001ffa2fed2c0001ff3b9730001ffe40001ff02fcf0001ff3b9600001ff1e16d6daf6e5f70faa0001ff5b13b09f127f76f0a01df015caf0001ff3bc00001ff1dc21ef0e16d64a0001ff6170ffc0001ff5b3be0f127f390001ff0901df015c4f0001ff3be00001ff0e16d68bf6170f09f5b13bdaf127ff0f35f84fdf0df5c2f0001ff3b850001ffe0fbceda4f141df0 24))) (by decide +kernel)
+def ZeW : List Zi := Zl Ze 256 8 (unB 59 0x107050304bb0c6100e0a06082a18c081c142410543184038281821a8620102050304d80c40002100a060c188042008140c1831008a0102818306201080b0503060c61004160a060c18c50082c140c1831008114818203063020b290304060c402100a06080c188046c140c101831 15)
+def Zna : List Nat := [3707,3774,6726209,1373,16687681,2900097,2468,3323,1154,2438,3709,2404]
 set_option maxHeartbeats 0 in
-lemma ZmF : Zd Zg ZeW := capStep Zp (Zl 284 573 0 (Zb Zh 168 (unW 0x2060e0512640001ff11e00dab0011012b4c2bcc0c0df2f0c2b2d50d97fa2f0c2ba50001ffa2f0c0b0001ff71f33fdd5d00001ff39fa2f0c8c0001ffc50001ff5e0001ffd91df2babcc4ca2f5e1f0c560001ff19f97fab45f5ddd00001ff2ba0f12bab0dab2d4ce1f760001ff9f0001ff1200001fffaf2b142df0a1dffdcdf4c8da2f4c21f0caaf19f260001ffcb0001ff36ff2f58de00001ff042dff91df9bad0001ff720001ffabf6ffafdbfb33f23fdbdb23f640001ff5a5f523fae0001ff4a0dfdb7c7c910001ff00f29fdbc0ffb7af18f0bf221f0d9b2ba0f0d0c0d160001ff22de0001ff0d11e10001ff25fd5bf0eab22de0001ff11ca1df1 32))) (by decide +kernel)
-def ZeX : List Zj := Zm Ze 256 8 [0x4081c140c113831,0x4201c140c106431,0x4081c140ec01031,0x408140ec41031,0x4201c140d041031,0x4201c140c581031,0x4081c1488581031,0x41c140de01031,0x4201c140d241031,0x4201c140c241031,0x4081c145c241031,0x4202c1c14241031,0x450081c14241031,0x420081c14241031,0x47c081c14241031]
+lemma Znb : Zc Zf ZeW := capStepP Zna (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 240 (unW 0x2bc283f9192f5bd0fccf1f183fd28df3b8b21ef21f221f21f2165bdb21f0f1f5bdb0640001ffdb21f022d0f22cc83f83fed92f5b83f1db3be0f22002037c34d3ed56f33dd6ede90001fff5f33a50001fff5f30b0001ff05fc24df3b9b21ef17f21fd1f6d00001ffd90001fff5f38c0001ffc50001ff5e0001ffcdcf0df302f4d7cf5f645f3560001ff1a0001ffe90001ff02f5b5bdafdb3be0f6d1fd00001ff3f3f0302fed02fdd7cd0f45f760001ffcc9f0001ff5bc28df3b9c21ef0200001ffd40df30a1dfff0df7cf0ff5f7ce4f3460001ff1a0001ff260001ffcb0001ff5cf3b3b56f6f0fe00001fff91dfef0dfabad0001ff5b3b720001ff02f590001ff3bd40df15c17f27f0e1640001ffcc66bf627fae0001ff5b16ff40df8c21ef100910001ff0650001ff115c7d0001ff5a0001ff530001ff1e4fd0fedabcc3f3fed3ed160001ffd24df3b9b21ef21f99de0001ffed00e10001ff3d16d0fa2fd60001ffcc02f02feddb3b8f21ef3d99de0001ff00b01df0 47))) (by decide +kernel)
+def ZeX : List Zi := Zl Ze 256 8 (unB 59 0x11f02070509040c610040e0a120818c50081c142410318405838284820630207051709040c6100e0a06120818c201c140d24103100838281bc020630207052216040c6100e0a062c0818c201c140d04103100810281d88206302070503b0040c6100e0a06083218c081c140c113831 15)
+def Znc : List Nat := [3644,3323,8228144,16687681,2900112,2468,3771,3319,333,2633,324,3707]
 set_option maxHeartbeats 0 in
-lemma ZmG : Zd Zg ZeX := capStep Zp (Zl 284 573 0 (Zb Zh 65 (unW 0x1e024f0dc8af201b24f052dc550001ff22d77f2c0001ff0f30001ff0d5cb0001ff00dbf9fbdf0acba0d63f0e0540001ff5750001ff1e0a9fbdf7121efdbffbfa0bf0e0b531efb531ef01168f0001ff00d6740001ff502df101 12))) (by decide +kernel)
-def ZeY : List Zj := Zm Ze 256 8 [0x4201c14241031,0x47c1c14241031,0x4081ca4241031,0x4201c16140c1031,0x40814ec0c1031,0x4081c15980c1031,0x4081c14cc0c1031,0x4081c145c0c1031,0x4202c1c480c1031,0x450081c480c1031,0x420081c480c1031,0x4201c480c1031,0x4202c1c380c1031,0x450081c380c1031,0x420081c380c1031]
+lemma Znd : Zc Zf ZeX := capStepP Znc (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 92 (unW 0x10e209f13f1fb50001ff92309f1603f1ff1f550001ff3b9dd7a0001ff2c0001ff2f30001ffed6f1ff1f21fcb0001fff1fc6f2206ddf82f192fd0f7bbb7bed3b3d221c6fa4fa4f540001ff6f1fc6f750001fff1fc6f22d0f227b82f92f6711ef06ddfdc0001ff7b530001ff1e20018f0001ff2ed6d1740001fffb461df21f03bf1f20 17))) (by decide +kernel)
+def ZeY : List Zi := Zl Ze 256 8 (unB 59 0x10802070e03040c628040e1c060818c202c1c380c10310084038901820630802071203040c628040e24060818c202c1c480c10318103828b81820630207053303040c6040e0acc0608188040814ec0c1031840382c281820620102072909040c4023e0e0a120818804201c14241031 15)
+def Zne : List Nat := [3323,16687681,3771,8228144,2900112,3709,2468,3707,2633,333,3254,1951]
 set_option maxHeartbeats 0 in
-lemma ZmH : Zd Zg ZeY := capStep Zp (Zl 284 573 0 (Zb Zh 101 (unW 0x24f8af82ff3f24f058b70fa50001ff82f60f77f70fdc92f1bf70f1bf92f33f44f82f70facf7c1df77fa50001ff82f70f77f5f8f7bf82f0da5f0ac0001ff0f00001ffaba5f7bf2aba5f160001ff120ea0dab2a1150a0001ff45ff20001ff51f0dcdf0fb001c1c006c0001ffc30001ff0015f15f2e05c0001ffc30001ff0051f0051f65ed1bdca5f97f1b830001ff22f42df2 19))) (by decide +kernel)
-def ZeZ : List Zj := Zm Ze 256 8 [0x4201c380c1031,0x450081d9c0c1031,0x4202c1c980c1031,0x420081c980c1031,0x4201c980c1031,0x4202c1c340c1031,0x450081c340c1031,0x420081c340c1031,0x4201c340c1031,0x4082cb0140c1031,0x45008b0140c1031,0x408b0140c1031,0x4082c40140c1031,0x4202c40140c1031,0x4200840140c1031]
+lemma Znf : Zc Zf ZeY := capStepP Zne (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 146 (unW 0xfb09ff1fb50001ff10ffb309f1603a50001ff3b10f1fbfb92f7a0001ff3fb33fb3a0001ff33a0001ff3f1f1011ef3b17fc6f29f10f3060df621dffbfcf7a0001fff1fa50001ff5d10ffb31f37a0001fffb65d10f950001ff3b10fed6bfbc1ac0001ff2f00001ff36bfbc950001ff936bfbc160001ff097bd0f7b249df7bed0e1c11c3b97b0060a0001ffdaff20001ff21f192f5c120e126c0001ff0e1cc30001ff1100192f2d0f0e25c0001ff0e1cc30001ff23b221f2221f1692f42f3d0f36bfe90001ff3830001ff3b21f993dea1df0 27))) (by decide +kernel)
+def ZeZ : List Zi := Zl Ze 256 8 (unB 59 0x10802100503040c61016200a060818c082c40140c103100811602818206314022c0503040c60416580a060818804201c340c10318401038681820631402070d03040c610160e1a060818804201c980c1031840103930182063080b072603040c628040ece060818804201c380c1031 15)
+def Zng : List Nat := [3707,1373,3319,6726209,16687681,2900112,3771,2468,2178,3323,3644,1821]
 set_option maxHeartbeats 0 in
-lemma ZmI : Zd Zg ZeZ := capStep Zp (Zl 284 573 0 (Zb Zh 90 (unW 0x9b4cab25ab2bbf24cf0fe1f6af0dab2157f10d8d72f1bbf645f92f92f1b1b4bf1b77f92f700001ff22acf6b45f070f850001ff21b45f056b70f5260f169df0d92fdc92fc50001ff770df0d0d82facf8b18ff3f582f70f8af82f0d24f8af82f60f169df24f70fdc92f18ff3f3b0001ffad1df82f8bacf8b 15))) (by decide +kernel)
-def Zfa : List Zj := Zm Ze 256 8 [0x40840140c1031,0x42040140c1031,0x4d8081c140c1031,0x4b4081c140c1031,0x47c081c140c1031,0x4d81c140c1031,0x4204c1c140c1031,0x4b41c140c1031,0x534201c140c1031,0x474201c140c1031,0x47c1c140c1031,0x82c1c900c1031,0x81c900c1031,0x4081c900c1031,0x4202c1ca40c1031]
+lemma Znh : Zc Zf ZeZ := capStepP Zng (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 134 (unW 0x5bab7cf1f02fdb9602f3b9070001ff1c3b37c5be3cdf84fd0f45fd50001ff1ced0e1c144f1cdb3be0f30390001ff1c0edf0f38fd28df0070001ff1c1c3b192fdaf1e3aa0001ff37a0001ff31011ef3b700001ff21f993d060df0daf5b13f1f850001ff5d93daf165d0363b9192fed50edf0e3c50001ff3edd24df3b9b21efc6fed10f3d060df05a0001ff5b3f1f6db10f3b50001ff3b10f309fb50001ffd28df10f192f09fdc21ef0e35a0001ff33b0001ffdb3be0fc6f931df10f0060df0 24))) (by decide +kernel)
+def Zfa : List Zi := Zl Ze 256 8 (unB 59 0x1080b072903040c402040e48060818800081c900c1031010583920182062011f070503040c63a100e0a060818d34201c140c10310096838281820630813070503040c4026c0e0a060818c7c081c140c10319681038281820633602070503040c40210200a0608188040840140c1031 15)
+def Zni : List Nat := [3707,1373,6656577,3319,6726209,16687681,1024,3323,3771,2468,2438,324]
 set_option maxHeartbeats 0 in
-lemma ZmJ : Zd Zg Zfa := capStep Zp (Zl 284 573 0 (Zb Zh 134 (unW 0xa0f39f70f5d0001ff71fd00001ffac0ac06cf2e08bf00ac0bcfe20001ff0000f07c6cfbcacac0901df6cf0a0a0e052d0001ffbc6cf130001ff901df662df0a09531efbc000f901df2e07c1b1df6cf4e0fb2d0001ff0fbf0901df430001ff4e00d29f0051f0051f092f551f92f4bf51f1e0ab840001ff63f001977df92f33fba0001ff21e0abf20001ff005ddf013e063f002e4fd58df0d6af0eab51f22d1f12abf0fd58dfe1f6afabab21d62df1 22))) (by decide +kernel)
-def Zfb : List Zj := Zm Ze 256 8 [0x450081ca40c1031,0x420081ca40c1031,0x4201ca40c1031,0x4081c15481031,0x4082cb0140c12c9,0x4081c140c10cb65,0x40814a80c1018c9,0x408140c1018c9,0x4081c145c2410c9,0x4081c142410c9,0x81c34a80c10c9,0x4081c380c10c9,0x4081c340c10c9,0x570081c140c10c9,0x4081c140c1369]
+lemma Znj : Zc Zf Zfa := capStepP Zni (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 247 (unW 0xf3fd90001ff35d0001ff05fd00001ff0e121192f5b1187f87f11360001ff1237fbc123d0001ffe20001ff6dbc5d3b21013b092f15bb0f0e1470df1237f7b210e262d0001ffb0f1130001ff470df6d5c1df27b28b21ef110470df25d1e20011df92f5b120e1237f225c2d0001ff2dc0001ff6d1470df3b430001ff1e0f92f5b50edf2d0f287f39ddf237f0e2bce0fed650001ffbc2db3be0f221f2221f37f25b37f337fab6df6fa4df21f37f3aa0001fffa4df21f192f5b3d0f387f337fbc3840001ffbcdb3be0f21f3b23d2031ffb317fba0001ff3b93b192f5b2d0f287f237fbc3f20001ffbcfa4df3b9f21ef2facdf205b5b1212db5b5b13db3b5b5b12db34afd0fed87fd50001ff37fbc02f02fed5c9dfbcd24df3b9b21ef21f993d35f0302f5b84fd0f45f87fd50001ff37fbced1bcdb3be0f30cc1df0 40))) (by decide +kernel)
+def Zfb : List Zi := Zl Ze 256 8 (unB 59 0x10207050304da6b8040e0a060864804081c340c10c900810387018219202070d2a030432402040e0a120864c081c145c2410c900810281820319302052a030406326040e0a060865b2c082cb0140c12c900810382a9020620108072903040c610040e52060818c50081ca40c1031 15)
+def Znk : List Nat := [3707,1373,16712257,3254,2900112,7695664,3771,324,3323,2941,3709,2468]
 set_option maxHeartbeats 0 in
-lemma ZmK : Zd Zg Zfb := capStep Zp (Zl 284 573 0 (Zb Zh 120 (unW 0x59adf000631ef4110050004f00cc0e02c506b6b0e0b4f8b060f0051e08d00b4f02c08c08c059adfdd1e0b4f3631ef260e50659bfb4a731ef9419731ef152d9463f419b12aa0a4d0001ffe20001ffaa21aa11cccfbf0fc9f571fc9fd1f45facf9cf4d0dff0cdff0f2d1df7cccf0f4afdc6e0001ffcd1dfacfcce1fd8fdc142df7c 17))) (by decide +kernel)
-def Zfc : List Zj := Zm Ze 256 8 [0x4081c140c136d,0x4081c140c12d1,0x40814241019a1,0x408140c1019a1,0x408140c101a45,0x408140c101a49,0x408140c101a01,0x40838ec0c1221,0x40834ec0c1221,0x4082c14ec0c1221,0x408145cc024124d,0x40814c024124d,0x4081c14241079d5,0x4081c380c1079d5,0x4081c340c1079d5]
+lemma Znl : Zc Zf Zfb := capStepP Znk (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 247 (unW 0xfb4f9df5bfb2fb286fcc21ef086f3b0bc0025b5b6212f23b8da9e21efa5b22a4d22bf21efbf21ef251fa62bf21efa3b0bcbf21ef012fa4f9df92f5ba2aa2bf21efbf21ef212f0af5d9dfbf21efa3b12f0bc2bcbf21ef05b226a9e21efa2a0e2af0f220af251fa23b02024f9df5bd1f0e221fbf21efbf21ef00afbf21ef4d21ef3b0bcbf21ef066bc620aa6aaba5cbf21ef0cf21ef9b1c70fbf21ef05bbf21efa3bbcbf21ef6d0af21ef06bcdd9b0a5ba12f3babc083f31fb3ffbc1fccc1f0fbccabb3ffbcc09fbb3f92f5bfb7bfbd0f7b27ba4f4d0001ff0ea4fe20001ffef3df7b7b907b20f7ba4f01fbb3f92f4d5c84f360df605f360dffb35ff1fdaf060dfdb0001fff1ff1f460dfe6bdf84f131dfd2bdff1f0fbfb4d5b84fc90001ff3f1f6e0001ffb31dffb060df4d45fa90001ff30a1df0 39))) (by decide +kernel)
+def Zfc : List Zi := Zl Ze 256 8 (unB 59 0x102070d03041e756040e1c06083ceac081c14241079d500810298048249b02051730090493604160a760609108040834ec0c12210081071d818244201020503040680402040a06080d2480408140c101a4500810281820334201020509040668402040e0a060968804081c140c136d 15)
+def Znm : List Nat := [3189,3707,13701121,15647425,1544,1852,14634729,3774,2633,2811,2468,3771]
 set_option maxHeartbeats 0 in
-lemma ZmL : Zd Zg Zfc := capStep Zp (Zl 284 573 0 (Zb Zh 111 (unW 0x32fb3f63f68c63fa07cf63f3631ef33f29b2215f8821e82d7f0831ef1d7f0831ef6bd7fe731ef1e6bd7f0831ef8bf731efe731ef41fad0e8bcbfbd731ef4c46a4dff531ef4cbfbd731ef4c438df4839df8248cbfb90fc731efcc41141cbed56f8c731ef4c44990df8148cbedc731ef4c890f90f990df82890f80e00d082dfb731ef0110e093631ef11 18))) (by decide +kernel)
-def Zfd : List Zj := Zm Ze 256 8 [0x4081c140c1371,0x81c340c107af1,0x4081424101879,0x408380c101879,0x408340c101879,0x4082c140c101879,0x42008140c1879,0x81c3424106479,0x81c340c241079,0x4081c145c241079,0x81c34241079,0x82c1c14241079,0x4b4081c14241079,0x420081c14241079,0x47c081c14241079]
+lemma Znn : Zc Zf Zfc := capStepP Znm (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 306 (unW 0xfb7bf3dc5f33f3b6d1fb7bf083ffb7bf5bfb33f3b6dfb7bf083f27bf5b270001ff33f3b6d4d21ef7bf17f83f9d0fab1e044f00eaf64f0c2fbc040c2f031f8bfb4031effb05d3d8bfb4031effb08bfb2031ef0fbe5f0fb0fbeaf0c2f8b4031ef03031ef86f2031ef0075adf00eaf0c2f3dbbd0f5c86f0031ef1031ef6dcd7c3d44f70fb4f5b397df397df05bfbffbf55f5b66f5b86f3b86fbc21ef9c20fc2fc2f05b7bfeaf397dfbbd0f5c86f0031ef6d7c44f70f397df0798df798df55f01eaf64fc2fc2f04aabbad0f5cabbef21efff21ef6d6dd28df4d44f70fef21ef05b5bfbffbf55f5b5bef21efa3b0d21efef21ef20f0e05b0bbd0f42f2af4ef21efff21ef6d7c44f70fef21ef0055f055fef21ef0ef21ef0eaf64fef21efc2fc2f04bbd0f42fef21efff21ef6d7c44f4ef21efbbbb55f455fef21ef4ef21ef0eaf64f0ef21efc2fc2f44c6fb4f5b5bdb7bf5b5bcc2d0f2fbf5bfb237f66f5bed5bfd1df44fd28df3bdf21ef25bb4f0b4fbc9cbc20f0fb5b5bdb5b5bccfb2fbd0f2fbffb25b7e21ef9b44f4d21ef3b5b0bc0d21efbc20f0 51))) (by decide +kernel)
+def Zfd : List Zi := Zl Ze 256 8 (unB 59 0x11f02070509041e610040e0a12083ccb4081c142410790105838284820f20002070d09041e6040e0a2e12083c8081c340c24107901038684820c8f20108020503061e604160a06080c3c80408340c1018790081070182030f20102050904061e4040e1a06083d78804081c140c1371 15)
+def Zno : List Nat := [3709,3323,16712257,2900112,2468,14301217,2811,333,3707,3254,2698,1332]
 set_option maxHeartbeats 0 in
-lemma ZmM : Zd Zg Zfd := capStep Zp (Zl 284 573 0 (Zb Zh 184 (unW 0xfb064f09b28d020fb2f0050f059adf0ac1e0a0f5831efc2fc631ef03631effd0df61631ef1b2acac0ac1b0501b0e021f22c4f21831efac0c631effd0034f0ed0df21e061631ef62d237fc631efcb008c08c0e0cc08c1831ef8c04eddfc631ef2c8c0e061631ef0021831efc631ef9b022e026603831ef55959b14831ef92831ef11977dfdb20fb3f8d92db20f28cb3f3831ef6b52631ef6bdb6b6b2831ef6b0edb3831ef4cdb8b3631ef8bd0f2831efd0f550f2dbdb3831ef5f82df23631ef22831ef2006b1831ef6b41adf6b1631ef20e0b3f6bc631efb2fb2f62fb2f1e141 29))) (by decide +kernel)
-def Zfe : List Zj := Zm Ze 256 8 [0x4b4081c380c1079,0x420081c380c1079,0x4b4081e5c0c1079,0x4b4081c340c1079,0x420081c340c1079,0x4202c1c140c1079,0x47c081c140c1079,0x4082c140c101919,0x4081c14241119,0x4081c480c1119,0x4081c380c1119,0x4081c340c1119,0x4202c1c140c1119,0x450081c140c1119,0x408140c10183f75]
+lemma Znp : Zc Zf Zfd := capStepP Zno (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 256 (unW 0x25c149f83f21f2ab0f0f1c28dff1f03fe2f3b93f2273f133f83f0e1c3b93f92f4f9dfd0f1e12083f83ff3fc28df7031ef7e21ef83f06f44f2e21ef3b23b4d21ef0e103d2e1062101183fe4f083f01af05031ef102e21efa2f05d019f010010210dd7e21ef0bc2e21ef670001ff2e21efbb93f3d11020e014dfb083f83f05031ef70f70f0034ddf2e21ef05d2e03d1183f1c83f1c1c05031ef1c2e21ef1cab0e010203b01001c6644f9b3d6ab70f3d03d6031ef9b3b3b0031f103ff0f9b3b13d103f1001c63d21ef70f0103b001107e21ef1c7c170f0518df4d21ef3b0e0673f10d0f17e21ef1c644fee1df04d21ef3b003d1183f83f05031ef70f5d0031f921f1fb0e0e2f3de2f3de2fe2f3d7e21ef83f83f083f05d9df359df3b3b0e083f0 36))) (by decide +kernel)
+def Zfe : List Zi := Zl Ze 256 8 (unB 59 0x102050304060fdd628040e0a06088cc202c1c140c11190081038681822320102070e030446402040e2406088c804081c142411198105828182032331f02070503041e610160e0a06083cc20081c340c10799681038681820f32d02079703041e610040e1c06083ccb4081c380c1079 15)
+def Znq : List Nat := [3707,1373,15962689,3319,16712257,2698,1024,2468,3323,6726209,3644,454]
 set_option maxHeartbeats 0 in
-lemma ZmN : Zd Zg Zfe := capStep Zp (Zl 284 573 0 (Zb Zh 83 (unW 0x4911083fcc20f9b83f9b10fcbf51f0e06b6b006b6b6831ef0e08b8bb731ef08b8b6831efcbf0e04c32f8831ef00b01dff8f6831ef0051f227831efb731ef0226831effbfb8dfaf0050064f977df2d5831ef50fb2f66b0cc2711ef50fb2f60ccb3f8b192df62f 13))) (by decide +kernel)
-def Zff : List Zj := Zm Ze 256 8 [0x408142410183da5,0x408380c10183da5,0x408340c10183da5,0x42c140c10183da5,0x42008140c183da5,0x42008140c183d0d,0x42008140c190d,0x408380c10183e61,0x42008140c183e61,0x408380c10bc3d,0x408340c10bc3d,0x4082c140c10bc3d,0x42008140cbc3d,0x4082c140c111c3d,0x408142410843d]
+lemma Znr : Zc Zf Zfe := capStepP Znq (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 177 (unW 0x31fb3f33f12fb3f12f55fc2f55f09bc1f0024dd28df03f93fabab3bf2f93f21ffb92f5b21f0e237f00e5f5d3b0e020f20f93f08031efc6fdb92f5bdb2237f0e05d9dfd28df3bdf21ef0020f93f08031efc6ffb92f5b2237f27cc5fa031ef5d3b22b2f20f93f10f8031ef21fdb92f5bdb2d0f221fdb002cd28df3bdf21ef0020f20f93f08031ef5c5cf0f3bd40dfdb0db25b5b6112fdb149f21f6d31f12fdd73fe2f3b93f13d05b112f4d73fe2f3b93f13d5b5b112f4d3b93fdbdb5b5b12fdb3b93fdbdb05bdb0f1dfe2f3b93fdbdb5b5bdb3b93f 27))) (by decide +kernel)
+def Zff : List Zi := Zl Ze 256 8 (unB 59 0x102050904210f604160a06088e1e8042008140cbc3d81058281821787a01020d03042f0f402041c06085e1ec2008140c183e61810701820307cc201080205030643610040a060c1e86c2008140c183da5858281820307b4b020d0304060f696041c06080c1ed2c08142410183da5 15)
+def Zns : List Nat := [3709,2980,2633,2811,194,14634729,15705665,3766,1852,14052656,3707,2186]
 set_option maxHeartbeats 0 in
-lemma ZmO : Zd Zg Zff := capStep Zp (Zl 284 573 0 (Zb Zh 119 (unW 0x2fb51fcc90f2cd80e25631effbfb4c15fb9d9d81f9d9d56f11b0fb0f119bddf9d4631ef187f450b823f187f28c250001ff6b56f6b6b587f1e6b5631ef87fad0b41f9d0b8b56fadad1b0001ff87fad8bad5631ef11590df8b8b90e595962f55989f534f490df9d2b21f6af41f70df9831ef411b2f977df1ab6b9831efb2f28c5d8b9831ef62f41f6c29831efb2f4c2df76f 19))) (by decide +kernel)
-def Zfg : List Zj := Zm Ze 256 8 [0x408380c10843d,0x408340c10843d,0x4082c140c10843d,0x42008140c843d,0x4081424109c3d,0x408380c109c3d,0x408340c109c3d,0x4082c140c109c3d,0x42008140c9c3d,0x408380c5810183d,0x408380c2410183d,0x408145c2410183d,0x408382410183d,0x408342410183d,0x4082c142410183d]
+lemma Znt : Zc Zf Zff := capStepP Zns (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 167 (unW 0xcc9cc5ccc21f6d4d44fbb5d2e0fbf081ddfc2f8d21ef31fcc5c5c7c01d6df6d65c44f0e501c082f2af00620df0e081ddf56d21effbf39f039f31fcc820dfab6df065cc027f01d6df5dcc820df4082f6d250001ffe5f01c2af006820df0e039f01d6df7d21ef8d21ef39fcc820df40cc06d5cc501c2af0cc0cc1b0001ff820df00cc518df39f01d6df7d21ef8d21ef39f00a40df6d0cc0c2fc6f6d9b0e6069be2f660740df619f77f5364f39f39fe4fd50001ff00b30df0e0e2f31f0ab6df02f0e2f10730df0e2f0530df0e2f322df430df 27))) (by decide +kernel)
+def Zfg : List Zi := Zl Ze 256 8 (unB 59 0x1020b050904060f402041a12080c1e80408382410183d81028b84820307b020e030904060f6041c062c080c1e8042008140c9c3d81058281821387a01020d0304270f402041c06084e1e804081424109c3d00840102819087b020b050304210f402041a0608421e80408380c10843d 15)
+def Znu : List Nat := [3709,3707,2980,15705665,3766,1024,1852,14634729,14301217,2178,2811,3673]
 set_option maxHeartbeats 0 in
-lemma ZmP : Zd Zg Zfg := capStep Zp (Zl 284 573 0 (Zb Zh 140 (unW 0x4dedf2f7cf23b24d233fcbc7f0e24d23b2e24d4d54d03fdb820001ff4dadd0f4ddcfc3f882d09dfd1fadad8bb57dfd4f71fad8b1e536f1b0f0e1f70df08f11977dfdb20ffbdd112db20f28c6b9b6b6d3e6bdbdb41f9bdb8bdbadd0f8b8bd0f5ed2dbdbec8dfcc90f2cd82e22e528ff2ff4ddf1b0f119bddfccf4631ef1977dfc5ffb9b11c5f22d6bc5f1e6b5631efc5f50fbd7df41f54b2df8bc5f8b6dad0e8b5631ef 21))) (by decide +kernel)
-def Zfh : List Zj := Zm Ze 256 8 [0x46c08142410183d,0x42008142410183d,0x47c08142410183d,0x408161810183d,0x408162410183d,0x408155410183d,0x4082c480c10183d,0x4082c380c10183d,0x46c08380c10183d,0x42008380c10183d,0x46c09880c10183d,0x4082c340c10183d,0x46c08340c10183d,0x42008340c10183d,0x46c2c140c10183d]
+lemma Znv : Zc Zf Zfg := capStepP Znu (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 229 (unW 0x31fb3f11c42f56f270001ff010c2fb3f3d11c1c017fe5fbb370001ff1091411019c2fc2f1b3f111c6176f1820001ff14119b0001ffc2fc2f1bc00c2f0c2fc68dfa4f35f4039f0c2fab6df86f3afa4f05f00c2f1c6644f6cd65cf70fcdcd0cd1e0b30df860001ff0cdfbf66f031f103f5cd1f001d6df13d103f1001cabe5f70f011e066f1d6df7d21ef00110d28df1cab170f010e0518df66f1d6df7d21ef00642f10d0f1d28df1c4d44fbb2e0fbf01d6df7d21ef001ccd6644f6cd66056f70feacdfcd1e081ddfa60001ff6d21efcd0fbf66f31f130dfb3f5cab0081ddf3d3d130df937f1ccddd3de5f70f0130df1e066f81ddfc2f8d21efc6f130df73f37f01c6312df0130df70f0320df1e066f81ddfc2f8d21ef 35))) (by decide +kernel)
+def Zfh : List Zi := Zl Ze 256 8 (unB 59 0x11b0b050304060f610041a06080c1ec6c08340c10183d81058681820307b1b02620304060f610041c06080c1ec6c08380c10183d81058701820307b020b120304060f402040aaa080c1e80408162410183d008102c3020307b1f02050904060f610040a12080c1ec6c08142410183d 15)
+def Znw : List Nat := [3707,3766,2633,2980,15705665,2811,332,1852,3709,1292,14634729,15705680]
 set_option maxHeartbeats 0 in
-lemma ZmQ : Zd Zg Zfh := capStep Zp (Zl 284 573 0 (Zb Zh 76 (unW 0xab114b880df4b5d6b4bfbcc6b6b6c0e8b780df6c8b4bfb4c8b8bfb49fd10001ff6bf2db85822db82822db89822db80e2db56f85822db8224d64f130001ff251f89d0001ff54d680df2c2df4d76f2 10))) (by decide +kernel)
-def Zfi : List Zj := Zm Ze 256 8 [0x4202c140c10183d,0x4094c140c10183d,0x40a64140c10183d,0x4f408140c10183d,0x4e408140c10183d,0x44c08140c10183d,0x47c08140c10183d,0x42008140c58183d,0x42008140d24183d,0x42008140c24183d,0x408145c24183d,0x420081424183d,0x40814cc0c183d,0x408145c0c183d,0x42008380c183d]
+lemma Znx : Zc Zf Zfh := capStepP Znw (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 111 (unW 0xcc02ffb0fb0fb1fbcdfb3dfb240dffb1730dffb0fb31f15c4dfb0fb0fb630df0fb00140dffb530df031f15c7cfbcc0fb031f5c4a0001fffbd10001fffb3c0001ff1186f06d61c41914164f40e1d6f06d9b1c42e064f39f0112af06d61c42e064f39f0149f130001ff021f49d0001ff61cd3d040df122df1430df0 16))) (by decide +kernel)
+def Zfi : List Zi := Zl Ze 256 8 (unB 59 0x108020e03060f402040a2e060c1e8040814cc0c183d00840102848307a0102051709060f610040a06120c1ec2008140d24183d840102818b0307b1f02050304060f626040a06080c1ece408140c10183d9e810281820307b0299050304060f604a60a06080c1ec202c140c10183d 15)
+def Zny : List Nat := [3709,2811,2633,2980,15705680,194,14634729,1397,3766,3707,14052656,2186]
 set_option maxHeartbeats 0 in
-lemma ZmR : Zd Zg Zfi := capStep Zp (Zl 284 573 0 (Zb Zh 113 (unW 0xe1f6c9bfd6cfd533f8b6c9d0c780df450001ff780df8b6ccb59884844a90df0e8442cb2d9c844290df8441e5b4ff2f21f33ff80df81f2b680df400001ff680dfad0001ffcbc4f610001ff8a90df90f90fa90df0e83d90f2f0001ff82d09df981f1680df148f189f9b09f1d80df14b864f9151f84b5b3f9114b94bb9f9114b9914b9d2df91980df 17))) (by decide +kernel)
-def Zfj : List Zj := Zm Ze 256 8 [0x42008980c183d,0x42008340c183d,0x450082c140c183d,0x420082c140c183d,0x4202c140c183d,0x4204c08140c183d,0x45008140c183d,0xc4042008140c183d,0xf0042008140c183d,0x4081424101901,0x408380c101901,0x408340c101901,0x4082c140c101901,0x42008140c1901,0x4081424101911]
+lemma Znz : Zc Zf Zfi := capStepP Zny (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 170 (unW 0x6d45f34fab1ca2f34fa2f617f034f53140df450001ff140df020f34f39fccbb66ddb9b44fbc97f4401c41c0e040e020f64f039f39f0ccbbdd6d044fbc41c2e020f64f039f6d0e644f60af56fe4f17f540df53040df400001ff040df20f64fad0001ffccbb1af6ddb610001ff44fbc40bbbb0e408d20f64f42f0001ff40c68df1c9b50040df39f01ca4f86f0740df39fabcacdf86f0740df53edf01149f9b1c021f420f39fcc1633f9b00cc19bcccc1960001ff33f9b0cc0cc19b9bcc0eaf31f5dcc1832df9bcc0eafcc340df 26))) (by decide +kernel)
+def Zfj : List Zi := Zl Ze 256 8 (unB 64 0x408142410191100042008140c190104082c140c101901000408340c101901000408380c1019010004081424101901f0042008140c183dc4042008140c183d00045008140c183d04204c08140c183d0004202c140c183d0420082c140c183d0450082c140c183d00042008340c183d00042008980c183d 15)
+def ZnA : List Nat := [3707,3766,15647425,14052656,2980,2178,14634729,2152,3709,2811,1397,2633]
 set_option maxHeartbeats 0 in
-lemma ZmS : Zd Zg Zfj := capStep Zp (Zl 284 573 0 (Zb Zh 145 (unW 0x2fb51f2d90fd831eff5fc831ef26a4dfb831ef22a831ef1e52b0001ff115d9f11977dfdb20ffbdd1b2db20f28c6b9b6b6631ef6b1b0e6bdbdb41f9bdb0e8b62f8b8bd0f5ed2dbdb33f90f221b0e26c37f1b2ff0f6c37f11b2f9c4c921ff0ffdbaf1a0df0b2b2a0dfb3fab6cb5f1250001ff1fdcdf5ccfda0f71f9ba2f8d2b980df8a2df980dfad0001ff4af6c560001ff1980df1abb5f200001ff8d0001ffe2f6c6ca0ffda0f6c8d2b880df150001ff880df6cb7fe2f6c6ca0fb14df6cfd71f6c9d0c2d91a2df 25))) (by decide +kernel)
-def Zfk : List Zj := Zm Ze 256 8 [0x408380c101911,0x408340c101911,0x4082c140c101911,0x42008140c1911,0x4082c140c1019b5,0x42008340c18be,0x4202c140c18be,0x4e408140c10be,0xc4042008140cbe,0x42008340c1882,0x4202c140c1882,0x4081ca00c1081,0x81c34a81082,0x460081c140c1175,0x460081c14701175]
+lemma ZnB : Zc Zf Zfj := capStepP ZnA (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 253 (unW 0xcc9cc5ccc21f1c1cdbdd44fbbd031ef5bd7fc031ef05bfbf5bad21ef5b5d3b5d09c20fc2fc2f07bfeafb031ef1c6644f662b0001ff70f05b5bfbf5b06e40001ff03b0d21ef20f031fcc103f5cd1f5b5bcc3b11cc103f1001cabe5f70f05b5bbd21ef5b03b0d21ef20f10e0cc11cc01cabcc170f00e5bcc518df5b0cc3bcc020f10e0cccc642f1011c1cdb17f44fbb05b5bfbf5b03b0d21ef10e01c1cfcf34f5d670001ff0eafe2f1c1c84f34f670001ff00e2f1ccc0cc7c44f9be4f84f70fa2fe60001ff77f53c2fc2fe40dfeaf64f33f02f1c34f8bf0250001ff01ce3cdf644f4da2ff3f70f05fabf5ff0f3340df702df340dfad0001ff64ffcfc90001ff34f560001ff0340dfeaf031f02fcc8bfcc200001ffc2fcc8d0001ff1c5d36fe5f34f34ff3f70fa2ff3f34ff0f3240df150001ff240dfeaf34f1c36f34f530dff3f70f34fa2f05f77f53dd9b002dfeaf64f 42))) (by decide +kernel)
+def Zfk : List Zi := Zl Ze 256 8 (unB 59 0x1180207051c045d630040e0a0608ba800081c34a8108200810394018210201080b0503062080210041a060c410c4042008140cbe009c8102818217c01080b0503062f80210041a060c5f4082c140c1019b5008401028183223020b0503040644402041a06080c8880408380c101911 15)
+def ZnC : List Nat := [3709,73,2988,2633,15647427,1674,64,2811,15705688,3707,3965346,3254]
 set_option maxHeartbeats 0 in
-lemma ZmT : Zd Zg Zfk := capStep Zp (Zl 284 573 0 (Zb Zh 110 (unW 0x2020001ff025e0001ff10f12da110f60e0279df279df2c2e056f009bdbf0fb48f7731ef620001ff00f43df0c3f0e0bf1df56f48f56feda10001ffd50dfd00001ff38f260df7f1df538f56fa2fda2df38f56f6c0001fffbfbccf831effaf2e528f9bf4ddf9631ef267df8631ef16a4df424df534f110931ef977dfc5ffb9bf5ff831efc5f22dd831eff5fc831ef6b6631ef424df6b6ba831efc5f50f41f58e2df8bc5fd831eff5fc831ef8be831ef424df8b8ba831ef 23))) (by decide +kernel)
-def Zfl : List Zj := Zm Ze 256 8 [0x408480c10191e,0x4202c140c191e,0x45008140c191e,0x4e408140c111e,0x4083824101886,0x4200814241886,0x42008380c1886,0x420380c1886,0x42008980c1886,0x42008340c1886,0x4202c140c1886,0x45008140c1886,0x46c08340c1086,0x4e408140c1086,0xc4042008140c86]
+lemma ZnD : Zc Zf Zfk := capStepP ZnC (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 222 (unW 0xee7dfee9df0db82ff28df6d020001ff6d2f28df05e0001fff2ffafdfdbce9df0dbd6f6ddd6d7b0f2ffafdf127bfcc3d225db4f83bdf16f83f83f022066f0dafdf2fafdf2af016fb4fb4f4f8df7bfccb4f16f216fabcc66f82f26d6dd27df83f83f5c6da4f6f21ef620001fffa7df1fa7df2ea2df266f166f221a51dfc1f66f2afcdeafdf66fc1fa4f66f2afcdeafdf66f42fa10001ff2131efa4f38bdfcd520dfd00001fff031ef183dfa4f2afa20df651df69c183df2afcdf5fc02df9ca4f183df2afcd6c0001ff31f5c5c4dd7ff031efd40dfb4f6dcdcddb6644f6cd660ab70feacdfcd2131ef1c6df1131ef0cdfbf66f5d619f009c0131ef31f130df5cabd7ff031ef3d3d5d3d130df9cc6dcddd3de5f70fd031efd7fc031ef0bd21ef66f5d09c0b031efc6fc6fdbdb130df73fcc06d6742df0130df70fd031efd7fc031ef0e031ef66f5d09c0b031ef 42))) (by decide +kernel)
+def Zfl : List Zi := Zl Ze 256 8 (unB 56 0xc4042008140c8604e408140c1086046c08340c1086045008140c188604202c140c1886042008340c1886042008980c1886000420380c1886042008380c1886042008142418860408382410188604e408140c111e045008140c191e04202c140c191e0408480c10191e 15)
+def ZnE : List Nat := [2208,3766,2633,3707,15647427,333,72,3709,3673,1227,15705688,7189154]
 set_option maxHeartbeats 0 in
-lemma ZmU : Zd Zg Zfl := capStep Zp (Zl 284 573 0 (Zb Zh 66 (unW 0x20fc10001ff9631ef860df681dff831eff5fdcedfc831eff5f267df3afde2dff5f002df3af47f28fdcedf2b3af47f28f267df3afae2df8b267df121df3af8bbaf8b28f7c0001ff28f860df28f424df8bb0f9d3af47f267df3afc60001ff9c0001ff267df3af46fbf2dff5f581dff831efdcedf140001ff0f2dfff1df140001ff37fac0001ffdcedf140001ffd4f9f2df 18))) (by decide +kernel)
-def Zfm : List Zj := Zm Ze 256 8 [0x8342410189e,0x82c142410189e,0x420081424189e,0x42008380c189e,0x42008980c189e,0x42008340c189e,0x4202c140c189e,0x45008140c189e,0x4e408140c109e,0x408480c10d41a,0x4202c140cd41a,0x45008140cd41a,0x420380c541a,0x42008340c541a,0x4202c140c541a]
+lemma ZnF : Zc Zf Zfl := capStepP ZnE (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 83 (unW 0x3fc10001ff2131ef5bd20df5e0dff031ef5bccc2edfc031efc40001ffc42dfcdccf51dfc40001ff5b0001fff20dfc2edffcf3cdc40001ff5b0001fff20dfc40001ff942df0080dfc40001ff0e60001ff06dfbdbf20df86f7c0001ff70f0d20dfdbf20df12f0620df12f12f0c40001ff5b0001ff65f9cc40001ffc60001ff9c0001ffe0f9cc40001ff6cfa52df4e0dff031ef31f5bccc2edf140001fff42df31fcdcce51df140001ff670001ffac0001ffc2edf140001ff3af31f852df 24))) (by decide +kernel)
+def Zfm : List Zi := Zl Ze 256 8 (unB 52 0x4202c140c541a42008340c541a00420380c541a45008140cd41a4202c140cd41a408480c10d41a4e408140c109e45008140c189e4202c140c189e42008340c189e42008980c189e42008380c189e420081424189e82c142410189e008342410189e 15)
+def ZnG : List Nat := [2728,3319,3707,15705681,1373,2633,72,2811,203,3709,16179777,2186]
 set_option maxHeartbeats 0 in
-lemma ZmV : Zd Zg Zfm := capStep Zp (Zl 284 573 0 (Zb Zh 67 (unW 0x402df480df383f480df521df8b480df0b480df8b39d8bf92df83f302dfe10001ff3e0001ffd10001ff003df781df9af2bfdfc6f3e2dfdc8df9af102dfc6f8bfdaf9afc6f8bfdaf9afc6f1bf9afc6f1bf9af8bc6feaf56bf9afc6fc6fdb5c0001ffdc8df2bfdf0bc6f2c6f2dbef2dfcbdbcbdbcb 15))) (by decide +kernel)
-def Zfn : List Zj := Zm Ze 256 8 [0x8342410641a,0x82c142410641a,0x408145c24641a,0x420081424641a,0x42008380c641a,0x42008340c641a,0x4202c140c641a,0x408480d04101a,0x534081504101a,0x40838dc58101a,0x40814a858101a,0x408348858101a,0x474083458101a,0x48c081458101a,0x408140ce81019]
+lemma ZnH : Zc Zf Zfm := capStepP ZnG (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 136 (unW 0xa361dfc1fe30dffcf5cdbcc2edfac1fcde30df5dbca480dfc1f06ddbe30df570f0d28df05c2bdf0b4f0aef1dfc1f31fcdccbcb4fa261dfe10001ffc1f3e0001ffbcc2edfb4fad10001ffc1f31ff52dfbcb4fa6e0df3131ef10bdf11fdf33fccaecf242df33fc28df10bdfcca061dfecf360001ff33f0c0001ff10bdfcdaecf360001ff33f0c0001ff10bdfcdaecf3a0001ff33fdb10bdfcdaecf3a0001ff33fdb10bdf065fecff50001ff33f63c0001ff10bdfcde0fecfecfcc15c0001ffc28df11fdffcf5ecf0ecf03d1cc14fd52dfcce5f16fbbcc1bb5dcc1bb 28))) (by decide +kernel)
+def Zfn : List Zi := Zl Ze 256 8 (unB 52 0x408140ce8101948c081458101a474083458101a408348858101a40814a858101a40838dc58101a534081504101a408480d04101a4202c140c641a42008340c641a42008380c641a420081424641a408145c24641a82c142410641a008342410641a 15)
+def ZnI : List Nat := [3319,2728,1503,194,15705681,3707,1024,2633,2941,3323,16179777,8228144]
 set_option maxHeartbeats 0 in
-lemma ZmW : Zd Zg Zfn := capStep Zp (Zl 284 573 0 (Zb Zh 69 (unW 0xcbed8ccfcb35f803df1cb6dedfcb1cb1640001ff061df64f9fbdf309f9fbdfb57df09f32f08fb3f8b57df538f9fbdf09f7cfb23df502dff00001ffb3f2f0001ff83ff00001ffb3f2f0001ff83f58bc00001ff54f0001ff83fd00001ff4f0001ffb3f8a00001ffdbabfdc8df0ba00001ff22db5dbc2fdbb03dfdb2 16))) (by decide +kernel)
-def Zfo : List Zj := Zm Ze 256 8 [0x4081584241019,0x40839a824101a,0x40838dc24101a,0x40814a824101a,0x408345c24101a,0x408348824101a,0x46c083424101a,0x420083424101a,0x47c083424101a,0x474083424101a,0x46c2c1424101a,0x4202c1424101a,0x47c2c1424101a,0xf4081424101a,0x4f4081424101a]
+lemma ZnJ : Zc Zf Zfn := capStepP ZnI (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 155 (unW 0xaabba42f4ab6dfa60001ff37f14fbcbcfc21effc21efbb6dcaf44fbc762df1c6d6d0bb5b55fbb5b0bb0640001fffb0dfc1f31f49f5cacdf5bac1f49fab6dfcacdf5b28f5bae21efc1fc5f28f5bbf21efc1f860001ffdb33f45bfd21efc1f31fdbab6df6183df4131efc1f31fab6dfcacdfac1f31fab6dfbc270001ffa82df28fa461dff00001ffc1f33ffb12f2f0001ffcdbcaf00001ffc1f33ffb12f2f0001ffcdbc5b28f6c1f33fdbfbfbdb12f0bc5bc00001ffc1f33f64f0001ff12fcdbc5bd00001ffc1f4f0001ff33fbc0a00001ffc1f17f0001ffc28dffcf5a00001ff0c1f0121f14f16f6116f06f5d116fa62df5b28f155f0 31))) (by decide +kernel)
+def Zfo : List Zi := Zl Ze 256 8 (unB 51 0x13d020509040687a040a12080d47c2c1424101a84058284820351b0b05090406a3a041a12080d47c083424101a84010684820351b020d090406a041a4412080d408345c24101a8102950482035020e37090406a041cd412080d4081584241019 15)
+def ZnK : List Nat := [3766,2811,2633,454,15705681,3707,463,1024,3709,2980,14634729,16180033]
 set_option maxHeartbeats 0 in
-lemma ZmX : Zd Zg Zfo := capStep Zp (Zl 284 573 0 (Zb Zh 69 (unW 0xe10001ff291dfe03df4d2b191df630001ffc03df0b40b9d0bf21df802df64f623dfe21df702df403df83fd21df3bf2b54db21df4d64f423dfa21dfd1f4d303df83f921dfe03df4d2bf5f821dfb03df721df21f203df2772dfb03dfb3f838f182dfadad2baf26dedf10fb9f2733df80e215f828 15))) (by decide +kernel)
-def Zfp : List Zj := Zm Ze 256 8 [0x4e4081424101a,0x4c081424101a,0x44c081424101a,0x48c081424101a,0x4600814700c1019,0x4083a1c0c101a,0x4083a680c101a,0x408398c0c101a,0x8358c0c101a,0x82c158c0c101a,0x40839a80c101a,0x40816f40c101a,0x40835200c101a,0x40838a80c101a,0x834a80c101a]
+lemma ZnL : Zc Zf Zfo := capStepP ZnK (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 119 (unW 0xe10001ff1f0dfd62df133f510bdfb4fe0f0f0df630001ffdbdbb62dfd0f505db51c5b4fdb7bf5bb4fe80df761df31f49f582dfd7fd80df661df362dfcdc80dfebf3d7fd7f630ddf1ab6df1c5ba80df5d149f382df7bf980df35f1262dfcd880dfd62df137bfd7f780dfa62dfbc680dfe4fbc162df4e0f6d1dfa62dfbc33f4b4fb4fe0ffd21efdbbc1ce0f0e1dfdbbc4db4dbdb9d0fe60001ffdb0db53edff2f82f6ddb960001ff1cc2f0c2f692df40db0db2e0 23))) (by decide +kernel)
+def Zfp : List Zi := Zl Ze 256 8 (unB 59 0x20d2a030406802041c5406080d0040835200c101a008102de818203401020e6a030406804160ac606080d00008358c0c101a00810731818203401020e9a030406802041d0e06080d4600814700c10190091810284820340113020509040680026040a12080d004e4081424101a 15)
+def ZnM : List Nat := [3766,3707,1024,2633,332,1373,15705681,2811,3709,3323,16179777,1852]
 set_option maxHeartbeats 0 in
-lemma ZmY : Zd Zg Zfp := capStep Zp (Zl 284 573 0 (Zb Zh 79 (unW 0x872df8c830df2c20f8cb03df1e2c830df2c4f830dfadb3f383f2ced83f8282dfad3ad660df35dc8dfcb8c660df6dcb8ccb923dfcb2660df2ed660dfad3ed3982df53863f47f42f2df250001fffa0001ff4d0b940001ff961dff03df4db3f2b861df630001ffd03df0b40b9d0b920001ffce0001ff0b4d2b2bfdf 16))) (by decide +kernel)
-def Zfq : List Zj := Zm Ze 256 8 [0x40834a80c101a,0x82c14a80c101a,0x46c2c480c101a,0x4202c480c101a,0x4e408480c101a,0x45008480c101a,0x46c2c380c101a,0x4202c380c101a,0x4f408380c101a,0x4e408380c101a,0x44c08380c101a,0x48c08380c101a,0x408a00c1019,0x4f409f40c101a,0x4e40abc0c101a]
+lemma ZnN : Zc Zf Zfp := capStepP ZnM (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 166 (unW 0xa7d1dfc1f03dc9f5d003f0fba62df51fc9f51ffb70f05bc9ffb0e0f1afc1fc9fbc133f4ac1f31f5dbc82fcd45ba42fc1fbc82fcd4e0f1e1dfc1fbc144e0fac1fc9ffcf06c28dfabbc1f03dc9f5d0bb0fbbb882dfe5fbbfb70f05bc9ffb0e0f42fc1fc9fbc133f4a42fc1fbc82f4197dfa8e1dfc1f86fbc82f645b5bfb86fafc21ef43b86fe0ffc21effc21efab6df97f6d5b0001ff6da4f0152df250001fffa0001ffc1f15940001ff8c0dfc1fe62df182f33f5e0f7c0dfc1f630001ffc62dfd0f5083bdf83bdfc3cdf551c583bdf5b83bdf920001ffce0001ffc1f5182f511fdf82f 29))) (by decide +kernel)
+def Zfq : List Zi := Zl Ze 256 8 (unB 52 0x4e40abc0c101a4f409f40c101a00408a00c101948c08380c101a44c08380c101a4e408380c101a4f408380c101a4202c380c101a46c2c380c101a45008480c101a4e408480c101a4202c480c101a46c2c480c101a82c14a80c101a40834a80c101a 15)
+def ZnO : List Nat := [3707,1024,3319,2811,64,15647427,1373,2633,2212,14634729,7189154,2438]
 set_option maxHeartbeats 0 in
-lemma ZmZ : Zd Zg Zfq := capStep Zp (Zl 284 573 0 (Zb Zh 73 (unW 0xc2fd6f491dfc2fd6fd0fdb4bdb3dd0fdbdb71f7bfdbdb3dd0fdbe4f57fbbfdb3d39f160001ffdbd0fdb36fccfdb3df90001ff1f2df350001ff34f4bad3060001ff4b0bb3f3c2f4b3600001ff4b0b358bc02dff3f981dfd6fb02df003dfa02df70f830df30ddc8df431dfa72dfb03df2b3f2c 15))) (by decide +kernel)
-def Zfr : List Zj := Zm Ze 256 8 [0x46c2d880c101a,0x4f409880c101a,0x44c08e00c101a,0x48c09400c101a,0x46c2c340c101a,0x4202c340c101a,0x5cc08340c101a,0x4d808340c101a,0x4f408340c101a,0x4e408340c101a,0x5d008340c101a,0x44c08340c101a,0x4b408340c101a,0x48c08340c101a,0x47c08340c101a]
+lemma ZnP : Zc Zf Zfq := capStepP ZnO (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 119 (unW 0x6f5af328f3f0df5af06f33f310bdfb4f28f16f3e116f116f105f950001ff11bc16d6dd27df114af390001ff070001ff16d6dbc170fd90001ff160001ff0e15cf5ba60001ff11f90001ff052df350001ff19f5af115b4f060001ff5af1533f5b4fb4f06f5af1528f600001ff5af1533f510bdfb4f60bc5131efb61df35afbc28f8e0df5af328fa61dff52dfbc28f5131ef961df328f5afe0fc9ffcf0dbedc28dfb4f390df5af9d1dfbca62df133f4b4f28fb4f 23))) (by decide +kernel)
+def Zfr : List Zi := Zl Ze 256 8 (unB 51 0x11f020d030406a46041a06080d4b408340c101a898106818203574020d030406a72041a06080d4f408340c101a9b0106818203573020d030406a10161a06080d46c2c340c101a9181280182035130238030406a7a04c406080d46c2d880c101a 15)
+def ZnQ : List Nat := [3707,3319,320,2811,15705681,329,2633,2728,1540,3323,3701,14634729]
 set_option maxHeartbeats 0 in
-lemma Zna : Zd Zg Zfr := capStep Zp (Zl 284 573 0 (Zb Zh 48 (unW 0x54b264f2c350001ff34f4b22c4b5dc61df4bf03dfb3f2c4b5d37f4b2c691df4be03df2c4b5d4b5d583ff02df2b350001ff361df4dd23dfb61dfd03dfb3f2c700001ff4b0b3e02df770df 10))) (by decide +kernel)
-def Zfs : List Zj := Zm Ze 256 8 [0x5b8082c140c1019,0x5cc2c140c101a,0x4d82c140c101a,0x5d02c140c101a,0x4b42c140c101a,0x47c2c140c101a,0x46d4c140c101a,0x4214c140c101a,0x77808140c101a,0x77c08140c101a,0x66c08140c101a,0xc4f408140c101a,0xc44c08140c101a,0x46008b80c1019,0x40a040c101a]
+lemma ZnR : Zc Zf Zfr := capStepP ZnQ (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 99 (unW 0x69c5d0149f51f350001ff19f9c0151fa9c5dfbfb15d33f3abc0df9c1e62df33f3a9c5dfbfb15d33f3a670001ff9cfb13fba5f0df9c1d62df33f3a9c2af13a9c2af13a69cfbcdbcae61df9c3d7fd7f350001ff2c0df9c1c82dfaac0df9cc62df33f3a700001ff9cfb1533f5ad61df9c3d7fd7f 15))) (by decide +kernel)
+def Zfs : List Zi := Zl Ze 256 8 (unB 59 0x1028103040680230045c06080c8c44c08140c101a189e81028182034019b0205030406803be040a06080d0077808140c101a008429828182034011b53050304068023e160a06080d004b42c140c101a00ba0582818203401360b05030406802e6160a06080d5b8082c140c1019 15)
+def ZnS : List Nat := [3766,2208,1154,3323,462,15705681,2633,2811,333,16179777,7189154,3707]
 set_option maxHeartbeats 0 in
-lemma Znb : Zd Zg Zfs := capStep Zp (Zl 284 573 0 (Zb Zh 75 (unW 0xa31df5b10001ff140001ff8b5af6dad0b41f9d0b8b5cf439df439df8b24bdb4b63f63f3d3b2567f67fb7f3b00f5af2613dfb631ef29f0bb3f9afe631ef50f0b9affb4b3fb56f4b3b20001ff4b3583f0f1df2bf5f931df564f0d5ab5ab5ab112dfabaaffbf23df1 13))) (by decide +kernel)
-def Zft : List Zj := Zm Ze 256 8 [0x409b00c101a,0x4600814701019,0x4202c140d041a,0x420380c581a,0x42008340c581a,0x4202c140c581a,0x4200814dc581a,0x42008340d241a,0x4202c140d241a,0x42008340c241a,0x4202c140c241a,0x4200815a8241a,0x4200814dc241a,0x408145ca8241a,0x408385c241a]
+lemma ZnT : Zc Zf Zfs := capStepP ZnS (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 144 (unW 0x990df6b10001ff140001ff0dbdb660001ff086f40cc0bc6ddb5c2fdf5d2fdf01c010dfdb7bf518df518df55f398df398df016f116f0e13b3b116f116f6131efcc14f6d6dd27df6d6d06b90001ffb90001ff6d1c10660001ff0572df1e21ef650001ffc1ffb533f10bdf28f6e21ef73fc1ffb533f10bdf10cdf5cc1f155cc1f2af15b20001ffc1f156c1ffbcdc2fdff41dfc1f3d7fd7f108df890df6c1f31fcc49fed1c6c1f31ffbfcf33f36c1f31ffbfcf33f36c1f31f1c31ccf2df071dfc1f31f3fb31f460001ffc2f5ce82dffb028f 26))) (by decide +kernel)
+def Zft : List Zi := Zl Ze 256 8 (unB 51 0x1020e170906a040a2e54120d4200814dc241a840102b504835080b05030906a10041a06120d4202c140d241a84010681a4835080205371606a10160a062c0d42008340c581a008407018b035080b05034106a30040a38080c80409b00c101a 15)
+def ZnU : List Nat := [3766,2633,1503,64,15647427,2811,2208,3709,1674,73,2421,15705680]
 set_option maxHeartbeats 0 in
-lemma Znc : Zd Zg Zft := capStep Zp (Zl 284 573 0 (Zb Zh 84 (unW 0x3dbc0001ff3d9d0bad3dadb72df123dfb3f382df81f81fd31df022df4addf0dc31df4addf2cf12df48f56f48f56fe13df09f38fe12dfb80df09f43edf2bb80df09f2bb31df720001ffb80df9d7db80df9db0fe13df9dd12df760001ff09f23bdbdbcbcb25d8f97f3b48bf277fff0001ff25810001ff340001ff6b56f6baaf28c9fbdf433df6b287f38f42f6b 18))) (by decide +kernel)
-def Zfu : List Zj := Zm Ze 256 8 [0x408345c241a,0x4082c145c241a,0x4200838241a,0x4200898241a,0x4200834241a,0x450082c14241a,0x420082c14241a,0x4202c14241a,0x204c0814241a,0x4204c0814241a,0x4500814241a,0x4fc0814241a,0x4200816181a,0x4200815541a,0x42008161c0c1a]
+lemma ZnV : Zc Zf Zft := capStepP ZnU (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 197 (unW 0xe0f8d9c9ce7fbc0001ffdbdb8d6ddb55bc3311ef48d3311effafdbfaffaf3311ef4e0fad1df9ce7f082df33fbc0efaf65f9ce7fdba4fbc3311effaf65f2e1df9ce7fdb5bc3311efdb5c90dff71df9ce7f30ddfedfafb90df9ce7f30ddfa4f51ffafae71dfe7fa4f2afae7fa4f2af7131ef9ce7fd72dfdba4fcacdf86f183dfad71df9ce7f640dfa4fcacdf39ddf0c2edfa9ce7f640dfa4fcacdf3aa90df9c9ce7f720001ff6dfbdb640df86f5a4f570f640df86f5620dffafdbd72df0ac71df9ce7f760001ffcacdfc2edffafa3fee7df1ee7dfa3fee7dfa3f1a3f6131ef1d0f1e0fbbbb14f6d6df28dfee7df6d6d06a90001ffe90001ff44f6db4fb4f1ee7df0360001ff07a0001ffff0001ffa96810001ff340001ff05d2af0460001fffb4014f6dfb392dfe5f70f70f09fb7bf820df183df00 39))) (by decide +kernel)
+def Zfu : List Zi := Zl Ze 256 8 (unB 51 0x108020587030680210040aaa0d004200816181a009f810284834011402050906a1026040a120d0204c0814241a008405828483508020b050906a2804160a120d004200834241a00840113048340108020e0906a04160a2e120d00408345c241a 15)
+def ZnW : List Nat := [3766,3707,333,2633,2811,15705681,72,3771,2980,2421,16179777,3709]
 set_option maxHeartbeats 0 in
-lemma Znd : Zd Zg Zfu := capStep Zp (Zl 284 573 0 (Zb Zh 119 (unW 0xa82df9d0001ff2b57d2b2b7d7d2b7d2bec2df9d2b2b9d9d56f2b81f541df720001ff9d9b8d0001ff9d9d81f090df81f2bcc2df0b2bdc8df2b0e0bdc8df450001ff071dfb3f9b2b323df0cf61df620001ff4c9d223df0e9d341df2b4c222df520001fffb6aedf2b0c0c77fff2df241df422df0c0c141df322df2b0c041df2b620001fffb2b0c0c24f6b0001ff0c0c5b7f9d0c0c9d9d0c0c3af9d0c0c9d9d0cbf2dff31df122df3d623df0b8e31df3dcb3d50f423df42f3dcb3d2 24))) (by decide +kernel)
-def Zfv : List Zj := Zm Ze 256 8 [0x4200816680c1a,0x42008158c0c1a,0x4200815a80c1a,0x4200838dc0c1a,0x4200834dc0c1a,0x4202c14dc0c1a,0x4082c15980c1a,0x40838cc0c1a,0x40834cc0c1a,0x4082c14cc0c1a,0x408385c0c1a,0x408345c0c1a,0x4082c145c0c1a,0x450082c480c1a,0x420082c480c1a]
+lemma ZnX : Zc Zf Zfu := capStepP ZnW (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 193 (unW 0xa9e1dfe7f9d0001ff86fbc65f3e7f66d5db3db344f5586f55db65f3e7fd22df6d5db3db344f552af55db65f4a0dfe7f720001ff6d5dbabdb8d0001ff44f0e577fdb55c21ef3e7fb22df6d5c28dfcc5ccc28df344f0e5c28df450001fffc0dfe7f33fab3282df365fec0dfe7f620001ffdb7c44f5db182df0e5db2a0df37c181dfe7f520001ff6d5c50edf344f337a0001ffe52df1a0df381dfe7ffcf330a0df281dfe7f31f3cc3f90df3e7f620001ff6d5c5d3e5f3309f6b0001ff365f3e7f66d5db3db3553db65f3e7fc40001ff6d5db3db3553dba52df5d7dfe90df081dfe7f31fcc8d582df5cc4d90df8de7fbb5dcc8d6d73f382dfcce5fbc48dbb8d4 32))) (by decide +kernel)
+def Zfv : List Zi := Zl Ze 256 8 (unB 51 0x108020b120306a28041624060d4082c145c0c1a0081068b8183401020e170306a04160a66060d0040834cc0c1a0081071981835020b05660306a10160a6e060d4200834dc0c1a8401071b818350802056a0306a10040ac6060d4200816680c1a 15)
+def ZnY : List Nat := [3707,3319,2633,72,15647427,1503,2811,1024,333,15705680,2980,14368489]
 set_option maxHeartbeats 0 in
-lemma Zne : Zd Zg Zfv := capStep Zp (Zl 284 573 0 (Zb Zh 73 (unW 0x5c22df70f841dfa22df3d0d38741df3dcb3d2c2c56f42f42f3d2c8c3d23d1d2df3d7d3ad33d3ad922df690dfab3cbcb690df5d42f690df641df0d2df690df7d3ad690df822dfb23dfab3722df538f538fa0fe13df424df38fed7d2b81f682df5923df7d2b882df 13))) (by decide +kernel)
-def Zfw : List Zj := Zm Ze 256 8 [0x4202c480c1a,0x45008480c1a,0x450082c380c1a,0x420082c380c1a,0x4202c380c1a,0x4204c08380c1a,0x45008380c1a,0x4204c08e00c1a,0x450082d9c0c1a,0x420082c980c1a,0x4202c980c1a,0x450082c340c1a,0x420082c340c1a,0x4202c340c1a,0x4204c08340c1a]
+lemma ZnZ : Zc Zf Zfv := capStepP ZnY (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 174 (unW 0xa6fcffafc211efab81df31f3fafc211ef7a0df981df31f8ded04faf6a0df8dbb5d3d8d6d51f51fe5fbc2af448dbc70f4faf028f8d55f4e0f8d032dfdbdb8d6ddb55bc97f448dbc70f4fafdb55f4a881df31fb40df30fafabbbb5d3db40df6dfb3e5fbcfb4bc70ffaffb28fb40df55fa5a0dff22dfdbdbb40df6ddb55bc86f4b40dfbc70ffafdb55fa781df31fa82df35fafa681df670fcdbccd183dfa670fcdbccd66f55f183dfadb70ff3fbcd72df66f183df65f42fdb5cdbccd5dbcd55f565f5e1df33f6882df5cdbcdbcd510bdffafa7e1dfdbcdbc347df 28))) (by decide +kernel)
+def Zfw : List Zi := Zl Ze 256 8 (unB 51 0x10813020d030680210161a060d420082c340c1a8a0105868183401080b260306a1004164c060d450082d9c0c1a8409811c018340114020e0306a1026041c060d004202c380c1a840105870183514020b0e0306802280424060d004202c480c1a 15)
+def Zoa : List Nat := [2208,463,3766,2633,15647427,3707,2811,72,3771,3709,2186,14368489]
 set_option maxHeartbeats 0 in
-lemma Znf : Zd Zg Zfw := capStep Zp (Zl 284 573 0 (Zb Zh 85 (unW 0x371dfb3f2b2c323df2b4c732df7d2df0c70f2b0c570f6c9b2bd6f0c9b432df6d2dfb7f6aedf0c70f0cb14df0c9bf3f6c332df0dd6f271dfb3f0cfbf0c5d2df7dd6f330bd6f171dfb3ff3f6c9d0c4cf22df4d2df0c70fb0f70f0c9d0c8b56c032dff3fd6f0c3d2df6c0cd6fd6f0c4cb22df0bf0c49f0c9f2df0c 16))) (by decide +kernel)
-def Zfx : List Zj := Zm Ze 256 8 [0x45008340c1a,0x4742008340c1a,0x420e42c140c1a,0x4506c2c140c1a,0x4204c2c140c1a,0x534202c140c1a,0x474202c140c1a,0x450094c140c1a,0x420094c140c1a,0x4214c140c1a,0x610092c140c1a,0x420092c140c1a,0x4212c140c1a,0x450f408140c1a,0x420e408140c1a]
+lemma Zob : Zc Zf Zfw := capStepP Zoa (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 154 (unW 0xa2d0dfc2f33f33282dfa37c691df632df6de5f3cd3370fcd14fcd35bac2f6fcf33a5afab31f3cc3a3ab391df532df6d50edf3cd3370fcd3cd5bac2fabfcf33a5af291df31f3cc3a1d0dfc2f33f3dc0001ffa3c2fc2f432df6dc28dfcc5ccc28df30e570fcc3cc518df5ba0d0dfc2f33f335a37ce81df332df6d2e370f5305d7df5bac2f6fcf3a5aff81df31f33a3c2fc2f232df6d5dcc3cc370fcc3cc35ba37ca81df530001ff6d370f4a0001ff3852df35b 23))) (by decide +kernel)
+def Zfx : List Zi := Zl Ze 256 8 (unB 51 0x1083902050306a287a040a060d004212c140c1a840125828183584024b05030680210a60a060d420094c140c1a8a012982818351d080b050306a9a10160a060d4204c2c140c1a8a0d85828183508390b050306a3a10041a060d0045008340c1a 15)
+def Zoc : List Nat := [3196,2186,2980,3259,15647427,3707,2152,333,2811,2633,14368489,7189154]
 set_option maxHeartbeats 0 in
-lemma Zng : Zd Zg Zfx := capStep Zp (Zl 284 573 0 (Zb Zh 65 (unW 0x37f2b6cdcedfa20001ffd6f0b2b4ced4ab2b12f0c2b50c6cc2f2b0c2b4c3f1df9d2dfabfdcdf2b0c0c2b6a4df50c6c0bf2bd6f50c09fe32df0c09f471dfd32dfb3f0c523dfc32dfabe81dfb32df0cdcedf6c09f2b8d2df5d2cd6f2bd6f 12))) (by decide +kernel)
-def Zfy : List Zj := Zm Ze 256 8 [0xc4204c08140c1a,0x4238008140c1a,0x48c2008140c1a,0x2f8042008140c19,0x5448c08140c1a,0x4201c480c10d6,0x45008b0140cd6,0x4081c140ce81055,0x4081ca00c1055,0x460081cb80c1055,0x460081c14701055,0x4081c345c2456,0x420081c342456,0x4081c345c0c56,0x4200840340c56]
+lemma Zod : Zc Zf Zfx := capStepP Zoc (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 129 (unW 0x670001ffc2f33c2edfc211efa20001ff5afcc3537c42f01c86f386f344f3cd3370fcde6fdfcd55fc2f686f86f335af06f31f086fcc337c251df832df1c5d3e3cdf344f3cd3370fcde6fdfcd55fc2f65d5d335af530001ff31f35dcc3670f3cacdfc6fdfd91df70f3cacdfc6fdf3d0dfc91df33f1c3482df5131efb91df3ccd7f108dfde0dfa91df3c2edfc211efc2f70f3cacdfc6fdfc211ef3c2fc2f732df1c5dcc3cce5f3cd3370fcce6fdfccc211ef355f 23))) (by decide +kernel)
+def Zfy : List Zi := Zl Ze 256 8 (unB 59 0x10802100d0315802040e1a2e062b00420081c342456008103868b848ad180207051c0415630040e5c06082a804081ca00c1055810382819d020aa0114022c050335802100e2406086b005448c08140c1a5f00840102818320123080205030680211c0040a060d0c4204c08140c1a 15)
+def Zoe : List Nat := [3319,3707,1373,64,15705681,2633,2208,2550,8228144,14634729,1024,3644]
 set_option maxHeartbeats 0 in
-lemma Znh : Zd Zg Zfy := capStep Zp (Zl 284 573 0 (Zb Zh 64 (unW 0x269df5269df0269dfb41df269df02243f63f59f59f7b0001ff1e0001ff60f0c3f0b0df060fa01a8831ef83f020001ff003dfaaf661df10f0b51033df12b12b0c0c12b1e17c1aafed7dab6c2b09f7cf2b6cb631ef9d0001ffb3f9d9af 12))) (by decide +kernel)
-def Zfz : List Zj := Zm Ze 256 8 [0x460081cb80c1179,0x460081c14701179,0x4081cb80c1271,0x4081c14701271,0x420081c340d3a,0x81c345c241066,0xb4081c34241066,0x20081c34241066,0x7c081c34241066,0x202c1c14241066,0x7c081c340c1066,0x408145cc02466,0x81c345c2466,0x408140ce9d811,0x408140dd811]
+lemma Zof : Zc Zf Zfy := capStepP Zoe (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 166 (unW 0xa8131eff1f1d01ef5b69c5d5b4de21ef8131eff1f1d01ef5baa0df9c5d5b483bdf0a3ffc21ef6df1f5ba3cdf0b2f3b6df1f5bc6fa4f8df92f5bac6f20fc6fb2f37fb2f6df1fde21ef7b0001ff02ddf1e0001ff6d70f1215bb2f5b218b2aab6dfc6f0fc21eff1fa4f6d5b7b20fa031efa031efb4fa9c020001fff1ff52df12f460001ff5c0df9cf2f5faf60f82df6d6ddbfb20f020fdbfb3fb64f0dbfb3fb44f312f312f39f086fdb3db70fcd14f00db0db12f0c211ef055f0460001ff42f9c53312f5cacdffafa270001ff9cfb3312f10bdf12fc211ef1e21ef9d0001ff9c33ffbfb12f510bdf12fc211ef 30))) (by decide +kernel)
+def Zfz : List Zi := Zl Ze 256 8 (unB 59 0x10205037604402040a0674ec08800081c345c24660081028b98048cc1f02070d030419810160e0a12083307c081c342410660401038684820cc2d02070d0904198040e1a2e12083300420081c340d3a008103828e024e20102072e03049c630040e0a3808bcc60081cb80c1179 15)
+def Zog : List Nat := [1373,3644,1154,2988,8228144,15705681,1951,3319,3707,2144,3323,2551]
 set_option maxHeartbeats 0 in
-lemma Zni : Zd Zg Zfz := capStep Zp (Zl 284 573 0 (Zb Zh 103 (unW 0x2005000f500fe0df0440e01e17121efee10e0a0040040e07121efaa01cbc631efc631ef0032f02eddf1e02eddfc631efc33dfb3f85064f410001ffde0001ff5064f310001ff20269dfee0001ff50210001ff2840001ff2eddf269df0e0204207263f02b7f000f207b2259f09cf60cf259f63f09cf6cf2df 15))) (by decide +kernel)
-def ZfA : List Zj := Zm Ze 256 8 [0x46008140d7c11,0x4600814717c11,0x4201c480d0412,0x4081ca00c5811,0x81c34a85812,0x4081c140f8411,0x460081c1471e011,0x4601c1471e011,0x4081c380ce811,0x4081c340ce811,0x420081c140ce811,0x4081c1470e811,0x4081c1488e811,0x474081c14e811,0x40814a8c02412]
+lemma Zoh : Zc Zf Zfz := capStepP Zog (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 239 (unW 0x9fb20fb6fb0060040e0cc0082f067adf0092f05b06711efee03daa2ad0f247bcc82f423d03d04002467adf92f5b6711ef7b3d7b20bba7fa7f9c9c2e21ef2e21ef92f5b220e1cc5f214ddf025db3fb3f24b3f93fb3fb3f14ddfc1f9c2e21efb92df33f1c048f9c65bfb12f149f1e1c5dfb21fb3fa131efa3f410001ff12fde0001ffdb48f9c65b012f49f0e1c5db3f21fb3f48fa3f310001ff0112ff1fee0001ffb3f48fa3f65b112f0e1cfcf48f9c210001ff0840001ff14ddfb3fa48f8131ef1cf1ff1fb3f2aff1f5b21fa3f9131ef92f5ba3f2a3fd0f2c6f82f82f0ce21ef0fc21ef121ffc21ef21ffc21ef0e06131effc21effc21ef0fc21ef021fa9e21ef92f5bac6f3bc6f2cc82fce21ef00d21ef121f0d21ef21f0d21ef0e00d21ef06131ef0d21ef0d21ef083bdf0a3fb2f82f2db0001ff1440001ffa3cdf0b2f3b2db0001ff1b52df 41))) (by decide +kernel)
+def ZfA : List Zi := Zl Ze 256 8 (unB 59 0x102052a3009048023a040e0a7408804081c1488e811008103828e1d02308020705033a04402040e1a067408804081c380ce811008c03828e3c023180207051c7804402040e0a07c208800081c34a8581200810394018b0220108071203410480230040a38be088046008140d7c11 15)
+def Zoi : List Nat := [1373,3124,7189154,16712257,2404,2900112,1691,2468,3319,1527,3323,3624]
 set_option maxHeartbeats 0 in
-lemma Znj : Zd Zg ZfA := capStep Zp (Zl 284 573 0 (Zb Zh 148 (unW 0xc72df5cb0001ff0a64fdbf0ea064f44aae4ddf54aa0adbfa11a0a0cf1a10070dbf00420cb02cb018fae4ddf41160001ff1cb005c00adbf56b00cbcba6b0ebadbf0c4f8b0e09cf330001ffa8b0e063f63fdbf00cb63fec0001ff4063fcbce0dfcb4dbf4111e414e0340001ff0e09bdbf0e0c3f0e0cb0001ff340001ff37ffa0001ff06af6e04027121ef2fbf0430001ff3e0a1017121efa1fbfa2f2df 20))) (by decide +kernel)
-def ZfB : List Zj := Zm Ze 256 8 [0x408345cc02412,0x40838c02412,0x40834c02412,0x4082c14c02412,0x40838ec2412,0x40834ec2412,0x4081c35902412,0x4081c35202412,0x4081c356c2412,0x81c345ca82412,0x81c34a82412,0x40840382412,0x4c081c382412,0x4c081ce02412,0x204c081ce02412]
+lemma Zoj : Zc Zf ZfA := capStepP Zoi (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 296 (unW 0xe0f20fbd1dfc1f9ccc63d21f33f1c3d93f1c1c3311ef1ccb0001ff27b49f06ddf5b2c8df5b7b82f7b82feb7df7b87f23311ef49f007b7bdacdf605b7bd0f7b87fe0f2e0f7b06ddf7b82f3311ef007b27b93f3d0ea4f440001ffef3df07b05b2d0f287fe0f4e0f206ddf282f10023dbb20bb5b25a0001ffe0f7bdacdf03b0f1f160001ff0bb5b3d287f87f1e47b06ddf82f3b6022bb3dbb7b05b287fe0f4e0f7b06ddf23b1af00e2db0001ff330001ff5d9df7b03d23d2287fd24df3b8b21ef3b06ddf282f192f5bd0fbb3bec0001ff05b27f21ef3b5b5bbbd0fa60df87fdbbbdb006ddf82f3b3b2e03d0e00ea7f20f20f29c9c5b5bcc3d24f8df4f8df25d5d3db3f83bdf3311ef020e3311ef223d0e1c340001ff293f93fb3f3311ef1c1c05b16f216fab06ddf2121221cb0001ff340001ff670001fffa0001ff2a131ef20f9c9cccccd2ddfb3fab6dfb3fd50001ff12f0e1d0f1db1e0f1e282f02092f5b6711ef0dc0001ff2430001ff0e1d0f1db1db27b82f02092f5b6711ef10dc0001ff7b152df 49))) (by decide +kernel)
+def ZfB : List Zi := Zl Ze 256 8 (unB 54 0x204c081ce024120130207380904804c081c38241200102100e090480081c34a824122070d172a090484081c356c2412102070d48090484081c35902412001020d3b090480040838ec24121020b0530090480040834c02412001020e3009048408345cc02412 15)
+def Zok : List Nat := [201,326,3709,2811,2633,15705681,3707,1024,3771,3254,2468,3323]
 set_option maxHeartbeats 0 in
-lemma Znk : Zd Zg ZfB := capStep Zp (Zl 284 573 0 (Zb Zh 62 (unW 0x971df18f269df223df871df4e0d03df2e00b40f54f54fade72df5e0b03df0e0d72df18f123df001e52e731efa2a22ae731efaaadf41df842df25fe41df2225f225f2225fb82df25f25f0badd41dfa0fc33df42f2 11))) (by decide +kernel)
-def ZfC : List Zj := Zm Ze 256 8 [0x40840982412,0x4c081c982412,0x4200840342412,0x40840342412,0x4c081c342412,0x204c081c342412,0x4fc081c342412,0x4082cb0142412,0x408b0142412,0x4082c40142412,0x4202c40142412,0x4c0840142412,0x44c0840142412,0x40b88142412,0x204c2c1c142412]
+lemma Zol : Zc Zf ZfB := capStepP Zok (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 169 (unW 0x8d0df48fa3f5a0001ff83ff1f182df7d0df2a7fa7f9c9c5d33d33231c62df3e0f2a7fa7f9c9c0edb3518df53db55d9dfe0f3a7fa7f9c9c0edb3518df3db15d9dfa7fa7fdd1df29c9c3d225d0416f202a62df20048fcd1df9c5a0001ff16f082df22648f9c5dbc648f9c31f5dbc648f9c31f5dbc692031ef2031ef9c9c5d3d8b08b0e5f1e0f7b2031ef2031ef9c9cdbdb8bdb518df8bdb55adf1ea0df7a1dfc1f9c31f8dda0df9c1f99c9c5d3d8d08d0e5f1e0f8dc1fae1df9c9cdbdb8ddb518df8ddb51ca0dfc1f9cf3fbcb92df44 26))) (by decide +kernel)
+def ZfC : List Zi := Zl Ze 256 8 (unB 54 0x204c2c1c14241200102e2050904844c0840142412013021005090484202c401424121020b10050904800408b01424121020b2c05090484fc081c34241281302070d0904804c081c34241200102100d090484200840342412013020726090480040840982412 15)
+def Zom : List Nat := [201,3644,2811,2633,2468,3707,15705681,66,3319,1024,3771,3323]
 set_option maxHeartbeats 0 in
-lemma Znl : Zd Zg ZfC := capStep Zp (Zl 284 573 0 (Zb Zh 65 (unW 0xe71dfc42df523df22bb86afd71df843df54fc71df743dfbb40b951dfb42df2b851dfa42df54f0e20b8751df942df40f651df020269df423dfb71df18f0269df323dfa71df5e0f03df0fb2254f54f22551df843df54f269df2b2e00b40f54fbb54f0b 13))) (by decide +kernel)
-def ZfD : List Zj := Zm Ze 256 8 [0x4fc2c1c142412,0x40840178c12,0x40840155412,0x4c081c155412,0x420601c14700c11,0x4082c16400c12,0x40839640c12,0x40835640c12,0x4082c15640c12,0x40838c00c12,0x40834c00c12,0x4082c14c00c12,0x4081c49980c12,0x4081c356c0c12,0x170081c34a80c12]
+lemma Zon : Zc Zf ZfC := capStepP Zom (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 169 (unW 0xdd0dfba1dfa131efa3ff1ff1f482dfe0f9a7fa7f9c9c0edb9d0f5fbfdb044fd50001ffcd0df48f9c7a2df3e0fbd0dfa7fa7f9c9c0edb6a2dfd0f5fbf0db544f8b0dfaa1dfa131ef9cf1ff1f37b0df9a1df48f9c31f3e0f3c1f09c9c0edb3d0f5fbfdb044f6b0df8a1dfc1f9c31f35b0df48f9c2913d83ff1f382df83fad0df48fa3f5a0001ff383ff1f282df9d0df2a7fa7f9c9c5d0433d3320e62df35c3a7fa7f9c9c5d03d3301e5f4b0df48f9c7a2df383ff1f3e0f2a7fa7f9c9c0edb33d5fbf53db55d9dfe0f3a7fa7f9c9c0edb33d5fbf3db15d9df 27))) (by decide +kernel)
+def ZfD : List Zi := Zl Ze 256 8 (unB 59 0x5c02070d2a0304802040e1ab60609004081c49980c120081058298018240001020d30030480002041c600609004082c15640c1200008106ac818240001020e59030480204160b200609420601c14700c110009810382aa824000102100555048000204200bc609004fc2c1c142412 15)
+def Zoo : List Nat := [1373,3707,3254,1024,2633,324,15705681,2811,3771,3709,2468,3323]
 set_option maxHeartbeats 0 in
-lemma Znm : Zd Zg ZfD := capStep Zp (Zl 284 573 0 (Zb Zh 61 (unW 0xf72df00d51df097fb23df525f26b25f25f24b25f8b25fad41f33152df7e0df26b7e0df7e0df24bc51df8b7e0dfad41f3052dfa0f6cbe4f0b0001ff7f2df00332232822bb71bdf28b51dfd42df623df 10))) (by decide +kernel)
-def ZfE : List Zj := Zm Ze 256 8 [0x4081ca0880c11,0x4082cb0480c12,0x45008b0480c12,0x408b0480c12,0x4082c40480c12,0x4202c40480c12,0x4082cb0380c12,0x408b0380c12,0x4082c40380c12,0x4202c40380c12,0x44c0840380c12,0x420081ca00c11,0x474081ca00c11,0x44c0840e00c12,0x4082cb19c0c12]
+lemma Zop : Zc Zf ZfD := capStepP Zoo (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 188 (unW 0x48fed1df9c5b5b0fcf16f23d5dcb0df48f9c5d5bbc1a48f9cfbe90001ffbcfba82dfa6c1f9c31f8da9c1f09c9c5d3d8dfb5b8dfb4fbe5f0a8dc1f09c9cdbdb8ddb5b86f40db50a0b1df4031ef9c31f860dfa94031ef09c9c5d3d860dffb5b860dffb4fbe5f0abb0df4031ef09c9cdbdb860dfdb5b86f40db75adf0afa1dfc1f9c31ff3ffa4dffb03dabb3d4affa4df9b21efab6df3dea4dfcd0b0001ff652dff1fe0f2a7fa7f9c9cdbdb5bdb3d0f586fdb5e0f3a7fa7f9c9cdbdb5bdb3d0f586f0db1e0f3a7fa7f9c9cdbdb5bdb3d0f567adf0db0ab0dfca1dfa131ef9c3df1ff1f582dff1f 29))) (by decide +kernel)
+def ZfE : List Zi := Zl Ze 256 8 (unB 51 0x1020b2c670304a260420700609474081ca00c1184010394018231302100e0304a1016201c06094082c40380c120081160701825020b2c0e0304a1016202406094082c40480c12008116090182514022c120304a0416582406094081ca0880c11 15)
+def Zoq : List Nat := [1373,3707,3254,15647427,68,3771,1024,7189154,2811,2633,3709,2212]
 set_option maxHeartbeats 0 in
-lemma Znn : Zd Zg ZfE := capStep Zp (Zl 284 573 0 (Zb Zh 87 (unW 0x952df40f081dfc2f60fe1f0aa6f0df060fafd6f0dfaa24ff90001ff820001ff60f0dcc3f5d1fec0dfec0df01cdc60fdcdca021fdcd1fe4fec0df413dff71df70fbb5f3f570f40f8b40f0b41f33540f570f260001ff40ff90001ff0e40f4b40fd6f352df60f0a5afd450dfa060fa1b0001ff450dfa4af48f7731ef5f2df 16))) (by decide +kernel)
-def ZfF : List Zj := Zm Ze 256 8 [0x4082c40980c12,0x544081d400c12,0x4082cb0340c12,0x408b0340c12,0x4082c40340c12,0x4202c40340c12,0x44c0840340c12,0x570081c340c12,0x46c2cb0140c12,0x4600950b80c11,0x40950b80c11,0x42060081cb80c11,0x420601cb80c11,0x4600950147011,0x40950147011]
+lemma Zor : Zc Zf ZfE := capStepP Zoq (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 199 (unW 0x5af8b1dfc1f31fb4f3fd0df5af48fb4fb4f06f145f28b16f37fb4f15b5b90f5b5b37f220f20f137fb4f16f7b16fab6dfa2f1031ef66f90f8bd27df8b09f37ff90001ff820001ff16f116f316f3b4f1635f35b5b331313b4f16f316f8b2e4f66f3d27df83ff1fde21ef35f4af3372df83f83fed0df5af48fb4fb4ffb356a131eff1ff1f35af648f31fb4f33c2fc2fc1f0dbb4fdb5bdb35b86f566f0db055af6c1f31fb4f36a131eff1ff1f35af260001ff48f31fb4f3c2fc2fc1ff90001ff5db4ffb5b3fb366f3fb135afc1ffbfb35af2b1dfc1f31fb4f16fb4f5bb4f116f216f8b61a2f8d8b2bc1bc16f7b16f1b0001ff66f8d8bd27df1e70fc90001ff70fa4f6f21ef452df 33))) (by decide +kernel)
+def ZfF : List Zi := Zl Ze 256 8 (unB 59 0x10254051c044023004a80a380880420601cb80c11840c01039701822000102542e03044023004a85c06088046c2cb0140c1200ae01038681824011302100d03048021016201a0609004082c40340c1200008116068182401020b2c0d0304802a2040ea00609004082c40980c12 15)
+def Zos : List Nat := [3707,1373,3254,1024,1821,7189154,2152,15705681,2468,3323,7695664,2551]
 set_option maxHeartbeats 0 in
-lemma Zno : Zd Zg ZfF := capStep Zp (Zl 284 573 0 (Zb Zh 136 (unW 0x2020420bd0b11dfb11df040e0404200204224240021e0b11df5e028d0001ffa20001ff661b69be4f1cdc60fdc1b8d4af1b540001ff60a0001ff7c1c31f63f7c160001ff202000f20097fdf63f97fdf00f020bd0a0a0e0207c2200f202a1e0b11df0063f63f2e025d0001ffcf2df462dfc6f07b0181df2c843df52b570f26b40fa7f24b162df40fe51df08c04eddfd23df0a52df70f 19))) (by decide +kernel)
-def ZfG : List Zj := Zm Ze 256 8 [0x42060081c147011,0x420601c147011]
+lemma Zot : Zc Zf ZfF := capStepP Zos (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 244 (unW 0x110092f05b001001087f1e03d2e0bc5e0d2fdf1e01192f5b100e1d0f187f00e2bc208d0001ffa20001ffd2fdf10d21ef00192fab12f4af13112f312f337f3d93fcdf0fc131efc90001ff3540001ff93f349df0d21ef00a0001ff05b133b0f1f160001ff110092f05b0e0c6f3bc6f1e01de070f001192f5b00e13b3b110237f205d0001ffb52df70f3c1dfc1f9c31ffb12fb3f1c93f12fcf2dfecf48f9c5d0fcf5b012fce01ef5d13d33f0e1cc2fdf0e0df48f9c3ce01ef7a2df33f93f1cc2fdf6a131ef9c31f12fce01efb3fb3f3c2fdf648f9c31f3ce01efb3f93fc1bdf3c1f09c9c5dfbb3ffb12f5b387f87f3fbb3f3b3fbcb3f1c1cfb93f93f0e5fe5fd2fdf70f0c1dfc1f9c31f3ce01efb3f1c93f93fc1bdfdb0df48f9cb3f00ce01efb3f134ddf34ddfc82dfc2fdf29b1df48f9c31ffb3b3f93f 39))) (by decide +kernel)
+def ZfG : List Zi := Zl Ze 256 8 (unB 59 0x210300e0a3808c2060081c147011 2)
+def Zou : List Nat := [3644,201,16712257,2468,7695664,15705680,1154,1823,3323,3319,2421,1673]
 set_option maxHeartbeats 0 in
-lemma Znp : Zd Zg ZfG := capStep Zp (Zl 284 573 0 (Zb Zh 23 (unW 0x66469bf6f1bdcdccb8dcc67f1b1bf220001ff619f40dc4533df 4))) (by decide +kernel)
+lemma Zov : Zc Zf ZfG := capStepP Zou (by decide +kernel) Zp (Zk 123 573 0 (Zb Zh 37 (unW 0x1a3fa3f0016f9df92fab590001ffa3f3a3fd0f33fbfbbf0f93fcd4dce21efb90001ff33a0001ff220001ffa3f0a3f1a0001ff0a3f130492df 8))) (by decide +kernel)
 set_option maxRecDepth 16384 in
-def Zwh : List Zj := (((((Zig ++ (Zih ++ Zii)) ++ ((Zij ++ Zik) ++ (Zil ++ Zim))) ++ (((Zin ++ Zio) ++ (Zip ++ ZeJ)) ++ ((ZeK ++ ZeL) ++ (ZeM ++ ZeN)))) ++ (((ZeO ++ (ZeP ++ ZeQ)) ++ ((ZeR ++ ZeS) ++ (ZeT ++ ZeU))) ++ (((ZeV ++ ZeW) ++ (ZeX ++ ZeY)) ++ ((ZeZ ++ Zfa) ++ (Zfb ++ Zfc))))) ++ ((((Zfd ++ (Zfe ++ Zff)) ++ ((Zfg ++ Zfh) ++ (Zfi ++ Zfj))) ++ (((Zfk ++ Zfl) ++ (Zfm ++ Zfn)) ++ ((Zfo ++ Zfp) ++ (Zfq ++ Zfr)))) ++ (((Zfs ++ (Zft ++ Zfu)) ++ ((Zfv ++ Zfw) ++ (Zfx ++ Zfy))) ++ (((Zfz ++ ZfA) ++ (ZfB ++ ZfC)) ++ ((ZfD ++ ZfE) ++ (ZfF ++ ZfG))))))
+def ZxI : List Zi := (((((ZhW ++ (ZhX ++ ZhY)) ++ ((ZhZ ++ Zia) ++ (Zib ++ Zic))) ++ (((Zid ++ Zie) ++ (Zif ++ ZeJ)) ++ ((ZeK ++ ZeL) ++ (ZeM ++ ZeN)))) ++ (((ZeO ++ (ZeP ++ ZeQ)) ++ ((ZeR ++ ZeS) ++ (ZeT ++ ZeU))) ++ (((ZeV ++ ZeW) ++ (ZeX ++ ZeY)) ++ ((ZeZ ++ Zfa) ++ (Zfb ++ Zfc))))) ++ ((((Zfd ++ (Zfe ++ Zff)) ++ ((Zfg ++ Zfh) ++ (Zfi ++ Zfj))) ++ (((Zfk ++ Zfl) ++ (Zfm ++ Zfn)) ++ ((Zfo ++ Zfp) ++ (Zfq ++ Zfr)))) ++ (((Zfs ++ (Zft ++ Zfu)) ++ ((Zfv ++ Zfw) ++ (Zfx ++ Zfy))) ++ (((Zfz ++ ZfA) ++ (ZfB ++ ZfC)) ++ ((ZfD ++ ZfE) ++ (ZfF ++ ZfG))))))
 set_option maxRecDepth 16384 in
-lemma Zz : Zd Zg Zwh := (Za (Za (Za (Za (Za ZoW (Za ZoX ZoY)) (Za (Za ZoZ Zpa) (Za Zpb Zpc))) (Za (Za (Za Zpd Zpe) (Za Zpf Zms)) (Za (Za Zmt Zmu) (Za Zmv Zmw)))) (Za (Za (Za Zmx (Za Zmy Zmz)) (Za (Za ZmA ZmB) (Za ZmC ZmD))) (Za (Za (Za ZmE ZmF) (Za ZmG ZmH)) (Za (Za ZmI ZmJ) (Za ZmK ZmL))))) (Za (Za (Za (Za ZmM (Za ZmN ZmO)) (Za (Za ZmP ZmQ) (Za ZmR ZmS))) (Za (Za (Za ZmT ZmU) (Za ZmV ZmW)) (Za (Za ZmX ZmY) (Za ZmZ Zna)))) (Za (Za (Za Znb (Za Znc Znd)) (Za (Za Zne Znf) (Za Zng Znh))) (Za (Za (Za Zni Znj) (Za Znk Znl)) (Za (Za Znm Znn) (Za Zno Znp))))))
-def Ziq : List Zj := Zm Ze 256 9 [0x408140c101969,0x408140c101ae1,0x408140c1019dd,0x4081c140c5811dd,0x420081c140c11dd,0x420081c140c1255,0x408140c1018bc29,0x408140c10188029,0x4081c380c108029,0x4081c340c108029,0x420081c140c108029,0x4081c1470108029,0x4081c1488108029,0x474081c14108029,0x4081c140c117429]
+lemma Zu : Zc Zf ZxI := (Za (Za (Za (Za (Za Zrq (Za Zrs Zru)) (Za (Za Zrw Zry) (Za ZrA ZrC))) (Za (Za (Za ZrE ZrG) (Za ZrI ZmB)) (Za (Za ZmD ZmF) (Za ZmH ZmJ)))) (Za (Za (Za ZmL (Za ZmN ZmP)) (Za (Za ZmR ZmT) (Za ZmV ZmX))) (Za (Za (Za ZmZ Znb) (Za Znd Znf)) (Za (Za Znh Znj) (Za Znl Znn))))) (Za (Za (Za (Za Znp (Za Znr Znt)) (Za (Za Znv Znx) (Za Znz ZnB))) (Za (Za (Za ZnD ZnF) (Za ZnH ZnJ)) (Za (Za ZnL ZnN) (Za ZnP ZnR)))) (Za (Za (Za ZnT (Za ZnV ZnX)) (Za (Za ZnZ Zob) (Za Zod Zof))) (Za (Za (Za Zoh Zoj) (Za Zol Zon)) (Za (Za Zop Zor) (Za Zot Zov))))))
+def Zig : List Zi := Zl Ze 256 9 (unB 67 0x102070503045d0a4023a040e0a084014804081c1488108029008103828e0210053080207050304200a402040e1a06084014804081c380c108029008102818203100520102050304062f0a40210040e0a06092a80420081c140c11dd00810382818b023ba000102050304067740002040a06080d708000408140c101969 15)
+def ZrJ : List Nat := [3644,16712257,8228144,3323,2900112,2468,2811,2404,333,3319,3707,1561]
 set_option maxHeartbeats 0 in
-lemma Zpg : Zd Zg Ziq := capStep Zz (Zl 284 887 0 (Zb Zh 380 (unW 0x21c24a1f1231df16f13fcdfec41677d1df13c921df11fc7b6617b453df1220170e1504a1f545940e75b045b4a2e21df09a1f1952fc2bdf52fc2bdf52f52f19d5df52f0e75b15b0952f0e120070a1f020072e1df7270702020717b950fc2bdf2127b7b5c00031dfa1f2252f1b41ef260e08c1df05d07b7b6bfc06b007beb4ca1f7bed0bbdf52f1b41efe21df0eb1c1dfebf4feb7b7b86f253df7b008b0eb2fb84250001ff52f1b41ef0e12847f86d83c3c2211282fb84fb1d9f2107fbc41ef13b28847f86d6d88221e12861b1b95921b91c960fdc1b9cb9b1b91b11b1b161b1b1e11b91c960fdc1b9411221df1192e1cbce0dfcb4a1f6cb417c60f044911e4c34dfcb4123b23b3b7cdb3d23b3b1e40e150e13fcdf1406fe123b23b3b00fdb3d23b3b1e4115ae100fde123be7f23b3ba7fdb3dd3f23b3b4cb43d25a41ef1551a7f1412cdcdf3b8a41ef1551a7fa7f1432f1e13b23b3b23b3b2213b2 44))) (by decide +kernel)
-def Zir : List Zj := Zm Ze 256 9 [0x4081c1470117429,0x4081c140c139029,0x408140c10188429,0x408140c10189c29,0x408140c12e41829,0x408140c10541829,0x408140c10641829,0x408140e74101829,0x408140c58101829,0x408140c24101829,0x4081424101829,0x40814700c101829,0x40814dc0c101829,0x40814880c101829,0x408380c101829]
+lemma ZrK : Zc Zf Zig := capStepP ZrJ (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 539 (unW 0x869f898dc010df90d9f6c0190dff7f04c7d0010631df00880df1e010e03b2df0e02040e062089541efd9f8686c06c8f8df64e00c0e07b4241ef8541ef4241ef94241efdcd80df20d9f06c9bb1fb8adfb1fb8adfb1fb1f0835dfb1f1e00c1e0b1f0e0968f3541ef68f268fdc2404bd9f06c0010141df2e020e020880820fc73fb8adf4b90c09869f84b2480e4f80dfd9f6c989b1f0341ef9114848721df414210c002021869f82859f47cd9f242f6afb1f0341efd80df14021df414210c01b2df0e20218898dc5c406c2b250001ff2bb1f0341ef0032f0105b0001ff2e00c002b00908898dc5c406c2b5c2b40f40f0e40001ff9018f32f0bbb4df7541ef011005b0001ff0320df0e00c002b1e09016b36b6b36bc7edf169b34b6b36b31314b339bbb4bacfc79f58fab39b6af9bf0c0c3033ac0ac16b36b6b36b26f1e04b6b36b01304b33004bac043f06541efac180df0e0acac00c0c1e04b6b26f30f6bbb6bdca60dfbb0d9f6c1bb2e0acac4bf7f04cacac0acac000c0c1e0b93dfbb0016b106b16b0dc010015e060e04c6e032f2e00c0c9e016b106b16b0dc010013e02b060e02b040f6e07621ef032f4e00c0c6e0bd153f53f13f19cf013f113f1dc01196f013f113f1053fbb0013f12b2bb141ef06653f002b040f0013f1b3cdf10241ef0653f653f07621ef132f0e0c5f01b0e053fbf31ef53f111041ef1041ef1018cf8cf1012b147f011 65))) (by decide +kernel)
+def Zih : List Zi := Zl Ze 256 9 (unB 59 0x1020e0304060a6040a4406080c14c0814dc0c10182981028e0182030520102050904060a6040a0612080c14c08140c58101829810281ce82030530205030419060a6040a06082a0c14c08140c12e418298102818203138530205030406210a6040e0a0609c814c081c1470117429 15)
+def ZrL : List Nat := [3644,2900112,8228144,16712257,3323,2404,2468,333,2941,194,3319,3707]
 set_option maxHeartbeats 0 in
-lemma Zph : Zd Zg Zir := capStep Zz (Zl 284 887 0 (Zb Zh 426 (unW 0xd0fdb0e4bd0fdbdb03f940001ff0e4bd0fdb49f84f5bf0e4b1bf8afdbd0fdb39f08f4b4b24f621dfdbd0fda3df4bdb4b4bdbdbd0fdbdbd0fdbdbd0f55959fd94b2d2af499555df52f1b41ef141cd93b9244141cb7bf2cb4cb6d4bcbcb4593c14d5fd5f266df07fbc41ef1cd43b4241d5f13bdb84cb6d4b23b4cb43d9c0001ff91423b4921df4142693df3b23b3b253b210f3b4d3bdbdb4d7bf8db822a5f7bf2db2c8f10f83b222d2db2cb83b23b3b23b3b23b223b25c2f3b4ddb2560001ff8db8c2f86d84bf050001ff86b0001ff8983bcb8cb83b3b80e3bcbed8450001ff286d8a9f3af471df898cb94fcbcb8cbcb283df8cb8442db219294b98990e23b1212db22c50001ff24f16d14813c1220e1912fb29b216d1481cc41ef3c12212112db28af124f26d4b4893c3b22d5f2213b122db2c50001ff3b21d5f4bf16d148221e122fb2fbf0f2117fdc41efcc41ef0e5dfd5f3b2116d148221e121007aa1f227023c34f10fc7b6707010100121c24a1f20331df16f23fcdfec02673e1df22a21df225b0553df22020626 50))) (by decide +kernel)
-def Zis : List Zj := Zm Ze 256 9 [0x408340c101829,0x4082c140c101829,0x46008140c101829,0x46c08140c101829,0x42008140c101829,0x47408140c101829,0xc408140c101829,0x408b80c101829,0x4081470101829,0x42008140c1829,0x408140e74125829,0x408140c125829,0x4081c140c10d429,0x4081c140c58105429,0x4081c140c24105429]
+lemma ZrM : Zc Zf Zih := capStepP ZrL (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 472 (unW 0xc0f18118181e176f940001ff2e1c0f4a0001ffc0fb9fd60001ff0e13a0001ffb50001ff0e1c0fd90001ff860001ff59f59f32f1109f580df0c1c0f1c03dfae188686060a2f00dd470001ff09b9b8b5dfb1f0341ef0032f00c001012e088bb8950001ff0bb0bb00bbbb061e0e3fe3f1c5df1c5df32fbb4df7541ef00c0010100e3f08818110bb0e010bb009c0001ff2e032f0880df1e05f2df01001611f2f3e150f950001ff41e16bf950001ff911ca0001fff2f40e1dd932f11bb40cae1606f1e1560001ff41150f06f50f401aa0001ff050001ff46b0001ff49b0132fbb4bb00c0e10e088bb842f4450001ff6c1401da0001ffc40001ff3d0df49b0bb32fbbbb00c4bb1e2df4bb10088181109b50f950f010419b52f2b132f0c0e101088180e1c50001ff52f2b09f3e032f000c2e01050f8898dc5c943fab58f13e0a541ef32f000c50f0e00c0c900881811b50001ff009f4b94b32f032f104100e118f32f0be3f0c110101881811c50001ff11018f32f0be3faa0001ff032f032f0e00c3e014b8898dc5c943f5c4b84f90abfb541efa541ef32f0be3f110032f032f0e00c4b3e00c0c90869f828247bd9f6c2d2d99029119f02011024102042068f3541ef68f968f010df90d9f06c0290dff7f04c7d001078f241df78f00980df1e04b2df002020e0 61))) (by decide +kernel)
+def Zii : List Zi := Zl Ze 256 9 (unB 67 0x1020705030904150a6040e0a062c082a14804081c140c10d4290000810281824b052010205039d04960a4000210040a060c148000408147010182900008117018203052003102050304060a4023a040a06080c148042008140c101829008d8102818203052011802050304060a40204160a06080c148000408340c101829 15)
+def ZrN : List Nat := [3644,3707,16712257,8228144,2900112,3323,2404,2468,333,194,3071,3319]
 set_option maxHeartbeats 0 in
-lemma Zpi : Zd Zg Zis := capStep Zz (Zl 284 887 0 (Zb Zh 467 (unW 0x20f30ff40001ffa7bb1df7ec41efecec7024df0e013c1fc7b07100102003b000fdb003b040e09191919121dd100f14113c1023b003b0e0110110e01022e09003b10199b2b59bb0f56c956cb0f2d6c2b9b59e8f44f5bfb0f6c6c0001ff2b2d9c240001ffb0f6ccc0001ff4c9320001ff2b2db4f2bfbb0f2bf2f7b0001ff2bd8fe10001ff2b23b23b3bcddb3d3b3b4cb43d2235f52cd2423b221c0001ff2cd24a21df2fc3df3b23b3b223b223b223b4b4b6ddb6d23b3bcdcb6d6d22e4f526d3fcdf2cd23b22961df26d2cd2cc3df3b23b3b223b223b223b23b3ba7fdb3d23b3b4cb43d2139fcc1a7f14145fe2f1a7fa7f140cf0e13b23b3b23b3b22113b2112fbe2f4cc6d4b44bfda0f240001ff49197f0e41442cd0e49fd4ccc94b94b21ff0f989571f96c9a40001ff20f93b92ededac0001ff9640001ff12b12cc4c56d4b4c4b94f21fb9f4894f0e9c3c9ccc41effb17fdc41efcc41ef9cf3bc30001ff2ededccf113b23b6d4bdb4bdb3b48912d03ffd3ba5f5050001ff1761df55f55f250fdb3bdcf693df1e3b23baa41ef3bdb6d4bdb4bcc3b840001ff483b519f8af2d19f913b20f35f123e3b23b0e4b2cc3b46f3beafcb4b4b3b22b5f8d24b4b20f23b22dcf20e4bcb23b26d4b3b3b223b223b2 58))) (by decide +kernel)
-def Zit : List Zj := Zm Ze 256 9 [0x4081c1424105429,0x4081c380c105429,0x4081c340c105429,0x4082c1c140c105429,0x460081c140c105429,0x420081c140c105429,0x4081cb80c105429,0x4081c1470105429,0x460081c140c117829,0x4081c140c117829,0x4081c140c12ec29,0x4081c140c127029,0x4081c140c113829,0x4b4081c140c106429,0x420081c140c106429]
+lemma ZrO : Zc Zf Zii := capStepP ZrN (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 556 (unW 0x3f50ffcf40001ff7b4a11df00c8fcc541ef7d7d0f73df0c50f869f30f828dc222d2d58f2d4e00c50f1e00c0c2181081810110110200102d9b2e069f10d1f032f1e02d0100c0e1011011001008818110250f950f010212d52f2b69f32f2d10c0e101038ab3868ab386839b63620dfc0fddc0f33ab69bf60001ff29f43fd60001ff620df36c0001ff3dd80f43f240001ff32f620df3cc0001ff7c9b320001ff30c0cdd0af35c3356f7b0001ff3a90001ffe10001ff3168f1068f168f101e104bbb0010caf62e01101c0001ff032f0e0980df0e23df0e10110010018181810c0f1c0f10110400104af6004c0e01108c0df032f1e0b23df0e101100100181081810110110bb0010d90001ff4d2e0daf36f07621ef132f0e0440001ff0e0bd0e101101100110e05c36f0884d80100a2ff3f240001ff0e0e90001ff1e032f0010c1e018a2f887c884d8019b1c0fe4fc0f84f044b3643f05f58f9b39ba40001ff03f4b32f9b19b10c0c42f42fac0001ff9b640001ff030184d887c8868017c1c0fe4fc0f960001ff040bf0e80f080fa541ef5c18fabfb541efa541ef59f59f32f18fdb0001ff1c30001ff10c0c42f42fa60001ff018f08181881800e1dc11049b0dd76fa2f16bf6050001ff06c0df32f0c0c173f110c9b0001ff5f2df10c0c10c1e1b241ef818dc100e184d1840001ff041861a0001ffb50001ffdd1a0001ff9b01803fcaf032f0c10c0c4e181e1814d16cf1f50001ffbb1e1818bff0f91103f911819b0001ff97621ef132f11bb90cae1 70))) (by decide +kernel)
+def Zij : List Zi := Zl Ze 256 9 (unB 67 0x1080207050304190a65a040e0a06083214804081c140c1138290081038281824e052010207050304bb0a402040e0a0608bc14c60081c140c117829008103828e020a8520102072e0304150a610040e0a06082a14c60081c140c1054298105838281820a8520102070d0304150a402040e1c06082a14804081c1424105429 15)
+def ZrP : List Nat := [3323,3644,2468,8228144,15704641,2900112,2404,3707,333,3319,3006,194]
 set_option maxHeartbeats 0 in
-lemma Zpj : Zd Zg Zit := capStep Zz (Zl 284 887 0 (Zb Zh 244 (unW 0x10030001ff610125d0001ff211b41ef61713c61ffc7b47b61f221010e021023c931df10fc7b070155f1fb00b24df0010259f230f2613c1fc7b476101e206259f214d0001ff16f13fcdf46166113cb20001ff11fc7b4755f17c7c24420101e159f01cf6731df55ffb8d6259f0e260225b00234f0e221f206259f223fcdf6022fc60fa034f0e2a24df206143fbc0001ffd31df21143f55ffb324df55f243f10f2d661243f43f5250f2266205d243f7ba06b226b0643f59f43fcc0001ffc31dffc41ef60f0f4ffa0df68f7baeb8b124df43f59f59f8b060f558f50f2caf59f30f2ccf60225b0f91df71e206 30))) (by decide +kernel)
-def Ziu : List Zj := Zm Ze 256 9 [0x408140d7c1029,0x40814717c1029,0x4081c380c581029,0x4081c340c581029,0x420081c140c581029,0x4081c1470581029,0x4081c1488581029,0x474081c14581029,0x4081c140de01029,0x4081c1471e01029,0x4081c140ce81029,0x420081c140d241029,0x81c340c241029,0x82c1c140c241029,0x420081c140c241029]
+lemma ZrQ : Zc Zf Zij := capStepP ZrP (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 371 (unW 0x88081c0ffc030001ff4b58f154f62f00e81c0f2d2d58f54f62f0869f8985d0001ff92bfc79f78ff7f02b0341ef1078f478f5e054f54f062f62f02b020869f828222d2d58f2d90191890df0201041005c02a83df02082869f50f89875fb2f75f975f2d2d58f2d9101001042d12d02954f54f962f62f9921869f898b2f9043f4d0001ff58ff7f04c010110e0b20001ffae02020e0808b2f26d0001ff1690df5cf0f168f3541ef68f968fb2f975f0fc79f58ff7f014e019f62f62f00541ef0541ef062f62f0e4f0262f62f0869f89875fb2f75f9fc79f58ff7f04c14e019f54f54f00541ef0541ef054f54f0983df0254f54f08808b2fbc0001ffc90df954f62f0808b2ffc5c283df98b2ff2ffcdd181054f62f9869f8b2fb2f86973f98fc79f58ff7f911982819b2f18b4054f54f062f62f902175f869f30f8b2f859fb2fb2ffc79fcc0001fff7fb90dfd541ef121b2f120df18b475f0083dfb2fb2f62f62fb2f02162241ef73f9b2fb2ffc79f58ff7f9a60001ff121941ef0df4054f54f962f62f0021 49))) (by decide +kernel)
+def Zik : List Zi := Zl Ze 256 9 (unB 67 0x1080207050309040a404160e0a06120814800081c340c2410298401038281a48205201020705033a040a402040e0a38f00814804081c140de01029008e8103828b02052010207052216040a402040e0a382c0814c20081c140c58102900810386818b020520102070e0316040a40002040a38be08148000408140d7c1029 15)
+def ZrR : List Nat := [3323,3774,8228144,16712257,6656577,333,1544,2404,2208,3189,2421,3771]
 set_option maxHeartbeats 0 in
-lemma Zpk : Zd Zg Ziu := capStep Zz (Zl 284 887 0 (Zb Zh 420 (unW 0x5cb45f0a797910001ff658f002f00a0e0a0e05cb0001ff0ec00aa41ef1cf500001ffa036f060e061bcb02f02f002f1b08af5c5c01b5c5c002f05c02b0001ff5c05c068f0057f6bf1b020001ffcb02f0560001ff5c5c0fc0001ff5c0060660605c0e066cb09eafcb007aa1f70ec3cf81df10fc7b6707cba010cb0cb5b0e0244df7070cb0cbce0dfcb74fecca41efa1fec6713f25b0cbecfd1df2520f04f1f244dfcb0640cbce0dfcb74fecca41efa1f673c1fc7b66ec7cbec9155f55f04f1fec7cb76450ec74fa1fd9adf5ec999df4d0001ff775bece9f141df7074f45b444df7a45bcf0eca1fec775b041df745b0ec344df7a40070a1f00713f707cb0ed1df7040244df7074cb018fece9fd61dfcb144dfcb005c009ba1f60e05d007bcbcba50001ffab1df0cb00044df0e0cb0eb4ca1f00ebf4feb07bbcfc20001ffa50001ff9b1dfebbe0df20f0e0f34dfeb0ebce0df200bd0cda11df0bd0ec0ec002013f21531efcd0207e0001ff2cd0ec022a21df2834df02f1f0e042042200bd0cda11df00bd0ec40e02113f11531efcd1ec41217e0001ff1cd1ec411921df1734df02f1f00ec0e011011 53))) (by decide +kernel)
-def Ziv : List Zj := Zm Ze 256 9 [0x4081c145c241029,0x4081c1488241029,0x81c34241029,0x82c1c14241029,0x420081c14241029,0x47c081c14241029,0x474081c14241029,0x420081c14700c1029,0x40814ec0c1029,0x4081c15200c1029,0x4081c14cc0c1029,0x4081c14a80c1029,0x4081c145c0c1029,0x4081c38880c1029,0x4081c34880c1029]
+lemma ZrS : Zc Zf Zik := capStepP ZrR (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 522 (unW 0x26bbdaf1c0f7b478f9b478f910001ff10c53f2241efdc1e172f7b81f0e21e16cb0001ff287d22869f8b241ef86d0001ff500001ff7b25cf80c10c1e186e172fb50001ff81f0e45e150f2b0001ff50f48469f180e181390001ff3c0001ff1020001ff0e1560001ff0e4fc0001ff484bd7e181e188bb82c0f9b78f78ff50001ffbb0c869f8282472f7b81fd9fe6f417d1ee0df02011024bb7b202bb3e41a3df4242bb68f268f3541ef0bf68fbb68f75fa60df75fbb98f7d9241efd9f7de6f14100175fbb7de31df0603f207d1a3dfbb21082869f0bf8bb875fa60df75fbb98f7d9241efd9fe6f141001107d475fbb7d9b00c0c207d7d4bb410627d98f72f72f89541efd9fcf9df72f868e6f7d8f8df72f4d0001ff72f63f463f0063f7d7eddf72f0a0df63f0272f0c72f98f043a3df47b63f04241ef69f4241ef64241ef3d0001ff27dd9f7de6f0d63f463f0063f1eb1ff90df835df63fb1fb1f00c0427d2a3df47b63fb1f068f3541ef68f268f242d9f2e6f141001bb2d31df02041a3df421088bb825a0001ff7d7eddfcc0dfbb0c0a3dfbb869f82480e472fabb341efd9fe6f1148481421bb8bba50001ff911df40c442f93df421bb75f869f53f82859f472f7cb341efd9f21414213d0001ffc20001ff6afa50001ff811df40c75f403f0e2e93df421a60df168f1068f168f101e17d07de6f003541ef1088f0e0107e0001ff0e07d0e0980df0793df0e1011001001810818101101172f7d81f04e6f0069f1088f0e0100107e0001ff0e07d0e0880df0693df0e101101100100 72))) (by decide +kernel)
+def Zil : List Zi := Zl Ze 256 9 (unB 67 0x102070d2203040a402040e1c44060814804081c145c0c102900810382950182052010207053303040a402040e0a90060814800040814ec0c1029840103828e0182052011d02070509040a4023e040e0a12081480420081c1424102900010583828482052000002070d09040a402040e0a44120814804081c145c241029 15)
+def ZrT : List Nat := [3323,3709,16712257,8228144,2900112,3771,333,3707,454,3071,3254,2468]
 set_option maxHeartbeats 0 in
-lemma Zpl : Zd Zg Ziv := capStep Zz (Zl 284 887 0 (Zb Zh 467 (unW 0x4faa6cc0aa4c5d57f2aa7be2fa5c4c0001ff2a2c910001ffa52f1b41ef28c5b06a6a8ca60f0a4cf4f19f150dfaa7ba4c0001ff150dfa19f52f1b41efe21df41f374dfaa01ca60fa73f558fdd04f5b73f6094c3c45f19fc7b0e75b1e70f6f930001ffcb95b0e745b019104f09058f160001ff0e0bd1df03c1fc7b2e0707410001ff71040e045dd609cec3ceb0001ff19fc7b0e7ec41ef610001ffcb9ec41ef45b069624f9536f603c1fc7b1d0001ff47810001ff714f1f06ec42a25acde4fa2113f1cd12d1f848484891919113c198a2f1fa2211ec48911400cb97f47daf231df6864df6a0f0aa58fa2ad0001ffa5b5b1ca0a775ba2c10001ff70645b446fb0cc9b08d58fc3f230fc7f01f5b5b1c80f030f80f74f7ca41ef75b7e0001ff230fd10001ff706001f5b01f01f6fb04c9b1b9b58fc3f54c27cf1b06f5b1cdc0dcdaf7a5f76fd10001ff061b61b76f1e1bbd58f1b0acac0002fac1c01b09b20f0cc001b0e09bb5feaf1e0001ff01b620001ffbdac050f0066000e61e0661bbd02f02f1c02f1b1c55c1b5c02f5c39fdaf1b620001ffbd02f1ced5c7e6a58fcca5ba60a9ba7af2a5b0775b420001ff745b06a644558fe8f04f5b73f6003f9bc3f52f2f5b0775b036fc8fcba5f5b0e704f5b0604f604f004f 59))) (by decide +kernel)
-def Ziw : List Zj := Zm Ze 256 9 [0x420081c380c1029,0x474081c380c1029,0x420081c980c1029,0x420081c340c1029,0x474081c340c1029,0x4600950140c1029,0x40950140c1029,0x4200840140c1029,0x40840140c1029,0x450082c1c140c1029,0x420082c1c140c1029,0x4202c1c140c1029,0x42060081c140c1029,0x4d8081c140c1029,0x4204c081c140c1029]
+lemma ZrU : Zc Zf Zil := capStepP ZrT (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 540 (unW 0x8d869f88b8b8184d28b8b7c1390001ff98b8b0d10d836f7b44c0001ff98b51f8910001ff8bb1f0341ef90c00218b18b0c0f869f30f88b859f128b7c11a0001ff8d8b8b0d10d7b4c0001ff8d8bc0f1a0001ff19bdfb1f0341efd80df0cc0f02d3df8b7b218b18b062241efd1f8d48d129b7c1daf09b00d10d1e401412590001ff930001ff49b1e40c041e08d2022241ef160001ff0e2a31df21000d10d1e20121410001ff402b2b20c02020869f868d1f1280f7d1eb0001ff09b00d10d4049bfc541ef610001ff49b19bdfc541ef0c04219b109f9bf075f869f30f868dc5cf121000d10d1d0001ff0458f810001ff402b0c75f07d0c0c217d0987b08688b04af8b69f9088f1e035f4041e09b09b1e01002b00c7b97d08b9007d049b0088081c0f0bb4be90001ff044bfc0c0001ff190df2d17c3df1f3f27b7b2241ef14ad0001ff7b4417b17b4007b2b2b9c10001ff0210c040015c24dab2f0f2241ef1450f370001ff90f44190f1c0f90fc0f98f49241ef447e0001ff950fd10001ff4210c0c24490f90f15c37cab3ab2241ef167c34b270001ff334131c0f3c0f0c0001ff44b2dfc79f58f6bf3d10001ff6af2d31310c0c1e32d330f112241ef11dc7e1ab03f24d221e1ab8bff50001ff1e0001ff21620001ff0e173f20c0e10c4e168f9e1641e1d90001ff0c0001ff1620001ff1f6f1142f4bd3e168f1e17b2241ef4d7b47b127bab17d0001ff47b40d10d400420001ff00c04217b10062241eff60001ff8d48d1276fab16456f40d10d0e425cfca0001ff46bf1e40c44218d18d28d 72))) (by decide +kernel)
+def Zim : List Zi := Zl Ze 256 9 (unB 67 0x1081302070503040a4026c040e0a060814c2060081c140c10290084058382818205308020b070503040a62804160e0a060814800040840140c102900840108028182052000102540503040a4023004a80a06081480474081c340c102900840103868182052010802072603040a4023a040e1c06081480420081c380c1029 15)
+def ZrV : List Nat := [3323,3644,15704641,7189154,3771,2468,3707,333,6656577,2811,3319,1154]
 set_option maxHeartbeats 0 in
-lemma Zpm : Zd Zg Ziw := capStep Zz (Zl 284 887 0 (Zb Zh 371 (unW 0x9ab49f031f1b0001ff0bf1b6003cecfa8edf2dfc7b9b7ba8edf6e0001ff0e70d41ef9c61f0d41efb51df060ecf5bf2f1068dfb0001ff031fdc71fc71df655f10f194df660d18faa41ef1bdcdc44f1b97f0db5faba00001ff61b61bab0e1b61b24f0dc31ffa0001ffd20001ff661bab18f0dcfa0001ff0a20001ff62fd58f219c9c2dd40f00f36f40f00f1229fcb4cb414cb919c19c3c9c91912af221110f00f233f4291199ba0f58f9b92d940f36f6a1df9cb0e9c9521df92c2f110ff6f12021bd10bd000fb11df000f10bd040410021bc1df11831df100f141055f201110f00fbd00094df4bd0e0111e0b11df4e01cc1df731df55f55f0bd10f00f84df00bd649f0a01f5d26fa7ba7b30fa26f33fa5cfb0001ff26fa01fa277f031df0626f5ba8c662c01b1b5d51bf5d31f7b31f7b31f5df0f1b0a0001ffa02cb5f5d210001ff31f061b61b5d0e1b90dc9fbf9fc0df31f31fdc9031f0bffc0df901c960f1edc960fa9f0af4f4f0dfaadd4f0dfaabb0001ff49ff21df060f41ff74df0ea80f60f0dcf4f5a9f2bf2bf31fdcaeba0f31f44f49f2bf251df01cdc60fdcdce74df31f0edc 53))) (by decide +kernel)
-def Zix : List Zj := Zm Ze 256 9 [0x44c081c140c1029,0x450081c140c1029,0x4b4081c140c1029,0x47420081c140c1029,0x794081c140c1029,0x8c081c140c1029,0x48c081c140c1029,0x47c081c140c1029,0x420601c140c1029,0x420081cb80c1029,0x420081c14701029,0x48c081c140c10d1,0x4081c140c10d1,0x4204c081c140c1069,0x44c081c140c1069]
+lemma ZrW : Zc Zf Zim := capStepP ZrV (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 518 (unW 0x334a0001ff331b0001ff530001ff354f62f3c13c23c21078fb241efdd01ab178f6e0001ff3c43c04e541ef1bf80f0e541ef2b2bab0df52f212054f54f462f62f56f03c313cf0ffb0001ff1333c05fbd0df1f2f0f3df11330f5a0001ff4bb241ef3dc34b329f3e90001ff53f4b358f8bf3a00001ffffadf1313354f54f362f62f331309f133fa0001ffd20001ff154f62f1335a0001ff13fa0001ff2a20001ff154f62f3c3a2f2241ef3080f0b241ef0d1f3dc05cf30e03c650001ff3cbb053fbb1e01bf3080f002b2b1052f1e0470001ff390054f54ff2f0362f62f17f039b003c33cab3cf3f2241ef4bb241efab0dd9b34b5cf3c501df3c0bb4b1bf58f0e80f6af9b480df9b306f054f54ff2f62f62f590001ff04b4b3c0e1030f10b241ef011dc0110e03c13c1053f21e01bf104ba21df002b2b790df052f1e014b1100f2f0101fe3df010110013c13c30fb241ef100e1dc13c13c0253f1bf24c4c0b21df2b2b690df52f11f2f11ee3df20e14a0001ff28b90f198b18b150f8b8b17f7b472ffb0001ffb341ef90f8b90f8b92b2b7a0001fff6ff80df21054f54f062f62f8b0111e3163a0001ff34b31314b3384f30a0001ff8b44b358f8bf3210001ff331313354f54f362f62f333c13c33c31dc0001ff9b34b3c34b33c33c9b24b31bf58f530001ff39b6af31313354f54f362f62f331da0001ff28b3c190f3c8b59f3c7b3c72fd1fb341ef90f8b1bf8bbb0001ff2b2b4a0001ff6afe80df210ed3df8b7b62f62f8b03c13c33c316da0001ff333c359f3c33c8b4f3f31bf29f4a0001ff31b0df6af313133dd3df3362f62f33 74))) (by decide +kernel)
+def Zin : List Zi := Zl Ze 256 9 (unB 67 0x11302070503041a61026040e0a06083480004081c140c10d1009181038281821a201080207051c040a40210040e5c06081480420601c140c1029008f8103828182052012302070503040a40046040e0a06081480794081c140c10298e840103828182052012d02070503040a40228040e0a0608148044c081c140c1029 15)
+def ZrX : List Nat := [3323,3644,16712257,6656577,3707,333,2811,7189154,1284,3771,3319,2468]
 set_option maxHeartbeats 0 in
-lemma Zpn : Zd Zg Zix := capStep Zz (Zl 284 887 0 (Zb Zh 428 (unW 0xfbfd01b093f00dd0e02d1e0990baf066f01b99b2d02dcc8d1b01f013f013f409b0cd50cd009b04b4f048f0df0ec0001f0dd449b4cd0437f0e001f014f1f00ec0e014f9f4c0013f0e7f009b0e01d41ef00b4f3e0a0f0cc004004601b13f5fc0001ff21b5b1cdc0dc76f0cbe2f35f1bdcf331df061b65194df1b41b4601b4cf5ad0001ff25dfc1cdc60fdc1ba0e4f1ba61df061b65d84df1e1b6ab61b6ddfb0001ff1bdcdc1bd1f36f1b861df61b61b10fdc1b4bf864df1b1b6ec04c50f0f58f3c130f4e0001ff01f5bfc7b80f7b30f80f2e774f7ca41ef75b9130fd10001ff706001f5b0e01f07ab13f03c10d8f00fc7b07b00ac0001ff0e07070e001f091c00001ff00400403f013f013f404c0cd57f0cd00e4f04d30001ff048f0df0ec009b04f0001ff443b0001ff4cd04131df0e001f044f1f00ec0e04403c10f010fc7b07b0e0791b0099d0001ff97431fa7e9f39f01f6003c11bfc7bdc7bdc1b479c1410001ff06011b1b1609c63c6bf911bfc7b97bdc1b970e1f150001ff72f990019172f1b1b091b1bab3c1aa41ef0fc7b07b0cc0001ff0e079915c0001ff01b001b 52))) (by decide +kernel)
-def Ziy : List Zj := Zm Ze 256 9 [0x420081c140c1069,0x4081c140c1069,0x4082c1c140c103045,0x4081c140c103045,0x4082c1c140c1045,0x4081c140c1045,0x4081c140c103195,0x82c1c140c1030ad,0x4081c140c1030ad,0x4092c1c140c1129,0x4081c140c1129,0x4081c140c108031,0x4082c140c101831,0x408140c101831,0x4081c140c10d431]
+lemma ZrY : Zc Zf Zin := capStepP ZrX (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 566 (unW 0x5ca2f23289f22d1f232dd1e29b9b22b2be60001ff52f20c7cf239babdd2dd4df0f30cb7f90f288f088f09cf0ab20620e013fab13f200af20f60df07d0013f90f0d1f002b2bab052f0e0670001ff00a8f290f2007d027d02200b7f13f7c213f088f09cf13f213f0ab0e22641ef13f213f00af2e213f0f3f02b2b4d52f20a8f02203c13c33c316fc0001ff04b1641ef301314b33c33c0bb4b36f1bf58fcaf39b0001ff6af290df313160f3df30302041ef12041ef32041ef316ad0001ff04b301314b32041ef32041ef044b0641ef58f4af39c0df31316ce3df30303f31ef13f31ef313130fd1f4bfb0001ff4bb241ef353f353f4b33f31ef33f31ef81f4b3f31ef43f35f58f5cf37c0dfffadf0c1310c3f2f330caa0001ff7c3df30c0c33c13c7d27c3c6284f2241ef3c1050f3c4e0001ff90f40190f150f90ff541ef3c43c014198f49241ef441bf3c9b050f2b2bd10001ff52f4010c0c2440e90f24188f0100a90001ff22012120ac0001ff2201210e290f09b02b2bc00001ff52f200c02203c76f288f088f0b241ef07c20390001ff20e03c4af3c20d30001ff20f60df07d001bfab04f0001ff002b2b3b0001ff052f0e0090df000c290f2007d027d0220033c1f2f20b241ef3013133c33c041bf2b2b9b52f0c1e39d0001ff3c04038b3c47eddfd90001ff90f0c3c13c33c3104bb241ef301314b33c33c044b1bf80f058f2b2b410001ff52f310c0c303301bf11bf31bf80f113c0001ff9b0b241ef3013131bf31bf041bf345f150001ff39b3230300c4e3110b241ef301313cc0001ff32043302b2b5c0001ff52f30c1e3 74))) (by decide +kernel)
+def Zio : List Zi := Zl Ze 256 9 (unB 67 0x10207050304350c40002040a06080c18804082c140c10183100810382818210062000102070503044a40204960e0a060894804081c140c1030ad0105838281820615a0102070503040c6540002040e0a060822804082c1c140c10450081038281820608b020b070503040c1140002040e0a06083480420081c140c1069 15)
+def ZrZ : List Nat := [3644,3323,8228144,2900112,2468,16687681,3707,333,324,3771,2698,3319]
 set_option maxHeartbeats 0 in
-lemma Zpo : Zd Zg Ziy := capStep Zz (Zl 284 887 0 (Zb Zh 448 (unW 0x1e018fe8fab3e01011003b3b65f3b9bc0f23fddc0f3b9b5bf03f4c23fc0f3beaf5ddcc84f37f23fc0f84fc2f3baaf2de4fc7f23fc0f84fe2f940001ff3b3b03f23fc0f77feafcb0001fff0f19bb30001ffac0001ff1520001ff3bf9f93f9b523f52dc0fe8f03faaf5d1f7cf4cfd84fbafede4f35f940001ff3b1cf5a0f2de30001ff1e09ba1fd2f5ed52f1b41efc10001ff004c7e0001ff00ab1e0100110e066060b9adf13f40602cfcdac0cd00a941ef04040e06054c44fb4cd040e09941ef6014f1f2e0140e0b9adf13f002cf00ac00a941ef00fb4c0cc04040058fed1e0cca9f55f55f0bd911df0e0e00001ff660abab0078f2e04c0001ff058f0ed00ccb4f55f55f0411df3b0001ff0e0550001fff9f0abab0093f93f5e05ba0001ff0090f05941ef5941ef05af00a0d5fabd5f078f0e0a02faf1e129b7c7ccc7c112cc0e411445e1c2f0e17c01fe1fa41eff9ff8f193f9b57c59b82f54c2f0fbbce1f1015fafc7f311df0fbfbfafed84f259b10f02dbc9bfaf5311df037f22f8f17c7cd1f82f4060001ff33fdd060ababfb6abfaf78f23fd12df03c2dfa8d04c04c8bf21b0001ff0ab72f78fa1b01b01b66f02d07d0df9b01b00cc0a0a0e09094c9ccf66f9090e01b0166f2d2e011b90594c966f59cc909bcc90baf66f9691bfb13bf1 60))) (by decide +kernel)
-def Ziz : List Zj := Zm Ze 256 9 [0x4081c140c105431,0x4081c140c106431,0x4081c140dc41031,0x4081c140d041031,0x4081c140c581031,0x4081c140c241031,0x4082c1c14241031,0x4081c14241031,0x4081c16140c1031,0x4081c14880c1031,0x4082c1c480c1031,0x4081c480c1031,0x4082c1c380c1031,0x4081c380c1031,0x4082c1c340c1031]
+lemma Zsa : Zc Zf Zio := capStepP ZrZ (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 561 (unW 0x230f2dc224c2d2d5a0001ff2df60001ff2b40f1221220c202002211050df1ab1dc27fd1f11abd60001ff76f7c27f14c1f50001ff6d1f4db9f670001ff27f2b140fb9f06f13f1460001ffdd4af370001ff32f27f1b9f36f0c940001ff1176f27f17a0001fff50001ffcb0001ff84f0abb30001ffac0001ff0520001fffd1b7f89fabdc627f6dd113ff60001ff13f76f460001ff4c4c13f635f270001ff7ca2fb9fe60001ff2b40f13f42f4afcaf32f0c0c940001ff16d0001ff6f3fdde30001ff230f2dc22abd9f6c4c2d2d62d42f2bb1f0341efc10001ff127c7e0001ff2212210c2022000e21e1030f10011dc0110e06041ef1021e01067c005c2e010c15041ef01007d01022000e130f101dc100e16041ef025c7c04d0c0020122241ef30f42f11dc114dda0001ff0c0c10c1a70df120c20c0ce00001ff4e1570df121224c4c0001ff4c230f2241efdc242f214d0af0c0c10c770df3b0001ff220c20c0c550001fffdb7f1e126b89f89f20e13f4c230f2dc2e26ba0001ff20c2bb22660001ff127b1e3f1e3f2570df22140f7b40f250f9d40df0030f0e0ab0dc04d1e04dce006f7e00cae0fde241efb7f6b30f10f089fabdc606ab10f13f613f006f13f25cb0f45f0206d40df370001ff660df213f0c5c5cd40df42fb9f930f6dcabf2f2ddb0fabd40df6660df2670001ff50f9910f0e035f10f0060001ff17fd1f21202f02f5c11d40df570df27fc71df1222df7bf0f2fd7c13f27c360001ff91b0001ff213f02f38f660df7b4b323330f37cf3dd3dc660dfab1e34d27b23223324b9b7c3a60001ff7cf9b39b220c24b3307cf54f54fdd2362f0e203324b637c9b7cfc0f4b69b4d9b34bc0fabc0f4d9b278f4b2dfc79f58fe60001ff7cf9b6af2d1330c0c5c4b054f54febf62f2d0 82))) (by decide +kernel)
+def Zip : List Zi := Zl Ze 256 9 (unB 59 0x1020b070d03040c402040e1c060818c082c1c380c1031008103890182063020b071203040c6040e0a44060818c081c16140c1031008103828482063020b070509040c6040e0a06120818c081c140c58103181038281a0820630207050371040c6040e0a06083218c081c140c105431 15)
+def Zsb : List Nat := [3323,16687681,3644,2900097,2900112,2468,333,2633,3771,3319,3707,2438]
 set_option maxHeartbeats 0 in
-lemma Zpp : Zd Zg Ziz := capStep Zz (Zl 284 887 0 (Zb Zh 390 (unW 0xf9f1b1e0e0f3e0fb9cf0daf00bd0900001ff1c1c01c0b9adff3fbc0e0f0f3f00ac0a0a0e0f001c057b0001ffbcf3fdaf401dfe0f0a001c1c0401df401df601df2e071fa12df0f9fb9adff3f02d41ef00e0f3e0fb7b0001ff0daf00401df0b00001ff1cf9f1c01c070fbce0f70f00ac0a0a0e0f001c0547fbc70f24f011dfe0fe0f0a0d8f01c1c0011df011df601df1e033f912df0f9f70f3e0fb47f0daf0e0011df0010001ff0ea60abcabe1f650dfaa0a49f650dfa0d03f52f1b41ef57fa1a0430001ff0ea11e0ccbc0abebf811df1e0aa1fd2f2b0001ff33f050040001ffa00405941ef5941ef04660601bbd060acac01b09bfb01b0e0609b71f97f1b550001ffbdac0c4f00660bdbdfe0001ff2e0e2f900001ff0f9f01b0e7f0e0ac3e0fbea0001ff09cf00bd0522df1e0a0a0e08da5f00ab0e0c8f740001ffa0f2f0042e040b9adf02cf00bca1fd2f00ab0e045f29febff2f0041e041e0aa1fd2fab0e045f740001ffa4f0001ff0090f0e0120001ff2e0ccbc0ab45f711df1e034f000dc8f0711df033fe10001ff3e0a5f520001ffcc3b0001ff00ab3e010110e02bcbcfb24fc52df60abbcbc0a021bc11bc06 54))) (by decide +kernel)
-def ZfH : List Zj := Zm Ze 256 9 [0x4081c340c1031,0x450082c1c140c1031,0x420082c1c140c1031,0x4202c1c140c1031,0x450081c140c1031,0x420081c140c1031,0x534081c140c1031,0x474081c140c1031,0x4201c140c1031,0x4082c1ca40c1031,0x4081ca40c1031,0x4081c14a80c10c9,0x4081c140c10c9,0x40814ec0c1221,0x4081c140c1079d5]
+lemma Zsc : Zc Zf Zip := capStepP Zsb (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 513 (unW 0xfd1b7f6b30f6e16b1226b5cdb0001ff20c0001fff6f0c0c2112900001fffd1b7f1e130f117041ef0e159f2e17b24e167b0001ffb0f10c0001ff16af117b21b0c3c3e1270df110e205f971dffd1b7f30f117041ef2e159f12215c7b0001ff20c0001ff6af0c0c2112b00001fffd1b7f1e130f5e17b24e165b0001ffb0f109f1e17b2bd0ca90001ff3e1270df10e217f871dffd1b7f30f1e12215c5b0001ff20c0001ff10c0c2112010001fffd7bb7f30f7bdc7b13c23c7bb0f145fe10df7b7b17b4a0001ffe10df7bed76f8b5df390001ff1b0c3c7b07b2430001ff0e7b0fd2b7f30f2dc23c23c4db0f21170001ff970df22127bd9f6c2b0001ff17f52f262040001ff7b60f23c20220fd1b7f0e13c130f119cf0e1dc2e1ab5c22e13c1ab05fe90001ff1550001ff152f111af21b0c3c3e1fe0001ff110e236f900001fffd1b7f130f119cf1dc2e11e25cea0001ff2db0001ff52f0c0c2112481dffd1b7f3c30f9cf1dc1d3edf12641ef7b21e1f0f6bf221e13cca0001ff740001ff52f7b256f21b0c3c102e20fd2b7f30f2dc22b0fd9f6c3641ef13641ef21221daf650001ff52f170001ff56f21b0c3c200e210fd2b7f30f2dc227bd9f6c1221daf740001ff52f7b4f0001ff21b0c3c2bb0e2120001fffd2b7f30f2dc223c23c4db0f21daf870df221219f224c2d2ded2dca0001ff52fc4f0c3c2870df217fe10001ff2fd13cc7edf30f6b16bdc13c13cb8f11bf2d2d6bf2d520001ff52f4d3b0001ff221e1221b0c3c10200220c0c2fd9b7f30fb0fdcb0f5c4cfc79f09ff7fbb1df52fb7f1b7f21b0fb0f17b21b0c3c90b0f00b0f21 74))) (by decide +kernel)
+def ZfH : List Zi := Zl Ze 256 9 (unB 67 0x102070503041e7540002040a7606091080004081c140c10c900810382950182192000102072903040c40204160e5206081880004201c140c1031008e8103828182062014d02070503040c40210040e0a06081880450081c140c10310084058382818206308020b070503040c62804160e0a06081880004081c340c1031 15)
+def Zow : List Nat := [3707,1373,3319,6656577,16687681,6726209,1024,3771,3323,2468,2438,3644]
 set_option maxHeartbeats 0 in
-lemma Znq : Zd Zg ZfH := capStep Zz (Zl 284 887 0 (Zb Zh 441 (unW 0x554c75f110af55f55f0e1cb41ef60117c00e40112525d7fcda0fd7f1ab41ef1e19b41ef1128b41ef848481887e185e188104f013f013f4050cd9b0cd009b04040ec00909499b49090e020f0142e014088f50f0e0cc013f5e04c0021f90e0404acac0acf0acfbcfb45f78f00eacbc0601df0350001ff0a0a0e0ac059c0001ffbcacfad0001ff601df078fa0911df0acbc000f601df0e07ce12df0f9facf050f00acbc0e0f2e0fb9c0001ff01b0001ff84f0e0601df032df60d2d0eabfdab1bcc92f0d57f92fabab1b8d50dddababc9f92f0dddabfdab18fab0d92f0dd1f21f8d5532dfababc8fc9f92f8d0001ffb5f0d1810001ff60aab7f0dfaae0fa0aabc7f0dfaaa40001ff6c0001ff19fa10001ffaa4aa40e0a0ab0e0e0f4e0a06c0001ff240001ff0e04004601babab5dd0eabcc23fe0f4c0c9f571f92f750001ffa01b0001ffdd2df0fab7b0001ff58d432df1b103f1601bab0dab6ab5cc72f2d23fe0f4c071f03fa000dbcf0f72f6bfd01df01e22dffaf1b72f0c2df0e22df6fdabab93f4c8dc9f4cd1f92f29f1b0001fffd0d2de1fab4bff0f52d332dfabfb2dfd22df33f09b1bf6bfc00001ffab33f01bf0f40001fffaf6f9f60601bbce0fbce0f0e0f1b0060a0a0e06059cfbc1b45fbde0f0a035f0660bdbd601df2e0f2fb12df 60))) (by decide +kernel)
-def ZfI : List Zj := Zm Ze 256 9 [0x4081c140c107af1,0x408140c101879,0x4081c1424106479,0x4081c380c106479,0x4081c340c106479,0x4081c140c581079,0x4081c140c241079,0x4081c14241079,0x4081c380c1079,0x4081c340c1079,0x4082c1c140c1079,0x4b4081c140c1079,0x420081c140c1079,0x4082c1c140c1119,0x4081c140c1119]
+lemma Zox : Zc Zf ZfH := capStepP Zow (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 649 (unW 0x4b4b1b226fc0f0b0b4b6b66b4bc0f6c0f1b7c1b78f4bb8fc141ef1241ef4b02b2b052f40fe041ef0c0c0054f62f4c06641ef1b11b27e04b4b1b9606b66b0dc0f3f00bbdf5641ef0bbdf0e341ef0c7adfe341efc7adf0e032fd341ef32f0e341ef001bc341ef1b081f1e0e341ef0e0c4f02b04b02b052f00e341ef02b2b0e02b0e00bbdf0bf31ef0c7adf01041ef032f08cf002b047f04b4b1b8d8226f88f1b030f88f0b01b08682dc0ab200801bab1b281f05341ef205341ef07d001241ef9b1b04b9b002b2bab052f0e05341ef0800c24b03f20054f0262f5341ef022004b4b1b226f1b30f0b1b73f22dc24b4d4b288f0024641ef1b21b81f0e207c221241ef1b4b2b2be4f52f9b0200c4b054f62f62f201121130f10bb0f5cdaf570df22e1270df1350001ff281f7b210e21269c0001ffb0f12b2bad0001ff270df2570df7b2628dfa70df2041ef20e10270df0e20d71df130f0b1273f223e1281f225c9c0001ff22b2b1b0001ffb9f221270dff81df13dd3330f3a2f02f34d3dced390001ff1e3f0f681fedd1f302f360df33d1f3a2f02f5a0001ff02fffadfed3ed35f765df0c3f31efe4f50ff0f6491df34b02fca0001ff360df38d0001ff8bfed0810001ff127b81f10b0be60dfc7adf0b0b81f7b7b17b1879df81f7b81f7b72fb0fb341efe60df7b7ba40001ff6c0001ff81f2b2b1a0001ff52fa10001ff1b0c3c7b7b07b7b012281f81f7b11230f0b22121dc2281f0e27b26c0001ff2b2b240001ff52f260f0cf541ef22022012302f16d1f02f30b0b02f4d27f17c1360df605f3750001ff7b21b0001ffd1fdd84f02f7b0001ff6af1b0c3c6f0f391df3076f012302fed02f1164d38f30f0bdd27f17c1dc05f76f7b281f2edb0f84f38f3c0001ff660df2c4f0c1bf0d81dfd40df338ff12df2d81df130fa2f302f7cdcf0f360df7c35f3650001ff81f1b0001ffa2feddd45f02faa0001ffffadf0c0c84f6dd291df02fe12dfc81df17f0b1ab3a0001ff3c0001ff0cc00001ff02f17f13a0001ff2f40001ff0cd40df1e16b130f10b5e16b0e181f7b22e16b16db0001ffb0f12b2bdaf1f6f117b2bd0ccaf3e1270df110e256fa71df 99))) (by decide +kernel)
+def ZfI : List Zi := Zl Ze 256 9 (unB 59 0x1020705030446604160e0a06088cc20081c140c10799681038281820f3020b070503041e402040e1a06083c804081c380c10790081038284820f30207050309041e6040e0a062c083cc081c340c10647981038701820c8f30207050904191e402040a06080c3cc081c140c107af1 15)
+def Zoy : List Nat := [1373,3319,15962689,16712257,2900112,3707,3323,2468,3644,2811,2178,454]
 set_option maxHeartbeats 0 in
-lemma Znr : Zd Zg ZfI := capStep Zz (Zl 284 887 0 (Zb Zh 430 (unW 0x201e1050bc9b0110fb04011009e15b41ef8e10c41ef1fa41eff9fb01df193f0e050f2e0fb2c41ef2c41ef8d19b0e0c01dffaf0c41ef6051e14c914f904cdd90fb41ef18d110afbaf91e14d41ef6001157c14f9b04c54075f1e10af1e14d41ef98ffa41ef61b193f0e014f00c2f1e085f75f633ffb41effb41ef9120f00102e0df6cb41ef660601b6b14f14f014f1b009b6d4f08c08c0e085f75f66033f6b6b4c6bbb41ef14f08c09b00e8f01e0df6b1e06cb41ef6b1c01c062f8b014f062f00ac0a0a014f0075f1c0e1f8b8b2d8b14f0a00af00c7f00e0df8b14f1e01ccb41ef8b65088f601b2010f6ac015fac01b0501b0e075f60f0f22c4f215f075fd1f00af00d4f0dd0df21e06cb41ef6088fc7f1e04040e0e2f0410075f44075f75f910af400106cb41ef0e04a1f00410075f44910af4010104cb41ef600d4f0085f75f6b6bbb41ef4c06b3e06b66b1e075f8bfd08b3e08b01c8b0088f20f0e075f275fdd023e0266025257c7c57c210f2e4db41ef112dce10af5e1cb41ef1e10af010af0affd2df0e03d41ef0af00af75f75f0af0e1cb41ef1cb41ef20f70df1011e075f175f 53))) (by decide +kernel)
-def ZfJ : List Zj := Zm Ze 256 9 [0x408140c10183da5,0x408140c10183e61,0x408140c10bc3d,0x408140c10843d,0x408140c109c3d,0x408140c5810183d,0x408140c2410183d,0x408142410183d,0x408380c10183d,0x408340c10183d,0x4082c140c10183d,0x46c08140c10183d,0x42008140c10183d,0xc40408140c10183d,0x1800408140c10183d]
+lemma Zoz : Zc Zf ZfI := capStepP Zoy (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 581 (unW 0x50f50f1b9226f0030f00b01b060dc0ab1e01b5c1b4e013f9e0c4f0c7341ef4e0a8f00a8f0ac02441ef0fde241efb7f13f30f0bb2f089f2dc2073f2213f213f0213f5cf0f0ab0c0c0e2670dfa8fa8facd40df2441ef1b11b21b626f1e00b0b4b1b7c019b04b7c1bd1f1b004b1241ef0f0f006af9bfe041efe60001ff9b00c0c00ac09641ef1b11b21b226f00b0b00b0b4b1b601ab04b7c1b61b004b1241ef1e0e041ef00c0c00ac09641effde241ef1c7edf30f0b1089f1dc100e106f1202117f9b003f20c20c0c0214c16641ef0e1c7edf1010b04b2e100ab13af1020e00e1017f007c0f341ef10e0ab10c0f60001ff01001004c16641ef01b1126f1010b01b1e1001b11b102001011241ef1045f00dd06af10e0e041ef10c0370001ff010101004c16641ef01b16126f11b010b01b0f2f0e1dc011006210011241ef11b084f001af0e0c141ef35f0e041ef10c03af011e024c16641ef01b226f1b0b1b370001ff10dc16a9df04641ef021e036f21e01241ef1b0e0c141efc141ef00e041ef0c2e04c06641ef4b4b1b26f30f0b1b2dc21b21b0d9f6c60f160f21e01241ef4b009bf9bf00e041ef0c4b3e04c06641ef1c7edf0b4b113af10e0f341ef7c0e011e00c01001b26f0b1b11b11b01241ef06afa2f0e011e00c001001b226f1b0b1b03f10dc11241ef0c141efd1f2e02000c01001b161b060dc06001bf2f1b2e0b8f8641ef1241ef00dd0e02b002b2e00b032f1e0e041ef00c3e04c06641ef1e0e041ef20e041ef0be041efe32df10dc17641efe041ef1e041efe041ef000c06641ef06641ef50f950f21013e0 74))) (by decide +kernel)
+def ZfJ : List Zi := Zl Ze 256 9 (unB 65 0x600102050304060f5880810281820307a042008140c10183d0236040a06080c1e81020b050304060f4000810681820307a000408380c10183d0002040a12080c1e810205030904060f408102818b020307a000408140c109c3d0002040a0608421e8001020503042f0f40810281820307cc20408140c10183da5 15)
+def ZoA : List Nat := [3709,2980,2811,2633,15705680,194,14634729,3766,1024,3707,1852,2404]
 set_option maxHeartbeats 0 in
-lemma Zns : Zd Zg ZfJ := capStep Zz (Zl 284 887 0 (Zb Zh 467 (unW 0x9e1f94b94b2db92af98285fad41ef9d41ef93fcdf9117c1e12e1f24b24be7f2db2c6f28d3f213c1f2f1e1a7f3e192d9bcc94b94bfde8f989119190e1b0f11a80df919c2cc9b9b6d4b9b4b94ffdd4f4894f0e9c3c9c2e1f60df1e19c8d41ef7d41ef93fcc56d4bdd4b6af48544f46fcca5f91ccf67f060001ff49f19b123ffd3bff2df1fb3df129fab2e1f0e4b2eafcb8ccb4b4b26b44f84f6b4b4b8c6b246f6bd8f8d6b0e4b8cfd6b3b6b26b6af0e4b6b8c5d5ddba0f0e4b41f9b541f6af0e4bdb8b03f57f8b0e4b41f8bdbbaf8b35f8d8b0e4b41f9b8bdb8b8d8baaf0e4b8b41f86f86f25254dc90df20f4d08f8c90df82236f08f2c90df239fdd82d4f271fe2f2c90dfc90df290f883b0e2cf2df24dee0001ff2869f2cb5af74adf26d41ef484850f86d810f48b5f89844cd40e840e83b2818184cbaaf891f45d41ef286d820f41bf898494f4cd4840e8494f818184252500f00f500f210f2e4118d6e16d0e18ce12525c5fe60df5c5f210f2e411dd6e16d0e188e1f941ef11252587f0b50f87f0e841e8112d2e183cd3f3e86d6d0e84e10e8f941ef3c8e7f2fbd3f2121f1e100f2e1210f24b2813c15594f510f94f2d2e100f113c41ef3c41ef1f70df11220f6d4b0e489c9c003df3c9c 58))) (by decide +kernel)
-def ZfK : List Zj := Zm Ze 256 9 [0xf00408140c10183d,0x42008140c183d,0x408140c101901,0x408140c101911,0x408380c1018be,0x408340c1018be,0x4082c140c1018be,0x42008140c18be,0xc40408140c10be,0x408380c101882,0x408340c101882,0x4082c140c101882,0x42008140c1882,0x420081c340c1082,0x4202c1c140c1082]
+lemma ZoB : Zc Zf ZfJ := capStepP ZoA (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 551 (unW 0x145fc4f0d4f10c4f1dc10470001ff109e9df1b8ff641efe641ef9b4c0c4f0c4f1e0c4f0c4fa8f1041ef8cf0145fbd0d4f109cf1dc10ecf1096f10e056f7e0a8f1041ef8cf016bdd6bab4d0d4f9b04ba2f60ff60001ff004b9b043f06541ef2e04b04b0e0440df9b04ba8f1041ef8cf016b4d6babab0d4fab00bfa2f60f3af000bf80f80f0080f5e0a8fa8f00a8f1041ef8cf0fdd641efc641ef89f4ddc60d4fd1f16bd50001ff81f046b629f6cf4d6bf9b06ba60001ff6bb90001ff060001ff4a0001ff0ab027fa2f6b16ba8fa8fe52df0e13df0650001ff1041ef8cf1bd145f4bd4fd4f16b0f50001ffbb0bb0116b029fb9f0d4f0e016b6cf6b0a90001fff0f0d4fd4f00a2f06b16b090a8fd50001ffd4f018cf00101f3f1d4f160f0ab60d50001ffd4f011076f390001ff0d4fd4f0e01e60001ff0caff0f0d4fd4f00ab010f0f0a8f460001ffd4f018cf001016061dc003f1860001ff401105cf860001ff0e0d90001ffd1f013af005f36f0400bb401090a8fb52df1041ef00ee0001ff0410bbdc660001ff6a9df0b641ef040073f400f2f008bf43e044e0a8f1041ef8cf8cf4e04bbbdc460001ff60f472f0a641ef6c60f160f40043f03f4b03a0001ff40e00bf6e00bfa8f0bf1041ef8cf3e016b606b66b0dc06060f0f2f2e0c4f00f0f02fe00b0a5f00e3f3e04b96060dc06060f0f2f081f3e043fd1f4b3e0bdae00b0b00a5f00e3f002141ef0056060dc073f060f042e06c0e0dd4e096f3e0320df5e00b0a5f008cf0e02141ef08cf0bd9cf9dc5c96f90e4f6e0a8f1041ef8cf04b94bf2f4e0660bf660ff2f0bfdd5e0a8fbf31efbf31ef01041efa8f8cfa8fb30df00103f3e080f0f52df00 78))) (by decide +kernel)
+def ZfK : List Zi := Zl Ze 256 9 (unB 64 0x4202c1c140c10820420081c340c108200042008140c188204082c140c101882000408340c101882000408380c10188200c40408140c10be00042008140c18be04082c140c1018be000408340c1018be000408380c1018be000408140c101911000408140c10190100042008140c183df00408140c10183d 15)
+def ZoC : List Nat := [3709,2988,2811,2633,73,16180033,64,15705688,1024,1527,3774,2421]
 set_option maxHeartbeats 0 in
-lemma Znt : Zd Zg ZfK := capStep Zz (Zl 284 887 0 (Zb Zh 322 (unW 0x152df1d5c1bdfd3f6b7b2c1d053dfc2bdfd3fd21df15053df99d81f52f393d2f12b17d1b0f19c1052df520df4010001ff952fd3f1f0001ff12f826b520df28cd2f910001ff52f42f6b520df6bd3f2d3f6b7b3df6b520df4b5d6b71f8b520dfad3520df9d520df52fad38bd0fad3ad520df4b86f86f2af2821df220eddf25cf22d3f24d2f3c1f43df1d3f11a7fb50df1721dfb30001ff1550f9d9d81f9d9dd2ff43df07f81f1d3f2bd3f17d1b0fb0f11f42dfa30001ff87f4fb0be00001ff07fd3f34f8c3df823f2a30001ff6b87f28cd2f610001ff6b287f07f42f6bd3f2d3f6b08f6bec3df87f6b4b621df503df8b87fad0b41f9d0b8b5cf07fad8bd3fd0fd3fad3addc3df87fad4b2525c5fe60df5c5f210f2e4118d3e17c41ef1117f6c41ef0e10e5df11d5f9e14c41ef1252500f00f500f210f2e411fd05fe1180df2e1950fcc59bb0f56c956cb0f4c6c49b5954ebfb0f6cc8f2d19c8d1b0fb0f14803df1c14df19ba80df5a80df51160001ff16c148d41ef7d41ef24b24b2db2eaf28291043df212122db210e2 50))) (by decide +kernel)
-def ZfL : List Zj := Zm Ze 256 9 [0x4081c14a81082,0x4081c38881082,0x4081c34881082,0x4082c1c14881082,0x474081c381082,0x474081c341082,0x474082c1c141082,0x48c081c141082,0x450081c140c82,0x4082c140c10191e,0x4081424101886,0x408380c101886,0x408340c101886,0x4082c140c101886,0x42008140c1886]
+lemma ZoD : Zc Zf ZfK := capStepP ZoC (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 536 (unW 0x80b1df72ffcfc6b7adf96fe3f9e01ef86b0600df02dfcfa2dfb8adf96fe3f9e01ef8c80df00f04c6b6fa2df52f0e5b1f0e06c24fb08dfa5fe3fe3f030508e01ef09e01ef0e3f0e3f08fa1df00ffdc00df72f0010001ff5b1fabf24fe3f96f1f0001ff77f09e01efe3f8900f0bdc00df6b406c4c6b910001fff6fb1f0024f6b18fc00dfe3fe3f096f196f0613df09e01efc00df9e01ef0e3f0e3f0805f00f0c00df4004c1b55b1f0024f18f59fe3fe3f010509e01efc00df9e01ef0e3f0e3f0470001ff9780df918fb401efa5f9f3ddf9010df0996f906c4c04c0ea2df52f40f40f024f24f96f024f0420df0024f8680dfb30001ff04c6b673f52f0e5b1f040f06cea2dfb08dfa5fbb4df0096f396f050620df0e08ea1dfa30001fffd820df72f05c5b1fabfe00001ffbb4df96f19f723df027f89a30001ff0bd820df6b406c4c6b610001fff6f40f40f096b18f820dfbb4df0096f196f0860001ff0d23df820df008580df462df0820df4004c1b5540f40f0010df18f59fbb4df0096f196f050c23df820df00960600600f2f063f63f81f0e06c04c01b0f0f0052f0040f40f63f007441ef00abf6441ef0e0a5f00e3fe3f63f0e0bd2e0a8f063f0e05441ef016b606b66b006001bf2f1b063f0e06c04c01b0a2f0052f0040f40f63f00b3cdf7441ef0e018f00a5f00e3fe3f63f5e062f063f010e024f000f04c9b6b73f4d6ab0634f52f0634f07c34f0ab663f63f40f0663f0170001ff06c07afca0001ffdd07af80ff0f0620df07af063f7af63f0762df0b73df0ab440df6440df60160001ff008cf063f0fdd641efc641ef0d4f11bd1bd10f50001ff141b11b63f6c4c4c104c1bf92df50f52f40f40f63f00f00f1010bd00fbd100f9100f63f00f63f5091bd8cf63f1 81))) (by decide +kernel)
+def ZfL : List Zi := Zl Ze 256 9 (unB 59 0x1080205030621a04160a06080c4300408340c10188600810701820310c01020509040621a04160a06080c8f00450081c140c820091810382821051d020b070504208023a040e1a084100474081c3810828105838291021040102070d220420802040e1c440841004081c14a81082 15)
+def ZoE : List Nat := [3644,2633,73,2988,1674,3707,15647427,324,2551,3319,15705688,1332]
 set_option maxHeartbeats 0 in
-lemma Znu : Zd Zg ZfL := capStep Zz (Zl 284 887 0 (Zb Zh 267 (unW 0x531df0cf1ccf12e528fc2f98edf463dfc98df7d10e5dfd5f2b1b0f141852df0cfb9f98fc5ffbed17f7af3b3b120cf6bb9f6bc5f250f217f263df6bc5fd5f26bc5f4b8c6b431df0cf8b5bf8bc5f50f79f41f52d0001ff8bc5f8cf17f38bc5fd5fd0f8b6d4b41fad20cf2c60001ff22fb30fb53df90f217f0b20e5df90f22cd290f8752dfe30001ffd4f0efb953df0a3fa3f91e052f303a1fd2f1e0131df0110001ff0370a1fe7f0d2f0d2f00903a3fa3f44e0352dfe6fdfd2f91fb8f52fa3f3750a1f91fd2f8cd2f74fb8fb8fa3fa3f2ca3fa3f8cd3f0e5cb8ff21df091fa1f91fb8fa3fa3f3a3f91fa3f30bbdfeb91f391febb8f252dfa8f03c1bdf352f52f72a8fa8f353df02c2ca1f6bd2f2c52fc2bdf52fc2bdf52f52f6b2c52fd3f0e6ba8fe21dfa8f03a1f0e352fc2bdf52fc2bdf52f52f303cdf52feb3eba8f0e088f353df0e03a1fd2f85f03a3fa3f97d5df7074e0 43))) (by decide +kernel)
-def ZfM : List Zj := Zm Ze 256 9 [0x46c08140c1086,0xc40408140c1086,0x408142410189e,0x408380c10189e,0x408340c10189e,0x4082c140c10189e,0x42008140c189e,0x4082c140c10d41a,0x408142410541a,0x408380c10541a,0x408340c10541a,0x4082c140c10541a,0x42008140c541a,0x408142410641a,0x408380c10641a]
+lemma ZoF : Zc Zf ZfL := capStepP ZoE (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 419 (unW 0x8490df440001ff0a60001ff04c6b662b62b66060f06f40f43f3c2dfbf7df50a5fa5f32fe3fbd3bd032f032f0e087b1df440001ff960001fffd130df5c42fabf7d0001ffb35df11032f89440001ff0960001ff0bd130df6b953f4c6b73ff6f40f96babf1c2df032f130df32fe3fbd1bd032f130df32f0e08390df440001ff0d60001ff075f130df60f73f53f04c62d0001ff0130df40fb2fabf5032f130df32fe3fbd1bd032f320df32f0e03c977440001ff0c60001ff095c4cab2df2bbb9abf50a5fa5f32fbbbd1bd032f032f0bb086b1dfe30001ff3affd0e5cabf8b2dfb35df32f824c6b669df2d24f669df2d518f669df22b52b5a5f9e9df5b1f50553fe3f6c6cacac9e9df5ac5acace3f52ac090df2110001ff25424f024f6c18f9cf26c26c2a5f4c09b202d2d02b2e0e3f0082b1dfdcedf24f6c8bb1f2d50866b2bd24f6be3f6c18f6c06c8b44c6b2d2d02d2d0f6f96f00e3f08b8e80df2c0f24fe3f6c18f72f8b59f4c2d2d02d2dc0f2d06af9e9df0c0f0e3f08b4241ef1b1dffd24f8b206cb1fb7adf5b1fb1f04241ef9bd24f6b18f8b42b2df20053f6c6c06ca00dfb1fb1f6bb8adfb1fb8adfb1fb1f08bb1f96f00e3f08b4241efd80dfc0f24f18f53f8b59f2053f6c6c005b1fb8adfb8adfc0fb1fb8adfb1fb1f0f8bdfb1f9e9df0c0f0e3f08b3c25341ef2224f24f26f18f2b2df202a5f524f6c6cb8f202d2d02b421e0e3f1e0 65))) (by decide +kernel)
+def ZfM : List Zi := Zl Ze 256 9 (unB 59 0x1020e03041906802040a1208320d0042008140c541a81058281820a83401020d03041506802041c06082a0d00408142410541a81058281821a83401080205030627a04160a06080c4f00408340c10189e00810701820313c0102050904062786202040a0608430046c08140c1086 15)
+def ZoG : List Nat := [2208,3766,3707,333,15705681,3709,1024,2633,64,3323,2811,1852]
 set_option maxHeartbeats 0 in
-lemma Znv : Zd Zg ZfM := capStep Zz (Zl 284 887 0 (Zb Zh 269 (unW 0xdb1e2df8b8b0edb85fd0f3873dfdb38bdb4b41fad8b86f8b20e2df22550f2dbdb85f225bbf0b2cd2683df80e2d31df122f55322f173df37c0b98edf22f313131122f9c1c52df98f580df50e3126b30f580df222f273df6b26b580df4b8c6b6b580df5d6bc31df8b580df0b79f580df173df1e38b34b3ad338b0e20b30f22f0b20b220b20b80e2b52df600001fffbfb073dfa31dfd9f1a50001ff11e5763dfcdcdf2b17d1b0f141952dfd9fc6f98fdb20ffbfbcdcdfb20001ff2c3df66f12d9f6bc6f6b2db20f28c6b030001ffcdcdf26bdbd5fab3df6b6d4b8c6bdbd9f8ba50001ff8bdbdb41f9d0001ffdbcdcdfd0f8bd5f38bdb4b41fad2d9f28af25ed2dbdb80adf763df90fcdcdf2290f0b2cd290f8760001ff2631df27c41ef7c41ef30e5df20eddf28cfd5f2e5ddf2119b1b50df1dc41ef6c41ef6c41ef38001ef17f263df0e5df30e9df17f317f0bd5fe59df17f7d1c98df7d17f1 43))) (by decide +kernel)
-def ZfN : List Zj := Zm Ze 256 9 [0x408340c10641a,0x4082c140c10641a,0x42008140c641a,0x4082c140d04101a,0x408380c58101a,0x408340c58101a,0x4082c140c58101a,0x40814dc58101a,0x408148858101a,0x474081458101a,0x408380c24101a,0x408340c24101a,0x4082c140c24101a,0x40815a824101a,0x40814dc24101a]
+lemma ZoH : Zc Zf ZfM := capStepP ZoG (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 422 (unW 0x8177042df000f06b6b16b60f10b8f107d2df140f5011e059f003c177f32df000f0673f10dc1e6fb8f10652f070001ff50e05e2df1e08c90df7700f04c6b43f6652f543f0d2df5060f540f8eddf43fe6f669df5c4f3e043f008bb1df700ffdf30df65110897700f050f50fbd50ff30df6b981fe6f4c6b43f1d2df0f6f40fbd1bd0f30df0e06b0f30df008b90df7700f075ff30df60f581f04c0d2df50540fc4f1c4f051e059f003c97700f050f9dc550fe6f4c43f5052f5c4f1c4f0e051e08ab1df7600001ff00ffd5c5cfc2df8990df77e40001ff0a50001ff04c6b6b66b6b66b52f643f660f6c2df40f43fe6fb3cdf30b08df43f0be3f543f043f1e088b1df7e40001ffecffd6b103fb8f5c5cb3cdfabfb20001ff123df7cf08177e40001ff0ecf016b4b16b03f10e6f4c4c06b030001fff6f40fb3cdf1018f1e3f913df010e08177e40001ff0a50001ff06b6b16b60f104c4cc4f9d0001ff140fb3cdf1018f59fe3f5010e03c177e40001ff0b50001ff0642f10dc1e6f4c4cc4f6c2df52fbbb3cdf1018f0bbb50e0bb0760001ff9590df91e7441ef4b4b54b4bbd0b90bf3ddf9dcb2fe3f9dbcdf981fe6f4c04c043fab4b52f40fbd0e0b541efb541ef1e6441ef56b76fdfabf1c2df0b50bf39dfabf5abf60f5e3fdb8dfabfe6f4c50bf7df5abf052f40fbd18f59f18f 62))) (by decide +kernel)
+def ZfN : List Zi := Zl Ze 256 9 (unB 59 0x1020537090406802040ad412080d4082c140c24101a00810681848203401020e030904068023a040a2c080d00408148858101a0081029b8b02035020b0503160406802041a062c080d00408380c58101a81058281a08203401080205031906a04160a0608320d00408340c10641a 15)
+def ZoI : List Nat := [3766,462,1503,2633,1024,15705681,2208,3709,2941,1852,3707,3323]
 set_option maxHeartbeats 0 in
-lemma Znw : Zd Zg ZfN := capStep Zz (Zl 284 887 0 (Zb Zh 295 (unW 0xcb4cbb20001ff290f490f44d8cdad3df1e807f07f066df07f07f8cb1d2df90f90fcbb20001ff290f0b90fcd4d8990df9d3df3e890f90f990df0e8341df162df4dededf48c60001ff48060001ff0b8f3df241df3bcb4dededf23bd9f42f4d42f760001ff42f6d4b8cfc0001ff110001ff27f3df42f2c6b8c4dcb2cb6bdb513df4d74adfd0fad0bad4dad3ad4d4b9d0b0bad1f0001ffad3adb9fadc93dfad141df4574f91f083dfd2f3d2f999df91f391f8cd378edf7de9f91f8830901ef91f8041df45353d2f8630df3352f8894f8cb4cb920001ff90f91f394fd2f8cd4d3df0e807f94f07f066df07f07f8062df790df91f43b3b8c6f0b5f0001ffcbcb790df42f91fe20001ff42fd2f3b242f42f790df4bbcfb00001ff4f3df42f2c6b94f790dfcbcb6bf31df413df790dfad91f3ad790dfd0fad6d4bc6f9d0b0b36f0001ffad3ad0b560001ff893dfadf52dffbc20001ffc6f0b2f3dfe31df4e2df1195595773df7d22f11b0f14119c1d52df3e2df98fdb20f85f730001ff93c3df9122e2df6b6b2db20f28c85f26bd30001ffdbcb3df6b6d4b8c6b6bdb5d6b 52))) (by decide +kernel)
-def ZfO : List Zj := Zm Ze 256 9 [0x408145c24101a,0x408148824101a,0x4083824101a,0x4083424101a,0x4082c1424101a,0x46c081424101a,0x420081424101a,0x47c081424101a,0x474081424101a,0x4081618101a,0x4081624101a,0x4081554101a,0x408161c0c101a,0x40816680c101a,0x408158c0c101a]
+lemma ZoJ : Zc Zf ZfN := capStepP ZoI (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 451 (unW 0x3cbb9141ef9141ef7700f0bbb20001ff0bb0bb00d00d50f404c933df2b02b2b040bb4df03cbb032dfbb7700fbbbbb20001ff1bb5bb00d10d50f404c833df2b0e4040bbbb0e402a0df0c1df7700ffd1d3edf72f04c60001ff04060001ff52b753df0b1a0df11e700fbbbd1d3edf1072fe40001ff81f41150f760001ff50f4114c0fc0001fff6f110001ff2b2b4653df451f000b1bb0b0b4bb03c11e700f472dfc0f16a9df1072f581f411c0f5c0f4114cc0f5c0f152b2b41f0001ff450c0f0b960001ff0b0b4bf2df080a0df7700f0698f72ffd2dfe6f08f8df72f572f60f404c02b6eddf57eddf72f2b4000bfefdf0b0b72f0b0b04241eff90df7700f06560e6f0d60f4055b1f400e0b01541efbb9141ef9141ef7700f0bb920001ffbb0e6f0d60f404c333df2b02b400ebb4df08fb1df7700ffdc40df72f0104ecf55f0001ff0b8bb1e700fbbbdc40df6b472fe20001ff0e6f1144c40df14c6b3d0001fff6fb00001ff2b353df451f06b0bc40dfbb0bbb0b0b08e90df1e700f372df75fc40df60f472f50c40df60f160f4320df14cecf1e52b6f0001ff45050b560001ff0b7f2df0b0b08eb1df7700ffd5c72fc20001ffecf5153df8d90df77342df000f016b6b66b6b66b2b9b2bc0f6c0f60f6d2df2b78fe6f543f4e00b0b4b0b008cb1df7242df00ffd6b103fb8f730001ff9b223df9b08177142df000f016b16b03f1081fe6fb8f10d30001ff12bb13df011e06b0b10b00 67))) (by decide +kernel)
+def ZfO : List Zi := Zl Ze 256 9 (unB 51 0x1020563030406a040b3406080d408161c0c101a008102aa82034010205890406802040b0c080d474081424101a8f81028482035080205090406a36040a12080d4082c1424101a008106848203401020e090406a040a4412080d408145c24101a 15)
+def ZoK : List Nat := [3766,3707,2633,2811,333,332,15705681,3323,1024,1852,3709,2980]
 set_option maxHeartbeats 0 in
-lemma Znx : Zd Zg ZfO := capStep Zz (Zl 284 887 0 (Zb Zh 390 (unW 0xcb3d2df90f455cbcdc20001ff390f6d4b490f90f41890f880adfde3df890f8124812cb4d2df90f4cbc20001ff290f9c46d4b0e8ce3df0e83ce69df427adf8cb5d2df90f4cbc20001ff290f6d4b90f418be3df890f8140e5df813bf13df33b23b3b3db3d4e832ae3df0e320e82232db2883b533b23b3b3db3d4e83990e390e82232db2883bd13df23b23b3b0bdb3dd3f4e8229e3df0b20b20e8220b2db288b41df4221fc83df44d44d0b8cd429d88428a41df700001ff28dcc320001ff0b4d0b4d30f0b74f88b90df8e3df9d0b29d30f880b230f8941df800001ff2fb8d0bcc57f0b4d0b4d0b0b82b773df22f0b20b0c0b81f841dfa00001ff2fbcc0bcc27f0b4d0b4d94f0b0b894f76f9d0b29d20b17f0b2741df3b5262dfa00001ff23be7f3bdbcd4ddb4db4f0a0001ff8110001ff55d0001ff720001ff2dcc0b28f0001ff7bf20f293df2641df3bd00001ff23b0e4d35f42f4d42f2310001ff27afd20001ff24d21cfb5f22c50001ff22f0001ff24d4d2cb2db713dfd0fdbd0f4d4d0bad4d4dadd0fdb4c0b0b4d0b4dcd3df0badd0fdb0b29f4d4d483dfad541df49b0b2683df40b44d8630df0b0b52f0e8441dff00001ff50b271f0e0b4d8a90df0b673df0e0b3d1e8 57))) (by decide +kernel)
-def ZfP : List Zj := Zm Ze 256 9 [0x40815a80c101a,0x40838dc0c101a,0x40834dc0c101a,0x4082c14dc0c101a,0x40815200c101a,0x40814a80c101a,0x40838880c101a,0x40834880c101a,0x4082c14880c101a,0x4082c480c101a,0x4082c380c101a,0x46c08380c101a,0x42008380c101a,0x47408380c101a,0x46c09880c101a]
+lemma ZoL : Zc Zf ZfO := capStepP ZoK (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 525 (unW 0x3cbb232dfbb7700f066bb0dcc20001ff5bb00d00d0bbbb001bb04c4cc4fc43df2b4bb0040f2e08bb332dfbb7700f0bbdcc20001ff1bb0e00d00d60f4004cb43df2b440040fdc8df01d9df08bb432dfbb7700f04bbbdcc20001ff60f160fbb00d00d60fbb0e04c43fa43df4b2b4bb0040f0e03c17700fe72df2e1dc0e160f0e144114c11943df5512b10e4115911443c17700f611011dc0119e9df0e144014c109b5002b04401050e0403c17700fc72df11011dc01196f0e144014c10843df5002b04401050e0403caa0df7700f00e4f72fbe2df01008f8df572f472f04c40f40f00572f2b40e072f03c9a0df7700f700001ff1f0f4d320001ff015150f598f0e44c743df550550f2b445050f43c8a0df7700f800001ff15cf0f54d390001ff01514b5544b56d2df43f5053554b3c7a0df7700fa00001ff15c4d54dc7f01510bf5540bf4c430df550502b518fabf5059f18f6a0df161c1df7700fa00001fffd119cf1dc100e10af0a0001ff44c110001ff65d0001ff720001ffdd4d502b8f0001ff950001ff03f1f2df05a0df17700fd00001ffbd114b0e1caf4114c1310001ff17d0001ffd20001ff9f6f116d0001ff8bf41c50001ff12f0001ff90e1bb43c17700f672df2e1540e14c117c550e1b33df54115650001ff59f113e2df43c4a0df7700f0abdc505e2df0500d00d405b1f5b1f835dfb1f4b1fb1f003c3a0df7700ff00001ff6dc5105f5500d10d4055d2df551e400 67))) (by decide +kernel)
+def ZfP : List Zi := Zl Ze 256 9 (unB 59 0x11b02620304068023a041c06080d0042008380c101a008d8107018203401020b0e03040680204162406080d4082c14880c101a00810691018203401020e22030406802040a5406080d0040815200c101a8105829b818203401020d37030406802041c6e06080d0040815a80c101a 15)
+def ZoM : List Nat := [3707,3766,2633,462,15705681,1503,1024,2811,3709,1852,2980,3323]
 set_option maxHeartbeats 0 in
-lemma Zny : Zd Zg ZfP := capStep Zz (Zl 284 887 0 (Zb Zh 323 (unW 0x451df423df350b3df1af94f30b30b94f1af6c7d337d3317f38b351df41f3ca3df79f890df0b91f3ad41f337d79f0e38b79f0b251df323df34c0b0001ff6c0b3ad0b6c3dd173df0e36c39d8b151df223df39b96f1af0b3ad0b1af6c7d337d3317f38bdb5962df123dfd0f3c0fc0f6d4bc0f4bdb79f41fadc0f51cf720001ffcc1cf38bc0f50faa3df8bdb5762df520001ffd0fdbdb3a0df000001ffc0f51cf820001ff4cbcf8b0001ffb40001ffc0fedfc0001ff653dfc0f662dfa30df2d3d93df80d352f051df8ca30df2cfb4c2c2c84f2c4b21ff73df8c0e2c52f42f6ba30df6bf41df41fa30df3f93df0e34b0b3a30df0e352fad38be41df56c2df49bfb9b830df9b335f6d4b4fd34f418683df885f939898194412d41df452cf33d93df34b0b31822f338381331562df760dfa20001ff490f87af12fd5f07fcb8c760df2a20001ffcb8c8ccb8c4bcbcb8c0f3df2c5d6bd5fd5f760df07f42f6bc41df41f760dfd0f9b344f41f4bfde00001ff41ffe3df760df386f8bd5fd5f27adf07fad8bcb2d2df90f4cbe20001ff14390f6d4bd3f8841e8ee3df0e83c844990df0e8 52))) (by decide +kernel)
-def ZfQ : List Zj := Zm Ze 256 9 [0x4082c340c101a,0x46c08340c101a,0x42008340c101a,0x47408340c101a,0x4e4082c140c101a,0x46c082c140c101a,0x450082c140c101a,0x420082c140c101a,0x534082c140c101a,0x474082c140c101a,0xf0082c140c101a,0x46c2c140c101a,0x4202c140c101a,0x4094c140c101a,0x40a64140c101a]
+lemma ZoN : Zc Zf ZfP := capStepP ZoM (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 502 (unW 0x83b0df7700f382df16b66bf03df230df0bf560f5050bf230df4c630df5505052babf5018f82b0df7700f00b03df81fc9f60f572f5004c02b2b0581f52b2b000b0b00b0b81f0b0b081b0df7700f282df16b7c6b0b0001ff34f60f504534f5d1f0d2df5053550b0b00b80b0df7700f182df16bab6bacf230df60f5045230df4c530df5505052babf5018f8168c1df7700f082dffd5e16b181f0414c6b66d0001ff720001ff4d6d0001ff5012b6b73f0b903df00b8166c1df7700f520001fffd116b181fc9f000001ff14c6b66d0001ff820001ff7c3d0001ff8b0001ffb40001ff12b6b42f0bfc0001ff5b2df10b85c1df700ffdc9fdd81f0cf2df0d4ed5b1f0b8fa0df7700f0bd4bc9f05c7c00b9f00d10d6be4fed2df051f6b51fc9fb1f006b0bc9f0b0b08ea0df7700f0c9f0ef2df0500d10d60f5500e5b1f000e0b03cda0df6522df7700f0ab5cab0dcab5caf00d00d0a2f19f0015e2df0b8f9b09b2b49b002b2b000b000b0b08ca0df7700f075f6dc5c4f1c4fcf2df00d00d60f50e04c43f502b45002b00b00b0b00b84c1dfe441ef700ffdc9fa20001ff81f0bb0d47d0001ff77f2b2bbb4df8bbe441efe441ef7700f0bd4bc9f0a20001ffbb00bb00d10d6bbbbb04c6bf43dff6f02b2b02b2b06be3fc9fbb4df008ba0dfe441efe441ef7700f0c9f0ab029f00d10d60fa2fe00001ff04ce43dfc9f02b2b02b2b0e3fbb4df003cbb132dfbb7700f0bbdce20001ff005bb00d00d96f44001404cd43df2b44002b2b1e0400 69))) (by decide +kernel)
+def ZfQ : List Zi := Zl Ze 256 9 (unB 59 0x102990503040680204a60a06080d004202c140c101a008d858281820343c020b05030406a3a04160a06080d534082c140c101a84010582818203514020b05030406a3604160a06080d4e4082c140c101a008e810681820340108020d03040680236041a06080d004082c340c101a 15)
+def ZoO : List Nat := [3707,3766,2633,2980,15705681,332,1373,2186,1674,3323,3709,2811]
 set_option maxHeartbeats 0 in
-lemma Znz : Zd Zg ZfQ := capStep Zz (Zl 284 887 0 (Zb Zh 241 (unW 0x3bb23df31ab3b334b34b3b3893393313313b5d42dfa23df21ab93f3bdb6d4bdb4b3b485cc0001ff0bf9cc0001ff315c3df72f10e5df951dffde62df923df293ff2f0d84f03f2bf0f0d22f97f10d0c0d153df851dffdd62df823df293fcce1f94f84f000001ff94f0eabd04df11f9f7d41ef93f37b9df3db3e6fdf7d98f398f472dfe6fdfc0f79f890df91f8014df3372dfc0f3a0dfc73dff04df12f272dfc0f47f6c373df31172dfabc0f6b0001ff0d073df072dfc0f96f1afabab317f910001ff99fabc0f910001ff72fc04df72f953df751df8c21b0001ff8c4b8c4b30f890dfd1f91f083df42f8c2c6bb04df8c8c6b890df8c651df723df2c8dba0001ff2c4b2c4b6cf2f2c42f2cdd22fb5f6b2c6c2c053df6c551df623df2ccba0001ff1af4b1af4b94f1af77f8c42f94f2e5d6b17f263df6b1af3b5b62df523df23bc0fc0f6d4bc0f4b3b8c42f52d0001ffb20001ffcc2d0001ff2c6b20fb3f6bc0f 44))) (by decide +kernel)
-def ZfR : List Zj := Zm Ze 256 9 [0x4092c140c101a,0x5cc08140c101a,0x4d808140c101a,0x46cf408140c101a,0x4f408140c101a,0x4e408140c101a,0x5d008140c101a,0xc4046c08140c101a,0x44c08140c101a,0x4b408140c101a,0xc4042008140c101a,0x48c08140c101a,0x47c08140c101a,0x2f80408140c1019,0x42008140c581a]
+lemma ZoP : Zc Zf ZfQ := capStepP ZoO (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 381 (unW 0x817700fa82dffd1c4fc4f0c4f1c4f1dc101e153f044c9b559b5502b40f50b50b0b0816ca1df7700f982dffd1bdbd0bd189f1dc101e153f044c6cc0001ff530001ff9bcc0001ff502b40f0b423df0b38f0b0b0a5f0b88b0dfa2fdc1df7700f882df189f56fdced4bb9f76f53f4b384fed43fe90001ff0ed3ed0b2df4b87b0dfa2fcc1df7700f782df189f4ddc45f0bfb9f000001ff53f0bf4c02f02fedc63df02b40f01eb7fc641efc641ef89f1619dffd1fd1bbd1bd1dcedffd60f1b4c8af58affd669df5c4f1b2b40f0b8af0b0bfdbd1b83d1df700fdcedf1c9f72f440ff63df50b8e441ef2d1df700ffd53f1c9f53fbd2df40fe63df77f81d1df700f8af15b0001ff34f2d2df500b80d1df700ffded16b0001ffedfc2df8fc1df700f8af1acf230df02f02f5abf8910001ffec1df700ffd02f1910001ff38fb63df38f8b2df86b0df7700f001b0001ffbd010150fc9f35f72ffd2df004c40f40f00a63dff6f40f000b0b00bc9f085b0df7700f682df1f0fbdba0001ff51f151f14b34f56f044b3d1f43f8bf051f351ffa2df0b0b4b34f84b0df7700f582df14dbdba0001ff230df1230df10bf230df7a0001ff040bf4c730df730df51f0730df0f6f40fabf1c2df0230df816ac1df7700f482dffd6e153f044c62d0001ffb20001ff4d2d0001ff51f0f6f40f03f0b33f01 62))) (by decide +kernel)
+def ZfR : List Zi := Zl Ze 256 9 (unB 64 0x42008140c581a02f80408140c101900047c08140c101a00048c08140c101ac4042008140c101a0004b408140c101a00044c08140c101ac4046c08140c101a0005d008140c101a0004e408140c101a0004f408140c101a046cf408140c101a0004d808140c101a0005cc08140c101a0004092c140c101a 15)
+def ZoQ : List Nat := [3766,3707,332,2811,333,15705681,2633,2980,3323,2186,3709,1292]
 set_option maxHeartbeats 0 in
-lemma ZnA : Zd Zg ZfR := capStep Zz (Zl 284 887 0 (Zb Zh 359 (unW 0xd61df033df559d50f9db80df81f7d78edf7d81fd2f2b81fb0f81f94f08f050001ff1e123b0e123b3b00fdb3d0e123b3b1e41e1c14dfce100f2e1661dff23df348deb3df34b34b30f3861f0e874f88b90df97d317d30f83130f8fb561df55e1df438abe7fa0f6d4bdd4b35f432f4803f8183df4499b31b14df0e414c30001ff361df372f2d6c3df6c3d0b39c122fcdcdf261df139ddcb3df34b34b30b3839c7d9c17d19c1161df50f1dfe23df31ab93f21f6d4bdd4be4ffb940001ff0b4885f9399319bc3df72f1f30001fff51df372f2d5c3df1af3d0b2bce01ef8001efe51df1366ffdab3df34b34b94f30b3894f9c7d9c17d19c11d51df5902dfd23df166f9c3b93fa0f6d4b2d4be4f293df48972f33c814dfa0ff6f260dfe43dfc51df9bb02dfc23df31ab93fa0f6d4b2d4b36ffb193df0b4839fbf3166fac3df72f1c02df3ab1b3df1af0b66f317fb51df13fda0f7b3df34b34ba8edf3861f889c7d9c61f7d189c61fa8edfa51df13dda0f6b3df34b34b2901ef3861f889c7d9c61f7d19c61f13b5742df428ab3b2cfdb6d4bdb4b3b4485549414df31441 52))) (by decide +kernel)
-def ZfS : List Zj := Zm Ze 256 9 [0x42008140d241a,0x42008140c241a,0x408145c241a,0x4200814241a,0x4200814dc0c1a,0x40814cc0c1a,0x408145c0c1a,0x42008380c1a,0x42008980c1a,0x42008340c1a,0x450082c140c1a,0x420082c140c1a,0x4202c140c1a,0x4204c08140c1a,0x45008140c1a]
+lemma ZoR : Zc Zf ZfR := capStepP ZoQ (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 505 (unW 0x8cc0df1e77aff82df4c43f43f1b61b62b52b43f73f5540df5b1f540f6eddf506c60f360f5050bf43f860001ff050001ff00a8f0a8f01b111041ef0e01b0100108cf1e01b11b2e047f047f04c4cc4f00b73df0e02b040fee03c5c0df7700fe82df1b11b01bf0f1bd13df015150f560f4014198f0e44c1b9b550550f2b40f41b5050f45c4c0df6441df7700f05419cff3f01d1f0caf0c5f0176f00e2df04c09bab0070f2b40f2e0c30001ff2c0df700f138fdd523df34f1550043fb3cdf4b81c0df7700f01b11b9b1bd1f1bb13df01504b51b51b004bb8f5c4f80f500502b40fbd004b80c0df6f41df7700fd82df50189fe4f01d1f14af5c940001ff504b8f359b9b509b2b40fa23df38f0f30001ffeb0df700f138fdd423df230df154c3b401ef76fdf8db0df7700f01b11b7cf1ba2f1b913df01500bf51b51b000bf4c4cc4f80f500502b40fbd0e08cb0df6861df7700fc82df07cfbd0189ff3f01dd14af1f2df044c9b38f50773df2b40ff3f590001ffa20dfda2df8bb0dfaba61df7700fb82df50189ff3f01dd15cf5c0f2df5044c4c59bdc0001ff507cf2b40f923df38f08b61df700f502f013df230df5b8f7cf518fabf8ab0df7700f01b11ba2f1bf3f1b613df015078f540e04c80f500502b0e078f89b0df7700f01b11bd1f1bf3f1b513df01501ffdf540e04c80f500502b40f0e08166a1df7700f0fd160f60f160f160f153f153f011010e04c6609b373df002b40f0e0 67))) (by decide +kernel)
+def ZfS : List Zi := Zl Ze 256 9 (unB 51 0x11402050306a1026040a060d004202c140c1a840105828183514020b05030680210041a060d0042008980c1a0084010701834010205170306802040a66060d4200814dc0c1a0084010284834010205170906a10040a06120d42008140d241a 15)
+def ZoS : List Nat := [3766,2633,3707,1373,2421,64,15647427,2811,3259,2980,2438,3709]
 set_option maxHeartbeats 0 in
-lemma ZnB : Zd Zg ZfS := capStep Zz (Zl 284 887 0 (Zb Zh 421 (unW 0xe71dfe33df39372f9c332b21fd6f3993d8fd6f2bbf0001ff0b3930b12f0b2bf0f3163df1a0dfd6f12f0ba00001ff52f1dfd33df85f97d7d32f7dab2dab93fdd9b0f6c9b6c67ffbd40001ff9d481ffba14df1b71df4cb72dfc33df2b8d93f2b4c0c0da0f0ca2f35f0c2bd1f9b0d740001fffb0001ff5e0001ffa2f0c2bb63dfc04df753dfa2f0c1f3dfd43dfa71df4ca72dfb33df2b7d93f4c2da2f5cc0cb0f6c35f6c350001ff9cf3f0001ff481fab063df814df1971df4c972dfa33df2b3ab0dab93f4c8d51a0df4c35fd6f550001ff12f0bd04df72f853df871df933df2c52b524f2c2e6c2ba0f9b2ca40001ffdcf8e0001ff6c6c2bf0f5df53df0e6c0f3dfc43df771df833df3fcdf7d97d549f0e6c7d6c6c12fabf9d555df7d97d9d6c12f9d0cf0f7de53df6c6c12f9d671df733df7d57d5f90001ff0e6c0ce2f9d7d9d7d9e0001ff9d6c6c9d0cf0f7d5c53df6c6cfe3df9d571df633df353d53d36f3df3d3990e393e8a90df2e83d434a90df40e8471df533df35cb5690df33f3df690df399c0e396e8cb434290df488371df45512f9b2b9b7d12f7df2fb0f6c8d12f4d3df4d5f07f81f1171df433df2bfb9b2b59b2b50c9d50c9dc2f0c8e3df9d81f9d81ff80df81f2bd1f9d200001fff80df0c9d3df81f071df333df0b53d53d0b53d0bc7f8e3df0e0b3d0e8a90df883d90f0b90fa90df3d0e8f61df233df9d550f9d9d74adf2b81f9d81f9d81ff80df81f97d81f81f7d81fb0f81fc60001ff81fee3df1e61df133df55d3df99d81f52f7d97dd2f2b81f7d81fb0f81f12f12f1 72))) (by decide +kernel)
-def ZfT : List Zj := Zm Ze 256 9 [0x4742008140c1a,0xc4042008140c1a,0x228042008140c1a,0xf0042008140c1a,0x4081c142410d6,0x4081c480c10d6,0x4081c380c10d6,0x4081c340c10d6,0x4202c1c140c10d6,0x450081c140c10d6,0x450081c140cd6,0x4081c340c241056,0x4081c38241056,0x4081c34241056,0x4082c1c14241056]
+lemma ZoT : Zc Zf ZfS := capStepP ZoS (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 593 (unW 0x8dd0df47f47f7afd92df4c59b669df553f38f80f553f53e4f352f59b35a90001ff33bf0001ff540f1e577f5384f50b0c2df77f377f58a00001ff6151df47f47f7afc92dfb8f355c5f502fdd02f6bd1f6b52f9b034fab3b90001ff5cd40001ff540f055c973df00b8ad0df7cad1df7afb92df4c3f0f37c352fedf3f3f5fcaf3335fab40fed740001fffb0001ff5e0001fff5f33ac2dfb63df6b2dff5f3053dfca2df89d0df47f47f7c9d1df7afa92df4c8af357c52fddf5f64d3034fcaf3350001ff40fdb0001ff3f0001ff0502f0b0bfb2df773df088d0df47f47f7c8d1df7af992df4cfd3502fed02f53f7c52ff0fdc53f653f77f7ccaf3550001ff40f81f53f77f5c63df0b0b53f38f7b2df87d0df47f47f7af892df4c36b6bd3609ff6f51f34f334f34f36b3f3fab40f51fa40001ff9b0001ff8e0001ff34f336b84f730df0beb2df34f34f3f43dfba2df86d0df47f47f7af792df4c59b1b564a0001ff1b334f35530df337f0001ff540f1e534f77f5384f50bdb2df77f377f585d0df47f47f7af692df4c561b56f90001ff1b334f3336f540f0e59e0001ff534f34f5384f50b0b6bb2df34f3e43df53c4d0df47f47f7af592df1b553f61b0640553df44c51b9b9b553f552f00d48e9df04400e40040f0448d1b050b1e04083d0df47f47f7af492df1b553f60640253df44c59b80f553f552f00d4044040040f04bb050b2e082d0df47f47f7af04c1b6652f77fab01bab1b40f040f77f056f00d00df0f40f77f333df0e3fe3f1c5dfbb4df00cf31ef0d0df47f47f777af392df4c55cab1b56ab1b36352f563506f3743df1e5540df531b35f50b200001ff540df3833df53cfc0df47f47f777af292df1b553f61b4644644c51b370001ff743df553f552f40d4e48d1bbb50bbb2e4cf31efec0df47f47f777af192df4c51b61b73f52f556a9df30b1f540f0e5540df59b2e5051b0bc60001ff5d43df08dc0df47f47f7af092df4c1b6433df52f0e5b1f5056c60f360f0e5050b77f77f0 91))) (by decide +kernel)
+def ZfT : List Zi := Zl Ze 256 9 (unB 59 0x1020b0705090415802040e1a12082b004081c382410568103868184820ac01140207050335a28040e0a06086b4202c1c140c10d60081038681821ac0102070e030435802040e2406086b004081c142410d61e00840102818348a0108020503068620210040a060d004742008140c1a 15)
+def ZoU : List Nat := [3323,3709,2468,194,333,2633,15705681,3707,3254,1024,2404,2550]
 set_option maxHeartbeats 0 in
-lemma ZnC : Zd Zg ZfT := capStep Zz (Zl 284 887 0 (Zb Zh 232 (unW 0x781df182df98fcaf1d0b660681df2230fcafcaf30f21d5216f229f6022caf0e44df059fcaf0bcaf1dbb0b16f0e0b60f00bda0df5b00beb581dfededf30f1d0bfa02d0001ff002c41ef2c41ef22ffcf22ff14dffcf4e0a00001ff11022f073df700001ff9f2dfe14df22fabf050230f0e06b6b5d0fc7b0e050e079f08b8bf4f0fc7b0eb06f2df0bc0e0e14df9f0001ff070f007b0e00bf0e030f22021e072b043df0e7d2b7d7d6c7d6c2b0e7d450001ff7d81f2b7d12b47d12f7d52b514df2bb0f6c2b6c2b12f0c74adf2b81f2b1d3f020001ff2b081df2bf33df7d58d7d52b45f2bb0f6c2b6ce7f2b0c0c2b9e3df2b81fd3f2bcdcdf2b1f6fd50dff43dff71df47df0f7d7d2db04df7d6c7d6c7d98edf7d9d7d78edf7d81f47d198edf9d 36))) (by decide +kernel)
-def ZfU : List Zj := Zm Ze 256 9 [0x4201c14241056,0x4081c17981056,0x4081c16241056,0x4081c15541056,0x4201c380c1056,0x420081c340c1056,0x4201c340c1056,0x4202c1c140c1056,0x44c081c140c1056,0x4081c145c2456,0x420081c142456,0x4081c14cc0c56,0x4081c145c0c56,0x420081c380c56,0x420081c980c56]
+lemma ZoV : Zc Zf ZfT := capStepP ZoU (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 411 (unW 0x6e0df0e1dff4f7fdb2ffc51105e0df9cbcb7750f50fbd030f50fb2fb2f50f069f7f9650001ffbd1bd219b2f1da3df43cb2fcbcb7775f75f1b1b30f1bb2f59f5b2f1bfc55f7f0e5c4f1c4f21b2f41544e0dff4f77fdd3edf72f50f530001ffbd8b42d0001ff0820741ef0741ef1e4441ef6b669df2d669df2de73df30f669df0e28e9df2ac22acac58f4f7a00001ff6bfd002669dffc2df8700001ff4541ef7852dfd73dffc7f0001ff82cbcb776050f50f96b30f50f226b281f6b2d02d0e040e082cbcb776075f75f1b1b30f1b259f60f281f01b2d2d02d06af0040e082cbcb77552df275f75fb0f6b30f26b281f26b2d2dd73df2d9f0001ff21221223c2cbcb77530001ff050f50f1b1b30f1b2dc250f1b2d02d021e020cf31ef3777aff92df551b58af35034f531bbd3bd5c0f5c0f0450001ff5560f1b51b43f50bd1bc0fe441efe441ef83777af002b2b77f60f6b060473df60f6b36b034f0060f6b36b3c0f3c0f6a9df3043f0096f60fc0f020001ff3fd0df3777afe92df56f0f563dafbd3034f339cf33c0f3c0f0843df3596f343fb3cdf30c0f590001ff3ea2df8ed0df777af01b01b84f6b051bdd1ba63df034f005c0f5c0f60f556eddf5001b00c0f0 56))) (by decide +kernel)
+def ZfU : List Zi := Zl Ze 256 9 (unB 59 0x108020726031580210040e1c062b004081c145c0c560081038299818ac01080207050915802040e0a2e122b44c081c140c10568405838281820ac0108070d030415a10040e1a06082b004201c380c105600810382aa820ac01020705890415802040e0bcc082b004201c14241056 15)
+def ZoW : List Nat := [333,3707,3254,2633,15705681,2468,3323,3709,64,1397,1024,3070]
 set_option maxHeartbeats 0 in
-lemma ZnD : Zd Zg ZfU := capStep Zz (Zl 284 887 0 (Zb Zh 228 (unW 0x3fcdf22f1d16f31d22fbc0abdf1d31dbb555dfe1bdf1dbcbca3f31d16f31d8bbcbbe1bdf1dbcbca3fa81df531d330f16f30b3243043773ec41efbc2cf31d1e1bdf16f30be1bdf47bb22f1d16fbb1d22f524dfbb0abdf1dbb1dbb98edf1daa0df981df424df0b1dbb30f16f0b30f0b215f090f5b7724f1df98f1bc0b85f31d331282df8a0df22f1d5316b30f2c8a0df222f1d1d22f22f6b22f1de1bdf1d6b6bbc8a0df273df881df38a0df0b79f8a0df31d1d173df8b331de1bdf1d8b8b38b222cf3230f1d3316f0e30323037223230f1d3316f0e30323037223230f1d3316f0e303230370b220b30f22f1d1d22f22f20abdf1d98edf1d2 31))) (by decide +kernel)
-def ZfV : List Zj := Zm Ze 256 9 [0x420081c340c56,0x4200840140c56,0x4204c081c140c56,0x450081c140c56,0x4081c1424139e,0x4081c1424113a,0x4081c380c113a,0x4081c340c113a,0x4082c1c140c113a,0x420081c140d3a,0x81c340c241066,0x4081c145c241066,0x81c34241066,0x82c1c14241066,0x4b4081c14241066]
+lemma ZoX : Zc Zf ZfU := capStepP ZoW (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 394 (unW 0x79f79fcbcb2541ef2541ef4c6bfcf7f543fb0ffc5fc60f540ffcb0fac2d2db0f6af2d9bf2d79f79fcbcb2541ef2541ef4c6b5fcf7f5fc0b0f59f60f540fd7adffcb0fac2d2db0f6af2d9bf2d3c9e0dfcbcb77654c1b5f7f052f0d9e9df550040f5ac0ac00acac400c541efc541efcbcb77b0f54c1b0f7f052f0d60f540fac9bf9bf019bdf9bf9bf079f79fcbcb2541ef2541ef4c5fcf7f543f483df52f5fc5fc5fcac2d2d550df6af2dac2d3c8e0dfcbcb7766f54c1b5f7f552f0d500ac2acbb4acac4408351dff4f7fd06bb0f5b8f556b5081e1df4541ef7350dffc68af5058f58f1741ef1741ef7750f6b6b30f050f51f350df6b981ffcfc6b43f43f0fcfc4b4bbd0c0f4b4bc0f78f4b8f4f76bbd0b0f350df6b1d2dfbd87e0df1741ef1741ef7775f6b30f0350df59f60f581f05fcfc1bfc0d2df005fcd7adffcc0f0c0f05c0fc0f03c9cbcb7750f30f9dc560f050f4c1b55f7f552f5121941543c9cbcb7750f30f9dc59e9df050f4c1b50f7f052f512e0503c9cbcb7750f30f9dc59e9df050f4c1b50f7f052f512e05058f58f1741ef1741ef7750f530f09dc550ffcfc1b43f43f0fcfc4b0c0f4b4bc0f78f4b 54))) (by decide +kernel)
+def ZfV : List Zi := Zl Ze 256 9 (unB 59 0x12d020705090419804160e0a120833000081c342410668103828b84820cc02070d0309041980210040e0a069d4082c1c140c113a0081038681822740102070e03044e802040e0a12089d004081c1424139e008a010382818ad081302070503158021004200a062b00420081c340c56 15)
+def ZoY : List Nat := [333,3124,2988,2633,15705681,324,2811,3707,3323,3709,1024,1397]
 set_option maxHeartbeats 0 in
-lemma ZnE : Zd Zg ZfV := capStep Zz (Zl 284 887 0 (Zb Zh 246 (unW 0xae2df00e24df085f009e2df088f0ac1e0134dffcf00b573df0bb08c0df0e0e7f04c5e2df1b2acac0ac1b0501b0e0f24df22473df2acac0ddfb0c6f02ed0df05b00054df007e2dfd24df620b673df076e2df0e08c08c0e08dd1fdf08c08c0e1fdf02c00ededf0e005f001d16f122fc24df30abdf3bb31d1d11d1a3f482df98f0f0df1d3d3f031230f0f0df0f0df2c24df16f6b8c60a6f6b5d6b0f0df7b8c7b4c0f0df0bf1f316f1e30a6f338b37b37b220bbb16f20b6070e25b00b7220bbb16f20b6070e25b00b7b81df0e22f116f3bc330b0bc3085f22f22f1dbc1dbb22f1d1d22f32f30abdf1d31dbbe1bdf1d1a3f22f1d16f9b1d22fbc22f1dbc1dbc524dfe1bdf1dbcbca3f 33))) (by decide +kernel)
-def ZfW : List Zj := Zm Ze 256 9 [0x420081c14241066,0x47c081c14241066,0x4b4081c380c1066,0x420081c380c1066,0x4b4081e5c0c1066,0x4b4081c340c1066,0x420081c340c1066,0x4202c1c140c1066,0x47c081c140c1066,0x4081c145c2466,0x4081c145c0c66,0x450081c140c66,0x420081c140efe,0x4081c480d0412,0x4202c1c140d0412]
+lemma ZoZ : Zc Zf ZfV := capStepP ZoY (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 445 (unW 0x3cf4f7942df1b22d83df1b8f2d03c2cbcb77842df230f26f1bdc11b0e1201b27cdf08f2d2d093df669df251b2d4d2df2b28af52e50df221b19cf2cbcb777c442df104b2e1062127cdf008f112de83df02d03d2df0110d1f5c0bdecf0010110fa3df203cf4f7642dfc83df01b008f55d2df00cbcb1e7542df04b1102006a8df008f1f0f6bc7edf6b08f008f6b2d2d0140f40f00d7edf206bbd01d3edf0e08b206b79f79fcbcb2541ef2541ef4c6bfcf7f043fb83df2b52bffadf560f50fc6c08fac2d2dfc0fc2d06af2d9bf2d83e1dff4fe441effd8bfc596f25089cbcbe441efe441efbd6b50f8b8b6b96c08f4c6bb83dff7f0f6f096f196f040e08b0e087ccbcbe441efe441ef8b59f60f56c6a01ef008f4c1b5f7f0501040e040e03c9cbcb779dc56c08f4c1b5f7f02b51042e0503c9cbcb779dc56c08f4c1b5f7f02b51042e0508ae0dfcbcb4441ef4441ef4c6b0e43f0f7f530fb0f2b52bdc59e9df540f81f6c08fac2acb0f5acac579f79ff4f2541efb8f43ffc43ffc6b2bb0ffc5ac2dac2d79f79fcbcb2541ef2541ef4c6b43ffcfc43fc5f2b52bffadffc5fc60f540fd7adffc08fac2d2d06af2d9bf2d79f79fcbcb2541ef2541ef4c6b43f43fbdfc6bf7fabfc43ff6fb0f43ffcb0ffcb0f6b483df40fd7adffc6c08facacbd2d2db0fb0f2d9bf2d 61))) (by decide +kernel)
+def ZfW : List Zi := Zl Ze 256 9 (unB 59 0x1080b0705034104802040e2406820900420081c140efe008a010382818cc01020705170319802040e0a2e123347c081c140c10668405838281820cd0802070d030419a5a040e1a0608334b4081e5c0c10668401038701820cd2d02070e030419a3e040e0a120833420081c14241066 15)
+def Zpa : List Nat := [1373,3124,3707,1821,15705681,2811,2468,3323,194,1284,3319,2178]
 set_option maxHeartbeats 0 in
-lemma ZnF : Zd Zg ZfW := capStep Zz (Zl 284 887 0 (Zb Zh 151 (unW 0x882df9e0001ffe9f710001ff0e0aa1f070f007b934dfb73df0acb0001ff031d111b33bb1d11d1a3f0fb41effb41ef85f1fcffcfd1fdf9fcf0e0fcf0fcf2e075f75fe1fdf88fe1fdf0e1fdf085f198adf998adf5e0770075f75f088f50e085f00b334df3e07703f2df00234df0074f85f3130f7310001ff2f2df98f134df0da73df11f2df66b0f24dfca21ef1d973df6b0f2df60e24df85f0585f0ee2df8bfcf1d873df8b585f0ce2df00034df074f85fbb030f7be2df09b2f24df0fcf1d773df2 25))) (by decide +kernel)
-def ZfX : List Zj := Zm Ze 256 9 [0x534081c150412,0x4201c380c5812,0x420081c340c5812,0x40840140c5812,0x40b00140c5812,0x4202c1c140c5812,0x4081c14a85812,0x4081c38885812,0x4081c34885812,0x4082c1c14885812,0x474081c385812,0x474081c345812,0x48c081c145812,0x4081c140ce811,0x4081c980d2412]
+lemma Zpb : Zc Zf ZfW := capStepP Zpa (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 320 (unW 0x87e1df4541ef77fd53f9e0001ff13f72f7eddf13f43f710001ffb7adfac82cbcb1e775f75fbd13f30f0b91f91f213f213f72f7b81fd9f212214c4c13f893dfad2df27bacaccb0001ff279f79fcbcb2541ef2541efb8f11b1bfc26f000b0b4b1b352f5ffadf591f1b51b2bfcacacc4ffc0fc0b00b2d9bf830741ef0741ef1e1441efb8f0669df669dfc7edf9b0b669df0e391f669df3669dfac2ac33acac53c2cbcb77c141efc141ef1bd7edf26f1b0b1bd7edf2d7edf291fb8f08e9df1b08e9df1b21b2002ac0ac00acac4003c2cbcb77c141efc141ef1b226f1b0b1b60e291fb8f151b293df200ac2ac24acac4403cf4f7252df1b020b0b193df11b198fb8f5050f48310001ff4541ef7152dffd53f093df39d2df08f4f7052df100b16221efe83dfb021effc8d2df08f4f7f42df10b0b16221efd83dfb8f08f4f761b0b0b1bb8f08f4f7d42df1b00b1b669dffc7d2df08f4f761b0b0b1bb8f03cf4f7b42df1b020b0bf83df198fb8f5050f43cf4f7a42df1b2ab00be83df1669dffc6d2df0 48))) (by decide +kernel)
+def ZfX : List Zi := Zl Ze 256 9 (unB 59 0x1020726034904802040e0a0674088048c081c145812008e8103868b024011d02070e1604a04160e0a442c09004081c3488581200810387110b024010207052a1604a10160e0a062c090040b00140c581200810802818b0250802070d031604802100e1c062c0900534081c150412 15)
+def Zpc : List Nat := [1373,3124,2633,1951,2988,15705681,1024,2144,3323,3319,1462,3707]
 set_option maxHeartbeats 0 in
-lemma ZnG : Zd Zg ZfX := capStep Zz (Zl 284 887 0 (Zb Zh 275 (unW 0xeb03a1f0e0a6f012f007b9337bcb0cb089fcb0505b20f05b00e7e2f77a1f2e70cb051c7fcb00577cb019f024df89f283dfcb5b0344df7701cb030001ff07e1df074f374f74f70a1fb9adfe7f0d2f0d2f2cf5e03e9f183df0691df074f91fa1fd9adf91fd2f05fd2f74f91fbc91fbc0e5cbc05fe9f91f083df5c591df0391fa1fd9adf91fbcebebf1f3391f33a82df140df091f37491df140df140dfb34df005f05fa1f05fd2f5c5c6b140dff73df140df6b391df140df091f33a1f33ebebe30df0e30e088fb34df0e03a1fd2f3e03e73df70982df6b0df91fe9fe6fdf451dcb4cb0b0b91f34a1fd2f60b4100f60f8331cb94fcbbbbb91f344d2f2bb9c100fbb8331cb06b0df05fe9f1b1d2d3dfa3f291dfbb6b0dfbb91f3bba1f6b0dfbb8b4b0df5d0001ff7b0df0b30e1d8b0074f74adf7a1f74adf0d2f0d2f0e00be9fc73df0 41))) (by decide +kernel)
-def ZfY : List Zj := Zm Ze 256 9 [0x420081c340d2412,0x40840140d2412,0x4202c1c140d2412,0x420081c340c2412,0x40840140c2412,0x4202c1c140c2412,0x4c081c140c2412,0x408145cc02412,0x40814c02412,0x40814ec2412,0x4081c15902412,0x4081c15202412,0x4081c156c2412,0x4081c145ca82412,0x4081c14a82412]
+lemma Zpd : Zc Zf ZfX := capStepP Zpc (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 510 (unW 0x82cbcb1e74b30f0b24b491f572f578f6c21578f578f510214b0e504bbb820bbdf4430f40b448684dc403f491f0e43c43c472f36f81f0e46c446c48424ba8f4bbb460370001ff454f4462f62f6449e9dfbb24b1a0001fff73df41e2df0e42a3df4420bb030001ff2641df2cbcb7798f98f598f98f406c30f0b9cf26c26cdc291f1e20e0acac57eddf0e2df085f0dfcbcb776b298f98fbd72f6b0b0b6ccf9df0b0b72f6c8b6c98f72f8b72f91f91f0e408b6b8b7eddf72ffd2dff6f084f0dfcbcb772572f0b0b6ccf9df0b0b72f8b91f408b5572f504241ef9e1dff4f7fd8b272f06c4acb1fb1f4241ef3f0dfcbcb774b4bbd6b30f0b4b8b91f91f4a93df28b72f8b4b6c6c8b6c4408bac6b4b0eb1fed2df8bb1fb1f04241ef2f0dfcbcb7775f30f0b8b91f1b21b72f506c6c55408bac50eb1f50eb1f03c2cbcb5341ef2774b4b1b226f1b30f0b1ba93df22dc291f4b54b6c6c21b21b0022acac51b4b0e2bdd2df2bacac42b2b088e1df4541ef77b50df72f7eddfdcedf04b43f6fc8bb00f01e74b0bf0bbbdc591f572f006c6c151e02bacac4bf7f052f40f40f0acac008bbcbcb1e74b0bf0bbbdc591f572f0e06c351e04b1e08f4f776b4bbb0b2b50df6221ef8b7eddf3fc133df2d81f0df1741ef1741ef1e775f6b30f5b50dff6edf572f506cb50dfc0f5c0f0a50dfc0fac5d0001ff540df5fc5fcc0ffcfc082e441efe441efcbcb776a9df298f98f6a9df81f81f46a9df6c30f0b6a9df26c26cdc291f006a9df57eddfbd2dfac0 69))) (by decide +kernel)
+def ZfY : List Zi := Zl Ze 256 9 (unB 59 0x10207052a0904a040e0a2e541209004081c156c241200810382a4048240102070564090480002040a761209000040814c024120081028b980482413020705030904a10160e0a0612090040840140c2412840103868184825080b070503490480204200a069209420081c340d2412 15)
+def Zpe : List Nat := [3644,1113,1024,3771,324,3673,15705681,3071,3319,3323,1332,16179777]
 set_option maxHeartbeats 0 in
-lemma ZnH : Zd Zg ZfY := capStep Zz (Zl 284 887 0 (Zb Zh 237 (unW 0x9c2df0088f054df0e0bb0c3f3e00b683df7008c2dfa0f0bae0001ffbd3df00f91dfe44df0b6070b0b25b00b215f0b722e91dfd44df2cf0b600b25b00b0b70b0b72d91dfc44df0b600b25b00b0b70b0b72c91df8b41ef2a25a0ba44dfa220b2cd23e8220b20b22e8b91dfad2df252525f0b744df25f220b215f23e8220b20b22e8a91df9d2df50b244f0e0b25f815f8334df0b0b3e80e074adf0e0bb0a0e09003d1fdf93f0b0b03991dfd82dfededf0d8d3df1dcbcbbb74adf244bb424bb3bb4100fbb84231891df0cb0ededfa02c01d7d3dfa3fc82df91fd3f51dcbcbbbbb34d2f2bb149c112fbb8331cb02cd3f1d5d3dfa3f 31))) (by decide +kernel)
-def ZfZ : List Zj := Zm Ze 256 9 [0x4081c385c2412,0x4081c345c2412,0x4082c1c145c2412,0x4081c38882412,0x4081c34882412,0x420081c382412,0x47c081c382412,0x474081c382412,0x420081c982412,0x47c081f042412,0x420081c342412,0x47c081c342412,0x474081c342412,0x4200840142412,0x40840142412]
+lemma Zpf : Zc Zf ZfY := capStepP Zpe (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 420 (unW 0x3c2cbcb822df2226f0bfa3df0e2a5f52100163f263f0063f55e2df4063f03cf4f722dff3f5ae0001ffa33df223cef0dfcbcb13f0bda3df5a5f124510b00b0163f563f0063f54063f03cdf0dfcbcb75f13f30f0bca3dfdc5a5f1210b00b0163f63f56cd9f6ce6f6c63f63f56c6c4554063f6c3ccf0dfcbcb75f13f30f0bba3dfdc5a5f1210b00b0163f63f56cd9f6ce6f6c63f63f56c6c4554063f6c3cbf0dfc341efc341ef513f7b06409a3df49050b0a5fa5f32f0063f46c4e6f06c463f46c05051e01063f46c03caf0df00f932df513f606406a3df49050b0a5fa5f32f0063f46c4e6f06c463f46c05051e01063f46c03c9f0df00f832df13f65529f55040ba5fa5f32f63f4063f63f0293df53e403c2cbcb13f0b25a5f6a9df200e535250206b56bc7edf6b89f6b1e56b8f0dfce1df4541effd13fc0fd3edf72f4bed4bfcfc733dffcfc3cbbcbcb13f0bbb5a5f6a9df0e051e0556e07f0dff4f213fbb0b1c0fd3edf8b44b51f44b2dfc633df2d2d8be1df4541effd6bc0f6b13f72f6c96f6b4bfcfc6fcfc8bbcbcb6b0bbb5a5f6c6c60f506c06ce6f6c60f360f55e06c008f4f6b6bbb0b2c0f6b51f6c96f4b2dfc433df2d2d 55))) (by decide +kernel)
+def ZfZ : List Zi := Zl Ze 256 9 (unB 59 0x102100509048021004200a120900474081c342412008f81038684824010802070d09048023e040f82120900420081c982412008e81038704824011f02070e090480210040e1c1209004081c34882412008103871104825020b0705170904802040e1a2e1209004081c385c2412 15)
+def Zpg : List Nat := [1373,3124,2633,15705681,2811,1951,3707,3319,1154,1332,3771,73]
 set_option maxHeartbeats 0 in
-lemma ZnI : Zd Zg ZfZ := capStep Zz (Zl 284 887 0 (Zb Zh 332 (unW 0x7a1df28d22bb22dd54fbb154df54f15f2bbbb90f215fbb22bb22820b20b26a1df2fb9bbbfd9bbb554dfbb54f0ebb1dbb276f76f0b5a1dfa608ca291fa1ca030faa5c5ca8ca2c83df5c4a1df01f600df0df4cf230f80f1c80f030f80f80f74f5c05c80f550001ffb54df230fb83df5c3a1df1b6fb09b1b1b4cf510f206f1c06f006f1bc8f0a0f1d4c0001ff27af1ba83df06f80f60f00bb101df30f80f30feb74f0eeb80fbb0b30f0bebdc60f50bbdcbb5f0001ffbb6c0df06fbbbb006f1dbb0be00001ff6c0df0ba60f091fbb2f0df91fa91feb91febabb0b91f0beb80f60f00bb001df001df80f1eeb80fbb0e0bebdc60f50bbdcbb2f0001ffbb2c0df2c0df06fbbebbb06f1dbb0bfd3df2c0df0b2a1dfa8caa64c0aa9bab44df2aa05c6ba8c883dfa6baa60f0bb0b0ba44df540df0b0b0ebeba0beb1a1dfe82df73f067f0b0be0001ff700ed3df00a1df04fff0df73f73f6502af33fcc4cf9b244f73f05c5c73fdd021f7c0001ff1cfcb783df73f5c05c73f73f60f0bb0b0bbe0001ffaf0df0b0b0ebeb73f00bcd3dfaf0df0b0b0eeb 51))) (by decide +kernel)
-def Zga : List Zj := Zm Ze 256 9 [0x450082c1c142412,0x420082c1c142412,0x47c082c1c142412,0x4202c1c142412,0x47c2c1c142412,0x4c081c142412,0x204c081c142412,0x4204c081c142412,0x44c081c142412,0x450081c142412,0x4b4081c142412,0x47c8c081c142412,0x48c081c142412,0x4fc081c142412,0x420081c155412]
+lemma Zph : Zc Zf ZfZ := capStepP Zpg (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 533 (unW 0x3c601dfcbcb775f0f24f30500d1f3dc00b3df391f0056c524fbb6c0e6f055052b002b2b10e056c03c501dfcbcb7755cab5a2f24f4bab04b3df534b591f56c6c56c6c4b24f6ce6ffc50430df430df56c401df7bcbcb77d3edf1bd2bd24f0148b18b150f8b91f91f4424f08b08b2b2b90e2bbe2dff6f0301df90fcbcb77bd1bd2bd224f41450f90f190f150f90f91f91f498f4424f490f550001ffab3df2b2b92b2b50f2b2bae2dff6f4201df3cbcb7715c3abbd324f316f2f34b31314b391f91f3ca0001ff6c6c46c6c4b24f6ce6ff3ffc4c0001ff97d0001ff39e2df36c3c90fcbcb7712224f1450f90f50f491f98f4424f490f52b2b52b2b50f2b2b543c3cbcb771635324f15f0001ff534b34b591f56c6c56c6c4b24f6c3fc55e00001ff356c3c7bcbcb771224f148b91f424f08b52b2b50e2b503c90fcbcb7712224f14490f91f0e424f490f52b2b52b2b52b2b543c3cbcb771635324f12f0001ff50e391f56c6c46c6c524f6c3fc55e33df356c101df7bcbcb77bd24f04b8b91f91f417c28b8b53fab53f1aa3df48b8b1424f08b00eb1f7e2df8b03c7bcbcb7724f8b91f12553f553f19a3df4551424f08b0eb1f50001dfde1dff4f7fd24f8d2b90001ff52be0001ff422d33df2ff0df8dcbcb77bd24f44b8d91f91f4162470001ff17f4d1ab429f8d1424f48dd1f2e4f7c0001ff6d0001ff48c8d0e43c8dcbcb7724f8d91f12551be0001ff4551424f48d25b33df4550e4 67))) (by decide +kernel)
+def Zga : List Zi := Zl Ze 256 9 (unB 59 0x10802070555048027e040e0a12090048c081c1424128f9181038284824012d020705090480228040e0a12090044c081c1424128409810382848240813020705090480026040e0a12090047c2c1c1424120084058382848251f020b07050904a1004160e0a1209450082c1c142412 15)
+def Zpi : List Nat := [3644,201,3707,1821,2633,15705681,2811,2468,3323,3771,1414,3319]
 set_option maxHeartbeats 0 in
-lemma ZnJ : Zd Zg Zga := capStep Zz (Zl 284 887 0 (Zb Zh 289 (unW 0x1b35031b3cf0001ff321b31c30353f371d33ae3df1b3a3f1b1df6ec0bb9bbbddbb23f0001ff5b1cbb0bb53f53f1c0df1dbb30f8e3df0c0df0b53f640001ff09e1df0bb700c3f0e7f001c4e00b0593df0840001ff8e1dfbb0080f74f1b68c0df0bb0bbbb21b5b1cbb0bbbb753f620b1b68c0df00b53f680adf0b6f0001ff0b280adf1b5b1c0b00b0b7fcf00b0b7e3df1b0b0b00bf08f1df0bb0bb01b0c3f00954df0e01c1e070b00b0493df730001ff7f1dfbb9b1bdd4f0001ff006f1d6e3df6f1df4cbba0fbb8c0dfbb9bbb0fe0001ffbbbb0bb1dbb0b5e3df8c0df0b5f1dfbb01b0bb8c0df050bb254df01b0ec00bb01b0e00b0bb0b0b393df8c0df0b00b0ca1df0492df00bb030fe7f0030f074f070e0464df30ff83df0ba1df1bccf82df6cc1b20fe7f1bdcdc3b0001fffbf21cf1be83dfaa1df292df6bb0080f079a1df192df0bf0001ff0dc06f1d3e3df8a1df092df01baf0001ff0dc002e3df 44))) (by decide +kernel)
-def Zgb : List Zj := Zm Ze 256 9 [0x460081c14700c11,0x40815640c12,0x40814c00c12,0x40838ec0c12,0x40834ec0c12,0x4082c14ec0c12,0xf0040814ec0c12,0x4081c16f40c12,0x4081c15900c12,0x4081c39200c12,0x4081c35200c12,0x4081c17a00c12,0x4082c1c15980c12,0x4081c17a40c12,0x4081c38cc0c12]
+lemma Zpj : Zc Zf Zga := capStepP Zpi (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 434 (unW 0x3c3cbcb7716351b31b1cf0001ff534b1b341514b5a5f60f5544b1bfc55943df353c011dfcbcb7717d251bab1b1d1f504b1b3f0001ff01514b5a5f4b54b577f1bfc550f743df540df55640001ff2841df2cbcb775410109cf201212a5f20e0500e2b4f2df0840001ffbaff4f752290f98f0e2b3c3cbcb771b11be50df351b8af3526f1b104b1bbd3bd01514b5a5f544bc4f1b52b2b02b2b02b2b51bf3cbcb771e50df35c4f51c4f16f0001ff50c4f301515a5f54669df355643df30e5530001ff3751df2cbcb775251331038b3df3301313a5f2452500e2b3f2df730001ff651dff4f75ab3d1f4f0001ff33fc543df3c551dfcbcb771b7c5f3f5e50df1b4b5ab531bfe0001ff4b5a5f0e54b1bfc55443dfe50df53c451dfcbcb771b5231b25e50df1b26351b3df3a5f337d20e5352551b252b552b2b2f2dfe50df5355b01df23f1df22741ef2741ef77fd15230f50f9cf253f253f50f2a5f98f240e23c3df2b50f2b2bee2df2a01df34dee1df1741ef1741ef7714d330f03f4b9cf353f353f4b3a5f3b0001ff4bdc0001ff06d0001ff3de2df901df1f1dff4f7151290f240e2b801df0f1dff4f728afbf0001ff133fc243df701dffe1dff4f72fd3af0001ff153f322143df 57))) (by decide +kernel)
+def Zgb : List Zi := Zl Ze 256 9 (unB 59 0x102070e330304802040e0bd206094082c1c15980c1200810382f4018240102070d480304802040e1c900609004081c15900c1200810382de818243c0102053b030480204160a760609000040834ec0c12000081071d818240001020530030480002040ab20609460081c14700c11 15)
+def Zpk : List Nat := [1373,3124,324,3707,1024,3771,15705681,2698,2468,3673,3319,3323]
 set_option maxHeartbeats 0 in
-lemma ZnK : Zd Zg Zgb := capStep Zz (Zl 284 887 0 (Zb Zh 304 (unW 0x9b1df9e0df300e3abf8b337beb9e0df3eb33f3df8e0df3eb06b0001ff088f0070103c1fc7b017471892dfddab30abf02f3df0fc2df088f00103c1fc7b01739718b1df0ebc605d6bbc7bd44df8c8c02ce93df5c6b5bc3038bfc7b0b3f1f3eb1e36b1dfbc3103c1fc7b0b17337100d2df0e03c1fc7b0170dd93df710e233d7f3a233138382313af30001ffa8d2df2393f0ead7faa13f1a480d31ab5b1df7d2df2ad7fd7fa26b940df6bd7fd7f6b2b44df42f8c42f8c42f8c6b2c6b2c6b2c6b6b4b6b2c6b4b1df6d2df3aad7fa25f8b38bd7f8baa44dfad3add7faadaad38b0e38b34b8b3ad3b1df1352525f3d64df25f3e16e83e183c0e82b1df1352500f33b0001ff00f3e16e83e183c0e804040e070755f55f0f40001ffbd3e0a0a0e04864df2c0001ff453dfa0 37))) (by decide +kernel)
-def Zgc : List Zj := Zm Ze 256 9 [0x4081c34cc0c12,0x4082c1c14cc0c12,0x4081c156c0c12,0x4081c38a80c12,0x81c34a80c12,0x4081c34a80c12,0x82c1c14a80c12,0x570081c14a80c12,0x4081c385c0c12,0x4081c345c0c12,0x4082c1c145c0c12,0x4081c17a80c12,0x450082c1c480c12,0x420082c1c480c12,0x4202c1c480c12]
+lemma Zpl : Zc Zf Zgb := capStepP Zpk (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 567 (unW 0x8811dfcbcb77c0f1b30f0b1b960df91f12c0f5c0f517f0001ff05514c0f960df049bfc0f5253df4519bdf482cbcb6b0001ff2774b4b1b1b30f0b1b2dc291f60f160f24b04b2e01b21b78f009e9df4b0e087f1dff4f7fdd1f13f3527f0001ff13f2153df82cbcbe22df2774b4b1b1b30f0b1b2dc291f4b04b210011b21b81f0454b9b408711dfcbcb7775f6b30f0b8b8b91f91f8b1210b00b8b1ca3df00451fdf2dff6f4086cbcb7775f1b30f0b1b8b91f1210b00b41508b045519bdf408511dfcbcb7775f1b30f0b1bb0fdc591f0210b00b01581f04554082cbcbf22df27775f75f1b1b30f0b1b2dc291f10011b21b81f0413fedcf2df403c9e341ef977fd9508b58b1b94bc0f5c0f50b0b01bc0f0b0b4b32f045460f550f4b501b4b50f187bf30001ff7be341ef732df77fd9589f7bdc7b08b7b8b6bc7adf0b88f032f13f7b13f81f0413fed5018411dfe341ef632df774b97b4b0e8b96b0c7adf88f0b07621ef8b32f8b00aa3df481f040400904b51f0f6f8b0010e08311dfe341ef532df77c0f57b1b0e8b88f1b0c7adf50b032f8b009a3df481f048b040050c0f5019bdf50010e08211df00f0774b56b61b060dc0cc3df001b0c0f00b032f0060f04081f4e01b04b6e08111dfe341ef0774b561b060dc03b0001ff0e0c0f00b032f0e04081f5e04b6e062f860f160f80bbdf60f62f02030f0b60f8180541ef62f162fdc191f3c62f4240c0c2f40001ff12160f160f3c13c62f262f62f262f72f7b81f21e19e9df60f62f4c4c07c3df2c0001ff4c4c3b2df7b2 71))) (by decide +kernel)
+def Zgc : List Zi := Zl Ze 256 9 (unB 59 0x1080b07120304a1004160e240609450082c1c480c1200810382f501825020b0705170304802040e1a2e0609004081c385c0c12ae0103829501824020b07052a0304802040e1a540609000081c34a80c12008103871501824010207055b0304a04160e0a660609004081c34cc0c12 15)
+def Zpm : List Nat := [3707,1373,3254,1024,3771,15705681,2633,324,2811,3709,3323,1332]
 set_option maxHeartbeats 0 in
-lemma ZnL : Zd Zg Zgc := capStep Zz (Zl 284 887 0 (Zb Zh 297 (unW 0xdc4cb92df60ffb0001ff70f70fdc67f92f1bf7af70f4a3df92f1dd92dfdf0001ff1daf3dfc92df70fbf0001ff09f3df04f304f330333c1fc7b0b3273f17373713eb1dfa92df73f00d30abf70e1fdf08f3df0db1df04f8c73f73f605f02c2cbc5d8c0001ff6b2c2c7bd3f0e5c73f0e5c0e1fdf02cfa0001ffa00001ffcb2c2c5c05c73f73f300e3abf8b337beb3eb73f3eb3eb036f3dfaf0df33ebeb3dc2df00274df0e0bb0088f0e40df003090093f3e00d32a3df0cb1df0cc2df004f0940df0e0dcf05d0fc7b0054df3e05c002c01a3df05c00ac2df940df8ce40dfe40df0e40df940df07b0001ff0940df0fc008c46f08c050df005f0e0054df02c8c2cfbf8ce40df2c02c02c353df00bc2df0088fe40df0030f4f007b3e0eb0eb3f93df300bb1df174df310733c1fc7b0b32417373713992df9e0dfab30abf5f3dfab1df9e0df9e0df605d05f5dabf6b2c2c7b5c5c0bc4f3dfcb2c2c0 43))) (by decide +kernel)
-def Zgd : List Zj := Zm Ze 256 9 [0x450081c480c12,0x4200840380c12,0x40840380c12,0x450082c1c380c12,0x420082c1c380c12,0x4202c1c380c12,0x4d8081c380c12,0x4204c081c380c12,0x44c081c380c12,0x450081c380c12,0x4b4081c380c12,0x48c081c380c12,0x47c081c380c12,0x4081ca00c11,0x4d8081ee80c12]
+lemma Zpn : Zc Zf Zgc := capStepP Zpm (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 479 (unW 0x837caf1df1741ef1741ef7716b6b30ffb0001ff336b381f0e6cb90001ff6c3fcfc6bfcfc3a0001ff7d0001ff3303df3fcfc6c8cf1dff4f76b8afdf0001ff0b0e6c2dfc2d953df2d8bf1dff4f76bfd3bf0001ff6c6c6b2853df6c3c8dcbcb77526f0bbd8dbddc5c4f1c4f05010b00b00d10d60f0e5910df0151c4f5405d11df9f1dff4f7fd8d2ed027f0001ff0d41d7edf0753df2c11df8dcbcb77bd00b4b8d418b251f51fb0f18c0001ff051f51f0d10d96f0e48d0141d7edf20fa0001ffa00001ff451f51f0e43c8dcbcb770b8d125517f0001ff0550d10d9e9df0e48d014125553df4550e43cf4fc22df7020b0b1d3df220d24b53c2cbcb827730f0b26fdc28b228af520206b89f0d81f200e26b2ed55b6b2b11df2cbcbb22df2778d288f00b4b229b0001ff21040d10d0fa3df2e2012151f0003df2402cbcb8922df7788f0b04b8b8b28b8b0bd7b0001ff288f6b042206cf20b10df08b026b0fa3df251f00dc0001ff08b8b051f6b002b2df03c2cbcba22df277226f0b8b22521020d10d01e201215ef2df6af4023ca11dfcbcb770b0d3dfdc5c4f0c4f04500b00b00d00d9e9df550e0152e088f1dff4f7fd960df6b3027f0001ff0d6c6c9bf9bf453dfb8adf8911dfcbcb77bd6b0b4b960df416b26b38b17f0001ff051f51f0d10d6b46c6ce6f06c6c49bf9bf6bb0f353df451f51fb8adf46c 63))) (by decide +kernel)
+def Zgd : List Zi := Zl Ze 256 9 (unB 59 0x1360207ba030480002040e5006088047c081c380c12009181038701824012d02070e030480228040e1c06090044c081c380c12840981038701824013602070e030480210160e1c0609420082c1c380c128a0105838701824000102100e03048021004201c060900450081c480c12 15)
+def Zpo : List Nat := [3707,1373,3254,2633,1821,15705681,2811,2212,1028,3771,2438,3323]
 set_option maxHeartbeats 0 in
-lemma ZnM : Zd Zg Zgd := capStep Zz (Zl 284 887 0 (Zb Zh 281 (unW 0x3c1df3003310dfa8edfa6fa8edfa6feb3ebeba6f1e31cac1c62fc3f701df7bac1cc3f1c1cacac5c0001ffc30001ffc3f701dfacac1c1cacdd0001ff4f0001ffc3fda3df701dfac1c374df253df80f30038b1d0df80feb3eb3ebeb3ebeb80f2e3850001ff0ae1df03300f4f1e07b07b0e0eb0eb1e030ca3df0dc30038b8bdcbb3eb0dc1e3dc300e39f0001ff38bdc37b37b0b3ebdc03104df501df3300af1df0330d1fdff4f1e07b07b254df0e0eb0330ba3df9f1df3f3fdf0001ff6cbb1d004df1c1df3003f4ff4fa6feb3ebeba6f1e3dc4cf92df60fb9adfdf0001ff8b92f70f4b0df70fdc79fbb92f8b7aff3f8a3df1d1a2dfdf0001ff6c1def3df0a2dff3fcf0001ff0dc0df3df0c1df34bf40f8b38b40fa4f54f2bf8b41f154dfbb3bb41f8ba4f41fbb38b0e34b8b38b38bfb1df358d8ba4fbb3bbbba4f1d336c2bf3a3fdc60f06c1c70f59f0001ffe01dfdcdca0dc0bc1cfe01df6a3dfdc0 44))) (by decide +kernel)
-def Zge : List Zj := Zm Ze 256 9 [0x4204c081ce00c12,0x44c081ce00c12,0x450082c1d9c0c12,0x4b4081e5c0c12,0x40840980c12,0x420082c1c980c12,0x4202c1c980c12,0x44c081c980c12,0x48c081d400c12,0x47c081f040c12,0x4200840340c12,0x40840340c12,0x450082c1c340c12,0x420082c1c340c12,0x4202c1c340c12]
+lemma Zpp : Zc Zf Zgd := capStepP Zpo (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 489 (unW 0x8221dfcbcb771b11b21b210b0b00b0b78f1b600df78f491f4044600df0d52b2b02b2b02b2b574f628df181e2adf1628df110b1811a8f0e18a8df1628df1628df15c0001ffc30001ff2e1768df1628df1dd0001ff2b4f0001ff12b2bc03df0e12d3df1b2df3c90fcbcb771b11b21b21b10b0b00b0b41b90f91f60f401411e490f0d1b52b2b02b2b52b2b574f4850001ff2941df2cbcb775410100b22412191f0201210e20d0500e2bb03df74f283cbcb771b11b31b326f10b0b00b0b01b391f1b51b04530dc4f52b2b02b2b02b2b574f83cbcb7713c4f5119f0001ff500bc4f3515191f50430d35063df356601ef574f583951df2cbcb77551c7edf100b0e313191f1b3df350430d5500e2ba03df74f8851dff4f753df0001ff0b35fcf53df8021dfcbcb771b11b21b210b0b00b0b01b600df91f4044600df0d52b2b02b2b02b2b574f837cef1df1741ef1741ef77130fdf0001ff01e391f381f530d07d0001ff3703df74f8002dff4f78afdf0001ff0b3fcd53df8ff1dff4f7fd3cf0001ff132c53df6601ef8f11dfcbcb771b5aa0001ff3050b01b32bf391f530df000b3df505002bf00d55052b002b2b1074f50e08e11dfcbcb77561bf0f0b0b01b2bf91f50552bf0dfc50530df530df574f83cbcb7713bd31169f0001ff30b91f91f338b230d3b0f6d0001ff3503df6601ef374f2 62))) (by decide +kernel)
+def Zge : List Zi := Zl Ze 256 9 (unB 59 0x1080b070d0304a1004160e1a0609450082c1c340c12000081080681824010802100d03048023e040f8206090048c081d400c1200898103930182401080b07260304a1004160e4c0609000040840980c1200968103cb8182514020b0767030480226040e7006094204c081ce00c12 15)
+def Zpq : List Nat := [3707,1373,3774,1821,15647427,2633,2811,1028,2468,15705688,3323,2182]
 set_option maxHeartbeats 0 in
-lemma ZnN : Zd Zg Zge := capStep Zz (Zl 284 887 0 (Zb Zh 252 (unW 0x1b4c7a2df6ff0001ff92f92f70f1b1b6bbcf1b5b3df92f1d9a2dfff0001ff070f6c1d704df8a2df1bef0001ff0dc0604df7c1df2ea0001ff26b5d5da4fa4f54fa4fa4f6b2854dfcb8ccb8c6b8ccb2c6b5d6b5d4b5d2c6b2c6b6c1df2c50b0001ff2ca4f2c54fa4fa4f0b0001ff2ccb1d724df6b0e5d2ca3f80f30031d0df30f80f30f3eb3eb3eb74f3ebeb80f3330f33a50001ff0be1df080f80f00940df030f2e01c3e0384df03b3df0e0df1df0330d1fdf4cf1e07b07b0654df2e03309dc9b4a2df60fb9adf0de7f92f70fdc79f92f8b504df770df0d1d5a2dfef0001fff3f6c1d404df4c1df3a9f40f8b38b40fa4f54f32bf54fa4f8b12f554dfbb3bb12f8ba4f12fbb390e34b93939dc30038bdc3bb30dc1e33a2df0def0001ffdc0304df0cf1df0dcdc0d1fdf4cf0e0354df2e02c2c02b3df0bf1df2c92fc8f2d0001ff1d204df 41))) (by decide +kernel)
-def Zgf : List Zj := Zm Ze 256 9 [0x4d8081c340c12,0x4204c081c340c12,0x44c081c340c12,0x450081c340c12,0x4b4081c340c12,0x47420081c340c12,0x48c081c340c12,0x47c081c340c12,0x450082cb0140c12,0x4082cb0140c12,0x408b0140c12,0x420082c40140c12,0x4082c40140c12,0x4202c40140c12,0x44c0840140c12]
+lemma Zpr : Zc Zf Zge := capStepP Zpq (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 444 (unW 0x837c602df130fff0001ff4b334b330d381f4b0dacac03d0001ff3413df6601ef374fd7adf8802df8afff0001ff0b133fcac663df6601ef8702dffd3ef0001ff13ac2563df6601ef8621dfbd3ea0001ff30730df0b04b2bf2bf32bf2bf0d007b3dfbb0bb0e00d34c3051f2b002b2b10f6ff6f74f51f040f008521df36bd0b0001ff0b0b4b51f2bf51f34b2bf2bf0d0b0001ff0bb4b0dacfc683df0730df730df51f6601ef51f74f9bf3c90f1b11b21b21b10b0b40b0b50f1b90f50f40d60f4414198f0e490f0d4c1b52b2b52b2b50f2b2b574f2b40f4a50001ff2a41df290f90f10100b50f220d0201210e20d4c0acac2e3df00e2b213df6601ef274f40f283c51df2551c7edf100b0e31314b30d5b3df350530dacac5acac500e2b9b74f2b40f83ab302df130fed4b9cf34b30d381f4b30dacac0463df3ed74ffcd7adf8402df8afef0001ff0b33fcac363df8321df1b5da0001ff3050b01b32bf34b5530df377f0d004b3df505002bf00d54c5052b002b2b1074f52b040f00831b11b31b326f10b0b00b0b4b1b34b50d1b51b054b30dacacc4f52b2b02b2b02b2b574f2b40f8202dffd3ef0001ff3ac2263df6601ef83b51df2331c7edf130b4b330d2b3df30e230dacac3acac310e2b113df6601ef374f40f8a51df33ca0001ff4b2d0001ffacacfc163df6601ef 62))) (by decide +kernel)
+def Zgf : List Zi := Zl Ze 256 9 (unB 59 0x11302100503048021016200a0609004082c40140c128401058802818240001022c0503048020416580a0609450082cb0140c12008f81038681824012302070d0304a3a10040e1a0609004b4081c340c12008a01038681824011302070d0304a1026040e1a0609004d8081c340c12 15)
+def Zps : List Nat := [3707,1373,3774,324,3771,15705681,2633,1024,2468,2811,3323,2178]
 set_option maxHeartbeats 0 in
-lemma ZnO : Zd Zg Zgf := capStep Zz (Zl 284 887 0 (Zb Zh 294 (unW 0x150001ff5002df31ab1d0df9c193ffd00fa4f4c54f39ffb164dfbb4bb33190d1df4cfa2df293f33f2cf0d36ff54df79f10eab1dfc1df4cea2df23ab9c193ff0f2cfcc00fa4f36f54fe54df79f4bbab31ab0b2df8dc74dfa4f1dabec1df1372f1e12f0f00f339f00f112d54df43411442e13c2e1dc1df9b760001ff4c2df238d72f193ff0f4c00f9be4f40fc54df40b0d31abca2df0dd1f1cff14df72fac1df01f600df0df5d6b30f80f7b80f7b30f80f80f5c5c26f5c5c074f5c05c80f4f0001ff2c6b30feb3df5c6af0ce1df001f5c005d0fc7b07b30f2e05c3e02c0110001ff02ca6f8c6cb8f5ce9f19fe1bdffc0001ffa3f1b6005d6bdc7bdc7bdc1b1b8c05d6b6bcb3dfdc1b605d65dbf0001ff2c6b2c7b2c7bdc1b1b2c00bca04df1b2c2c00ff1df01b1b0d1fdf5d0fc7b07b00954df1e02c2c0bb3df0ef1df2c1bea0001ff02c1d0001ff1d904df8c1df6005d6ba8edfa6f7ba6f7ba8edfa6fa6f5c26f005d6b6b7b3df 45))) (by decide +kernel)
-def Zgg : List Zj := Zm Ze 256 9 [0x3ac040840140c12,0xf0040840140c12,0x4d8082c1c140c12,0x4b4082c1c140c12,0xf134082c1c140c12,0x47c082c1c140c12,0x4d82c1c140c12,0x4204c2c1c140c12,0x4b42c1c140c12,0x534202c1c140c12,0x474202c1c140c12,0x47c2c1c140c12,0x610092c1c140c12,0x420092c1c140c12,0x4212c1c140c12]
+lemma Zpt : Zc Zf Zgf := capStepP Zps (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 467 (unW 0x8150001ff6f51dfcbcb775002f260df80f00b89fa2f02bf7c3dcd90001ff0d5c0c3df5050d5509b74f8f21df7ce02df1741ef1741ef7734b89f17fdced4b5cf0deb3df81f4b0d0efc002f02fedffadfffadf74ffc8e21df7cd02dfcbcb77fd3502f0b80f089f84fdc4d02bf5cf30ddb3df81f050ded50174f8f02dff4f78af0bf0fbd3df2bffc2d02fb0bdf8d21df00f0771b538f0e00b01b084f0dc0d90001ff000d00cb3df3e00d5e074f1e08c21dfab760001ff00f322df77fd35f0f0b38f089f84fdc7c0ab4af30dbb3df81f050ded50174f8b02df00f7fded35f6d0001ffe73df38f6601ef921df90fcbcb77bd1bd2bd2410b0b00b0b50f90f190f150f90f40d44014198f0e490f0d4f0001ff51f050fd13dff6ff6f74f4d50001ff20cf2cbcb7790f410100b412150f220d0201210e20d051f0110001fff6ff6f74f28f4f7040b00b38b47eddf1a0001ffd7adffc0001ff6601ef2d83cbcb77bd1bd3bd3c7edf10b0b00b0b4b31314b330dbd3bd044b0dbd300b13df6601ef374f83cbcb7713bd311bf0001ff51f00b31314b330d3040d3b0f963df351f6601ef374f283e51df2cbcb77331c7edf100b41314b330d8b3df32040d330a13df6601ef374f8d51dff4f733ea0001ff0b331d0001ff2dfcd2f6601ef8721dfcbcb7796f196f2bd210b0b00b0b78f600df1600df178f600df40d40440d300613dff6ff6f74f 64))) (by decide +kernel)
+def Zgg : List Zi := Zl Ze 256 9 (unB 64 0x4212c1c140c120420092c1c140c120610092c1c140c1200047c2c1c140c120474202c1c140c120534202c1c140c120004b42c1c140c1204204c2c1c140c120004d82c1c140c12047c082c1c140c12f134082c1c140c1204b4082c1c140c1204d8082c1c140c1200f0040840140c1203ac040840140c12 15)
+def Zpu : List Nat := [3124,1951,1373,3707,2633,15647427,2468,1024,2811,64,15705688,3323]
 set_option maxHeartbeats 0 in
-lemma ZnP : Zd Zg Zgg := capStep Zz (Zl 284 887 0 (Zb Zh 180 (unW 0x1b4c942df6abb9adf41b2cf12fdc1b41d1d1614df441db42df40dc6c1da3f514dfa42df440dc0414df6d1df0bb2df00e6fdf030fe7f0030f0e6fdf0074f070e00d30f4c3df0ab2df079f92f79f91fe9f1d014dfa3f9b2df92fe9f1df04df1d08b2df0093f1e0ab13c3df202df7b2df98f92f5d0001ffe04df06b2df00d3fa8edf93f00a8edf007ab11c3df5d1df53e6fdf0080f007e6fdf1c80f74adf5300dcbb3b2dfd3fe6fdf00a6f223313a4f354f23353bb23130f358f239c7cbdf0e12a4f200f88f240f00f2564df2415cdf2119c88f1 27))) (by decide +kernel)
-def Zgh : List Zj := Zm Ze 256 9 [0x4da6c081c140c12,0x66c081c140c12,0x7b0081c140c12,0x4b44c081c140c12,0xf04c081c140c12,0x7b4081c140c12,0x7b8081c140c12,0x48c20081c140c12,0x47c8c081c140c12,0x5448c081c140c12,0xf08c081c140c12,0x7bc081c140c12,0x570081c140c12,0x460081cb80c11,0x460081c147011]
+lemma Zpv : Zc Zf Zgg := capStepP Zpu (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 327 (unW 0x837c8a1df16b60f360f30f04b60f3dc34b391f60f304b08fac60ffcfc0573df0074ffcfc8aa1df6b60f60f00b133fc2d473df89a1df6bfd060f0130373df531df2a12df2fd1dcedf230f0b50f9cf2dc250f291fdcedf281f298f2426a01ef208f4c2edac50f323df74f28912df6b81f81f20b81f381f72f7eddf6a01effcf63df2d8812df6b81f37eddf6a01effce63dffc83712df2fd18af6b8af6b30f0b4b89f6b36bdc34b391f6b8af38af81f4b08facac8af6b3ac0223df74f8161df612dffd6b35d0001ffacacd63df82512df2fd196f6b30f0b78f89f2dc278f291f6b281f408f4c6b3ac0023df74f431df61dcedf0b0b1290f1246a01efacb7f6bdcedffde3f0b1fd90ffd6a9df6a01ef8e9df8616b8af0b0b6b1335b8fac8212df96fdcedf0b0b12600dfac3c3fd3550b0b026f1b0b0b4b02bf531bbd3bd4b591f065560f1b51b4b08f504c4cc4f1b50f174f2241ef3580f26f62bdf1e02bf3026f3dc391f91f004c3df300bbdf3008f004c26f074f 47))) (by decide +kernel)
+def Zgh : List Zi := Zl Ze 256 9 (unB 59 0x1180207051c0440230040e5c060880570081c140c1200f7810382818243c230207050304aa246040e0a060947c8c081c140c1291840103828182401ee0207050304803da040e0a06090f04c081c140c1296898103828182401ec020705030480336040e0a06094da6c081c140c12 15)
+def Zpw : List Nat := [1373,3124,324,3707,3771,15705681,2811,2468,1284,3323,1527,2633]
 set_option maxHeartbeats 0 in
-lemma ZnQ : Zd Zg Zgh := capStep Zz (Zl 284 887 0 (Zb Zh 310 (unW 0x6606005fbf4bd1bbd0600ac0acac01b0e0cc0052d033fbd006004710001ff5ee0001ff4d0001ff1baf0001ffbdac00553df066060053e0001ff00fbd1bbd00b1fac1c0055f55f1c1c01c060e0a0a0e06007ca10001ff5be0001ff1cf1bcc3dfbd01ca0bd1df3903033c1984dffc7b37b3bb37373bbd40df3130f3301f10733c101ffc7b37b30b37373443361f33f9f3498fe7f380f7b9df0e3bb3bb80f398f3346ffe1df0406e0001ff00b00d14df046f84f30080f0774f46fde1df030ab46c053f0e9f1db14dfa3f1b3003c11bfc7b37b3bb379c0e10701015cdf3c10fc7b07b074adf0e07314302df98f3d1fdf93f3dc3764df30398f3d4f300dcbb070703c10fc7b07b0e073112f0f02df037ab3c193f0fc7b07b0e07319c3dfe02df300a6f 37))) (by decide +kernel)
+lemma Zpx : Zc Zf Zgh := capStepP Zpw (by decide +kernel) Zu (Zk 123 887 0 (Zb Zh 524 (unW 0x27cdf62f68f0e168f103bdf1162f16dc0001ff0130f10b1168f168f10541ef162f162f1153f153f191f113c162f24d226dd117f108f0e1829df162f24c4c0710001ff6ee0001ff4d0001ff1af0001ff174f1124c4b2df47ddf54f80e181e2adf1154f163e0001ff0130f10b18154f3e10c0c2e1628df1628df10541ef254f281f7b21108f0e1628df154f24c4c0a10001ff6be0001ff6d0001ff1b23df0e17b23ca31dfcbcb7710058af2526f10b0b00b0b4bbd8e3dfbd01514b591f1b51b01514b54b56a01ef910df08f1b5050f574f51bf90fcbcb77004100b0b00b90f0150591f50150506a01ef008f1e074f0b7fb7fcbcbb7fb7ffdfd10b0b026f0b0bfd9cf5bd90fbd619df591f051b51bfd5fd56a01ef910df08f01bfd574f56cf71ff4f70026e0001ff256a01ef00c73df6601ef26cfb9ff4f7520b0b290f2498f6a01ef6cfc41dff4f7252300b32527eddf6a01ef2d2dfc70fb0bdf2d83cbcb7716b36b6b36b26f00b0b00b0b4b6b36b01504b591f1b51b004b08f1b1e074f83e441efe441efcbcb7716b36b6b000bbdf000b6b36b0130391f6a9df30e008f60f0e074f3c261dfcbcb77fdfd1c7edf0b0b6b26f0b0bfd89f6b56bbd3bd619df591f6b6c3df551bfd08f56b1bfd574f83aff4f756b30b0b6b33582e441efe441efcbcb770201100b20121291f20408f6b5077f74f82e61df2cbcb775016b100b89f20121291f6b20408f6b50823df74f8d61dff4f7520b0b2600df 67))) (by decide +kernel)
 set_option maxRecDepth 16384 in
-def Zwi : List Zj := (((((Ziq ++ Zir) ++ (Zis ++ Zit)) ++ ((Ziu ++ Ziv) ++ (Ziw ++ (Zix ++ Ziy)))) ++ (((Ziz ++ ZfH) ++ (ZfI ++ ZfJ)) ++ ((ZfK ++ ZfL) ++ (ZfM ++ (ZfN ++ ZfO))))) ++ ((((ZfP ++ ZfQ) ++ (ZfR ++ ZfS)) ++ ((ZfT ++ ZfU) ++ (ZfV ++ (ZfW ++ ZfX)))) ++ (((ZfY ++ ZfZ) ++ (Zga ++ (Zgb ++ Zgc))) ++ ((Zgd ++ Zge) ++ (Zgf ++ (Zgg ++ Zgh))))))
+def ZxJ : List Zi := (((((Zig ++ Zih) ++ (Zii ++ Zij)) ++ ((Zik ++ Zil) ++ (Zim ++ (Zin ++ Zio)))) ++ (((Zip ++ ZfH) ++ (ZfI ++ ZfJ)) ++ ((ZfK ++ ZfL) ++ (ZfM ++ (ZfN ++ ZfO))))) ++ ((((ZfP ++ ZfQ) ++ (ZfR ++ ZfS)) ++ ((ZfT ++ ZfU) ++ (ZfV ++ (ZfW ++ ZfX)))) ++ (((ZfY ++ ZfZ) ++ (Zga ++ (Zgb ++ Zgc))) ++ ((Zgd ++ Zge) ++ (Zgf ++ (Zgg ++ Zgh))))))
 set_option maxRecDepth 16384 in
-lemma Zav : Zd Zg Zwi := (Za (Za (Za (Za (Za Zpg Zph) (Za Zpi Zpj)) (Za (Za Zpk Zpl) (Za Zpm (Za Zpn Zpo)))) (Za (Za (Za Zpp Znq) (Za Znr Zns)) (Za (Za Znt Znu) (Za Znv (Za Znw Znx))))) (Za (Za (Za (Za Zny Znz) (Za ZnA ZnB)) (Za (Za ZnC ZnD) (Za ZnE (Za ZnF ZnG)))) (Za (Za (Za ZnH ZnI) (Za ZnJ (Za ZnK ZnL))) (Za (Za ZnM ZnN) (Za ZnO (Za ZnP ZnQ))))))
-def Zgi : List Zj := Zm Ze 256 10 [0x4081c140c11dd,0x4081c140c108029,0x408140c101829,0x4081c140c105429,0x4081c140c106429,0x4081c140e741029,0x4081c140c581029,0x4081c140c241029,0x4081c14241029,0x4081c14700c1029,0x4081c14880c1029,0x4081c380c1029,0x4081c340c1029,0x4082c1c140c1029,0x460081c140c1029]
+lemma Zax : Zc Zf ZxJ := (Za (Za (Za (Za (Za ZrK ZrM) (Za ZrO ZrQ)) (Za (Za ZrS ZrU) (Za ZrW (Za ZrY Zsa)))) (Za (Za (Za Zsc Zox) (Za Zoz ZoB)) (Za (Za ZoD ZoF) (Za ZoH (Za ZoJ ZoL))))) (Za (Za (Za (Za ZoN ZoP) (Za ZoR ZoT)) (Za (Za ZoV ZoX) (Za ZoZ (Za Zpb Zpd)))) (Za (Za (Za Zpf Zph) (Za Zpj (Za Zpl Zpn))) (Za (Za Zpp Zpr) (Za Zpt (Za Zpv Zpx))))))
+def Zgi : List Zi := Zl Ze 256 10 (unB 59 0x11802070503040a604160e0a060814804081c340c10290081038701820530207052203040a6040e0a38060814804081c142410298103828184820530207050316040a6040e0a073a0814c081c140c10642981038281820a8520102050304060a6040e0a06084014804081c140c11dd 15)
+def Zpy : List Nat := [3323,3709,2900112,16712257,8228144,2144,2468,333,1951,3254,2941,3707]
 set_option maxHeartbeats 0 in
-lemma ZnR : Zd Zg Zgi := capStep Zav (Zl 284 555 0 (Zb Zh 904 (unW 0x60660603c057cfbdbd1bbd060fc0b1fac7b0acac01b0060ec070a0a0e0607b0001ff050cff0f47ff2f1bc31dfbdac0a0c431efc431ef66066fbac6008e0001ffed2df60e03e6ab0ab65f3cab65f063f060acac0fc0b1fac7b0ab002d6aaf0a0ec070ab0e066054b0001ff640001ffdddcff0f0ab250001ff65fac0a000e60ab0e60060e02e65d65dbdb1fb1f7bb1f5d7b62d6ccf6f90001ff260001ff5dbdb1f7b0e6ea0001fff2f5d540001ffbdb1f7b0d0001ffe20001ff665d7e61cac86f62f86f301df1cb1f7b86f7b1cacac39faaf86f301dfb1fb1f7b1cacc8ff2f86f540001ff301dfb1f7b0d0001ff421dfac1c86fac1c903dfb1fac1c7bacac1cacac1c04faf30df4f30df45b5a5b9ba5b4699baec95ec3c9ddf30dfec4fc5b7ba4a0f7424f74f30df7e30df5b79494971f45b427f5631ef840001ff7a04fa44f1f5baec96ec6aec47944606013f40605bac05b077ec0fdec3c020fbdec4fc07b06067ec4e8f7ec4bd7ec01c7608b0001ff44d1f45b0ec04c4ec4721df7ed2df0600e6006700e656d531ef6669fbd650f602f65bac1c5b1c5769f75b766b5f03f69fd9fbd5b1c9b7be650d531ef6069fcb0c2f65b05bac05b067160001ff0e769f0e75b0e724f0e73c0e7fc77b76097f03f69f3afcb5b0d4f0e7e4f0e70600e60060e767066cb0340df0340dfcb0505b20f05b00e74c7e5f1e760e73c0e7fc77b7cb0f6f03f340df550001ffcb5b05bf7703f0e70cb0ae0dfcb5b00d51df77fa2df76bf0e70610001ffcb60601b2060acac01b0060a0a0e0606b0001ff0e2f23c05bd44f2fc07b0ec0706609298af290900600e6006002e60611b10607cac01b10604041006624f11a20001ff17c1411b0001ff71fb4f13c1bd0df1fc07b1ec0710601160060e061616025216a0df12543f7c543f7c12554c4f41443f2197f1ccf17c14162c4f13c16a0df1fc7c7b1ec471ed2211fb7c210f4221136f2613b56d54b6dcc4b3b5d4fd1f9b6d4b3bbaf2de2f34f6d4bf6f8bf44f3bebf71f37f6d4bf6f5af20f3bfb6d4bd1fcc3b03fe8f3b44f34f3b201e3cfc57bfc20f7bfc7b0e74c77e5f3c3cfc7b214c13c20f3cfc7b27f5631ef520001ff760e7cd0001ff0e71e3cfcfc7b7b020e3c5bfc7b20f77011e1f0e70e611b10e67cac1c1b10e64fb4141c6619b119b17c1410e61161661661 106))) (by decide +kernel)
-def Zgj : List Zj := Zm Ze 256 10 [0x420081c140c1029,0x474081c140c1029,0x4081cb80c1029,0x4081c14701029,0x4082c1c140c1031,0x4081c140c1031,0x4081c140c106479,0x4081c140c1079,0x408140c10183d,0x408140c1018be,0x408140c101882,0x4081c380c1082,0x4081c340c1082,0x4082c1c140c1082,0x420081c140c1082]
+lemma Zpz : Zc Zf Zgi := capStepP Zpy (by decide +kernel) Zax (Zk 123 555 0 (Zb Zh 883 (unW 0x1d11d0e11d17d21ef1e16270001ff1197f0e11d11d4e1d3f5e17d2427b23e17b0001ff26440001ff84f5b0001ff56f1b90df0e17b257f57f1157f0e15c0e157f18e0001ffd32df1157f157f4e17d21ef11d197f3e1fd21ef11d11d1d3f8e11d1dd1460001ff17b27d2423e11d164b0001ff640001ff04f04fd1f9b0001ff84f21250001ff0e17b257f0e157f57fde11d17d21ef11d6e11d1dd1a60001ff1f90001ff260001ff3e11d1ea0001ff56f1540001ff1a0cdf110d0001ffe20001ff57fae1c3f11d17d21ef1197f0e11d11d1308df2e1d90001ff460001ff4e1c3fca0001ff56f1540001ff0e10d0001ff380df57f1c3f1e1862df7e18d1d7b7d21ef404001d61d8b0ab8b0010ab7b7d067d10d1f510df7d040adedf1adedf00f3f4009f40510df07d0004f9b09bd2f00d2fd2f05f00d2f0c7f4e21ef840001ff057f7b8d4007d08b7d017d17b7d049b04f004f011d17d21ef101001d11d101100117d0a2f7d1003f17d0101010117d0f60001ff410101010108b0001ff0035f0e07d07c07d0680df0d32df0e100101e1001616d21ef2e173f5e114f643e18bf76f1e40001ff0e104fab457fbe1616d21ef2e106f7e1160001ff0e45e114f09f14f0e47e1e90001ff76f1c40001ff0e13af0e404f04f4af0e457fee1bb1d27d21ef2e41d61d4403f3e47c4e4ddf0e4ad410e412e414bb2590001ff76f4550001ff0e4d60001ff4476f0e457f2bb3e4cb0df44e02df43c0001ff4142610001ffbb11d17d21ef2e11d11d6e17b23e16b0001ff214f36f14f9116129f2e17d2420e19b8c918c8cb50001ff118c19b8c257fde11d17d21ef101001d11d10110e011021e01109f8c008c8ca20001ff008c008c01b0001ff05f0af0101010107d04057f0e100101100e10101114f91d67d21ef9097fb2f001d61db2fd3f06b2f0e06601af1e098c0d6fbd21efad21efe90001ffe0ddf0a60001ff0ae3df00d2f00191af010150df040107d04057f42f14f99005c09f2f098c90057f57f5cf91011d611d61d1320df4d1163af35fab320df118ce60001ffdd36f19fae3df320df1d2f590001ff360001ff29f1170001ff05f670001ff320df1590001ff660001ff57f03f15c1135f4d18c76ff60001ff129f19f191d27d21ef404001d61d4003f40e0447c04e4ddf0e0ad098c041f7c041f003f0ae3df00c7f4e21ef520001ff01440bcfcd0001ffbcf4401040d9fdf4d9fdf01057f2940040403f048c20045f410101f12e9df1010001f101f10110e01105c1e011004fab0e0ddf0ab0a0cdf0004f00157f57f110010100100 117))) (by decide +kernel)
+def Zgj : List Zi := Zl Ze 256 10 (unB 59 0x108020705030420a04160e0a060841004081c340c108200810387018210401020503040620802040a06080c5f00408140c10183d0081038281820f30207050304191e402040e0a060818c082c1c140c1031008103828e020520102072e03040a63a040e0a060814c20081c140c1029 15)
+def ZpA : List Nat := [3644,1113,2988,1154,16179777,324,2633,2811,8228144,3323,3319,3771]
 set_option maxHeartbeats 0 in
-lemma ZnS : Zd Zg Zgj := capStep Zav (Zl 284 555 0 (Zb Zh 738 (unW 0x621df9053c0e15fc7b97bbb53f93973e5f95f9c1fe3f11c1fcc0001ff1146adfc1f0e9df9112f1319c1b0f10b20001ff00bb3c183f00fc7b07b0dd4007e5f95fc1fc1fc2fd1f091c1fc4f27f01f1df21edf021edf0ccebf00a33df00707ab0e0521df2020530df6b3e7b05c0dd5c0e5f5c07b95f7b20c1f4c6bc1f6bc4f6b7b7b27f5c0f1df5c21edf621edf05c0a13df5c5c05d6b5c01e7b421dfbb0f4f0f4f86f2e7b0eeba0febebe5febeb0e7b1c0c1fbb8bc1ff4fc4f86f46adf7b7b27febfe1dfeb1c0eeb203df0eebf4f0eeb1e7b321df12525520dfa20df50f520df0e840e895f811120001ff1e127f8184e183c3b0e8a42df0e86d0e81e3c221df5bf1252587f0b50f87f0e840e895f811fb2e183ce10001ff3e1014df81821edf3b21edf0e8ae0001ff0e86d6d1e82d56d54b6d54b4554c2f6d4bed1ccfb16d14121fc4f1fd516d6d142d1df1552df1512d14b143c3c6561f70df16514f7c514f7c16554c4f41414fa531ef61f0f11517c1411531ef5120f1bd0df117c1460731ef1601e10507c50110c2f0401100a531ef7e1d8f4e17c0e14be160e16665fab65fab65f69be0f78f8de0fab65f69be8f44f4cab65f78fe0f6ccf4c03f9babd4f65f78fe0fe1f4c060001ff66ab65f65ff2f78fe0ff2fd4fd1f9b5af6a431ef6ab0abbcabab65f083f09b0bc5078f05cce0f0ab00ebf0a044f0ebf0ab0e0605edbc4cf2f9b0ab2d65f78f0a0060001ff066ab65f65f1bf2e09b47f1e61bbd0e6f1fac1cf1f1c66ecfdeca40001ffbdec1c66fb0001ffe2f1b35fbdf1f1cecb21df643dfce61bbd66fcac1cfc1c0e6f1f5bf1f5bfc5b66fb0001ffe2f1b141dfbdfc1cf1f5b543df9e64fbf2feca01fa61f43c61f1f0df461f45b4cafc5bb1fec7ba5ba0fa61f44e2f7a0f761f1f0df7ec5b701f4ec4d40001ff49c0001ff461f84f45b44420001ff7ec46aa01f61f44f1f5baec47a446954c1b59b9c9c3c9c5cc1e9c1b531ffc9b1f9b7b31f4b0dff0f31f9c9c1b2d4cec978afc8f2d9c9c4b0df31f921ff0f9c2d9ce4f9c931f9d10001ff8e0001ff96410001ff61bf0f2af1b0e9cfb4b0df1b19fec0001ff1b9cc1b 98))) (by decide +kernel)
-def Zgk : List Zj := Zm Ze 256 10 [0x18004081c140c1082,0xf004081c140c1082,0x4081c14881082,0x474081c141082,0x408140c101886,0x408140c10189e,0x408140c10541a,0x408140c10641a,0x408140c58101a,0x408140c24101a,0x4081424101a,0x40814dc0c101a,0x40814880c101a,0x408380c101a,0x408340c101a]
+lemma ZpB : Zc Zf Zgj := capStepP ZpA (by decide +kernel) Zax (Zk 123 555 0 (Zb Zh 1054 (unW 0x580df1e2cba21efba21ef501f201f9d69d1e0ecec11f9d60e00df5011f53f3dfd5f52e011fadad541f41f9dd6f0041fcc0001ff003c9df41ff39df001cf31cf0511f011f1e01d2acacb20001ff22c2cba21efba21efc8f2501f97fec40cd2d3f20e00df2600df3f3df01f2d1fa0f0204adad22f01f41f41f06f35f25041f1af8cc7f2051df17ddf117ddf24d170001ff22992df2202012211d480df1e2cba21efba21efbbf92401f04ec011fe00dfe00df600df44001f044d1f0a0f40ad00ad422f901f041f7c041f01af0a0cdfe00df0c7f4f41df017ddf117ddf440972df4401040e00df410380df1e2cba21efba21ef9d5249d04ec09d2e00df600df308df40d5f044f3f0a0f40ad0e00df0422f59d041f5041f01af03c9df50c7f471f01cf11cf440162df4401040e00df410280dfacacba21efba21ef64f09d569d060d3f073f0d5f040e0a0f00ad022f09d0120001ff0e08c0c7f1e09d00ec03f3df3f3dfb6f2e01cf11cf0e09a1df8e0180dfacacba21efba21efd60001ff09d569d060d3f073f0d5f040e0a0f00ad022f09d05c0e08c0d2fd2f0e0e10001ff09d00ec03f3df3f3dfb6f00f63df0e017ddf117ddf0e0ae0001ff0e0320df2e09ddd69d06d4fd3f06d4fd5f066e1f0a0f06f0ad022f42f9d04d5c008c0d2fd2fe1f0064fe4f9d1af9d064fa2f60b6f320dfb6f064f0e1f64fe1f0131df09d4b1df9d06fa21ef0dd5b21ef0b6f0ea21ef0e1f0acac80f0101f62e9df101ec0001f601f1d3f0613f3df0e066e1f0a0f1af0ad00ad00d21ef1041f84f041f06008c0d2fd2fe1f0065f657f003f0760df0e020f0e1f01a131ef0101f22e9df0e0ec0001f601f0d3f0603f3df0e006f0e1f0a0f00ad00ad00d21ef041f0041f1e08c0d2fd2fe1f00a90001ff8e0e1f0e1f2e057f4e020f0e1f010e011050df1197f1ec050df1ab1d3f570dff0f13f3df0e1abf60001ffe1f29fa0f7c1ad050df570dfad11a60001ff7c76fab13af050df570df1e1f45f7c57f060001ff0e1050df050df56f570dfba21ef1ba21ef56fe1f3af35fab660001ffc8f11e21ef1101f197f1ecb0f11050df2cd1ab1d3fb0f61570df264d113f3df1101f1170001ff2e1f7ba0f2e1fe1f29f2170001ff21ad22ad1101f2642fb0f7c56fab21dd050df660df1e1f7b257f57f060001ff20e1050df050df3a0001ff2ba21ef1ba21ef2e1f22ab5b0001ff1aa21ef17031ef0e1ec11aa21ef1aa21ef1d3f0e13f3df1e1e1f7d11fa2f1adada40001ff11ad0e1fb0001ff36f1caf0e1e1f7d22fa80df5a2df120f120f0e14031ef4031ef1120f120f1e11d17d21ef0e1ec11d11d6e1e1f7da0f41ad11ad0e1fb0001ff36f10a0df0e1e1f7d44a2df2e14031ef4031ef4e105c56f7d7b90f1d7b7d21ef4010ececb60df04ec001d7c1d8b4017d10c28df0f3f8b3f3df00e1f036f467ff3ffe21ef4e1f0b60df07d0e1f090f07d0d40001ff09c0001ff00b9f0e0e1f0420001ff020f20f7d017b57f7b90f4007d08b20f20f7d0e1f47b00131d61d7c31d61dab7d21ef80f80f180f64d0e80fecec11f80f31d61d349b1ab1311fa50df84f33f3df80f80f3dd7ce1fe1f7d9b4b50001ffe1fca0001ff11fdd80fad80fa50dfad3341fe4fd6fbd21efad21ef84f80fdd80f4af80f3c9df9b3e1f9b41fd10001ff8e0001ff9b1410001ff1357f57f84f470001ff30e80f5c3320f20f1a0001ffec0001ff341f9b4d3 154))) (by decide +kernel)
+def Zgk : List Zi := Zl Ze 256 10 (unB 65 0x1020d0304068000008107018203400040814880c101a0002040a6e06080d000001020509040680008102818482034000408140c58101a0002040a0608320d00010205030415068000810281820313c000408140c10188600023a040e0a084100010207052204209e0081038281821058004081c140c1082 15)
+def ZpC : List Nat := [3644,3624,1503,2633,2468,15647427,2551,324,1332,3707,3319,73]
 set_option maxHeartbeats 0 in
-lemma ZnT : Zd Zg Zgk := capStep Zav (Zl 284 555 0 (Zb Zh 636 (unW 0xa31df020001ff3b67f0e4b3bdd8afba0001ff2d4b4b3bc20001ff18f4b0001ff29f4b4b8c0001ff08f3b740001ffdafd9f0e4b8c0001ff4e1df931df420001ffdb35f0e4bdbddeaf77f2d0e4bdbd20001ffa5f0b0001ff29f0e4b8c0001ff08fdbb40001ffcb0001ffd9f4b4b8c0001ff3e1df831df435630df5a30df35a30df93599344f3934b94fd83412df84489319313904df127f818413141418731df4cb5cd5cdcd9bcd3b49b0e4e1f46d44b44dd84830001ff844841b52df4141943c14184214df14214df1615df41014df818531df830001ff3b53b54dc90df20f4de4f8c90df83b030001ffdcf4afc20001ffc90df4deb0001ff4af83beafa5feafc90df4d912df8431dfe30001ff3b53b54d0bc7f4dbf8df3b88f40001ff0e8c90df0e810f0e86d0e83b4cb0001ff0b40b4f30001ff0e86bf890e83b40b4cd4bbf0e8a22df0e8331df340001ff0b5cd5790df0b20f790df0e8e6ff30001ff0e895f83b0e86d0e80b42c0001ff0b40b4830001ff889c0001ff890e8cb44cedf0b4cd446f88822df0e8131df0bf1125257c7c57c210f2e496f3b11d30001ff3e1152df0e16d0e14187e13c0e1031df135257c357c210f430e411bbcdf902df3e13b0e16d0e14187e13c0e1e21dfc7f1eaf1252500f00f500f210f2e4110bf3e109bdf3b3e1214df11e42df0e16d0e14181d21dfebf1760001ff12525c5fe60df5c5f210f2e411ed3e1511097dfdf1df11494df11214df113b0e16d0e14181921df3543544e5f343e6f45b55b395f495f5b32f1df0e5b34c1fc1f933c1f33c1f34435b6e75b77821df351e15b55b355b113ee1df9933e5f0e1395f5b9127f10e9df127f10e9df127f27f11d84df127f16e75b7720bb3c1fc7b27b2bb272723e5f95f91c1fc1f227fbb36327276230e21c60f290b3c0e1fc7b97b21c979723e5f95f96f1193cf17abdf9916130e112f1 86))) (by decide +kernel)
-def Zgl : List Zj := Zm Ze 256 10 [0x4082c140c101a,0x46c08140c101a,0x42008140c101a,0x47408140c101a,0xc40408140c101a,0x1800408140c101a,0x2280408140c101a,0xf00408140c101a,0x42008140c1a,0x4082c1c140c10d6,0x4081c140c10d6,0x4081c140c581056,0x4081c140c241056,0x4081c14241056,0x4081c380c1056]
+lemma ZpD : Zc Zf Zgk := capStepP ZpC (by decide +kernel) Zax (Zk 123 555 0 (Zb Zh 835 (unW 0x1d990dfacac64f020001ffbbf1a0fb90001ffd4fd4f101f1d1fb50001ffba0001ffddd4f122f101fc20001ff5a0001ff4b0001ff650001ffa0cdfd4f1d2f8c0001ff860001ff07f101f740001ffc3f0c0001ffe40001ffb111efd4fb6fd4f18c0001ff341df1d890dfacac64f420001ff1a0fcaf1d4f1d5f1d1ff50001ff85f7a0001ffddd4fd4f122f1d20001ffc3f6bfc3f0b0001ff650001ffd4fd4f1d2f8c0001ff860001ff07f1b40001ffc3fcb0001ffe40001ffb6fd4f18c0001ff241df1d790dfacac64f05a0f6060060e060e029f2e0d5f0a2f00371df1e09b0d2f09b0d2f0c64df0d2f0c7f0e007f00c3f00b6f2e01d690dfacac64f0bba0f60600ab0e0ab0e045f2e0d5f0d1f00830001ff1e022f00ab1df0e08c0d2fd2f1e0d2f0e007f00c3f0173df0b6f0173df0f63df0e099f490dfacacebeb64f830001ff1a0f6161403f14af44122f1030001ff9b0001ffc90001ffc20001ff48c1eb0001ffc90001ff407f1f50001ffc3f6bff50001ffb6f4107f871df499f390dfacacebeb64fe30001ff1a0f60610370001ff1a58df100f40001ff00e4010f2f0e4001122f10cb0001ff5008c0d2fd2ff30001ff0403c0001ff49b40007f10c3f50b6f00070001ff04007f07f981df4001d290dfacacebeb64f340001ff5a0f6064d3f003f4d5f04467ff30001ff0e0ad0d5f1d5f0e4001422f50a1cdf2c0001ff11f5008c0d2fd2f830001ff009c0001ff49b40007fbb032edf50b6f006cf00781df4001d090dfacac530001ff064f01a0fa0f01f6001f601f0060d5f0f2f2e0acf100d30001ff0e08c0d2f000b1df8e007f07f0e0c3f00b6f1e007f07f1e01df80dfacac7231ef7231ef64f05a0f6060d3f060d5f0f2f085f1e022f00a1cdf861df0e08c0d2f00b5f1b5f8e007f2e0b6f5e01dd80dfacac370001ff0f50001ff01a0fa0f01f6001f601f0060d5f0f2f2e022f22fb5f00530001ff0e08c0d2f00feadf100c3f00b6f1e0c3fda1dfc3f0e0b6f0b6f4e01dc80dfacac170001ff0760001ff09a0f6060060d5f0f2f2e022f0042f0e08c0d2f00600fe6dfc51df003f3df3f3dfb6f00173df00bbf1bbf0e0b6f0b6f4e01d880df1e2c060567f607f00e4ddf000b8df0e0600ad0ad0067f151df67f0e022f0041f41f0e041f067f041f1e08c01cf1e067f067f4e08d21ef780df1e2c5a0f607f2e060061e0d41df1e0e4ddf1e0ad09b0c7f0f39df0c7f0f39df0c7fc7f00ce3df0c7f01cf9e0acac99f91e2cc8f254007f07f2e9df0e00df5600dfbbf9bbf50454d5f55e4ddfad41f41f5022f22fb5f41f41f58cc7f551150501cf11cf0e515010df17b21ef91e2c5a0fa0f5b5fa0f1e007fb5f0e00df50b5f9504501cf50e4ddfadacf00522fe0ddf22f22f0a0cdf22f9b001cf11cf052e0 126))) (by decide +kernel)
+def Zgl : List Zi := Zl Ze 256 10 (unB 59 0x102070e030415802040e0a12082b4081c140c241056810382818b020ac01020705030435a04160e0a06086b000042008140c1a1e00810281820348a0102050304068c002040a06080d0c40408140c101a008e810281820340108020503040680236040a06080d004082c140c101a 15)
+def ZpE : List Nat := [3644,2988,3323,2633,454,333,15705681,3707,3624,3319,1462,2144]
 set_option maxHeartbeats 0 in
-lemma ZnU : Zd Zg Zgl := capStep Zav (Zl 284 555 0 (Zb Zh 742 (unW 0xa41df3bcda0df8b38b43f43fbc43f8b59fbbf0b9c7df30bda0df8b43f43f0b38be3f21f3f0001ff33cf3a10001ff8b43f38b38b1c3c62df8bf4f3fa0df8b68f37b8bf1f3eb8b941df25220b225caf0bc7fcaf15f2f7f0b0baa0df215f0b22e3fa0f0f0001ff0b3cf2700001ff20b203f0b262d20001ff2c3f2ba0df25b0b1c2db2df0b72841dfbbf0bbf8df2440b4240bf7f3f7f0b417c0be3fbb43cf442210001ff0b3160445b0ec44772fe2df0b3771741dfbcb48df0b0be6f34e5f95f20b41bc0be3fbb43cf43082df0b310b0445b0ec437ec0b3771641dffc1df1201e1050bc9b0110a62df04011009e13c0e1fc17b141710450001ff0ec1df00bcb01df183f0e050f2e0ed50be0001ff402dfab2e0341df0e1df920f8d59bb0f56c956cb0f37f6ce2f9b59ebf71fe8fb0f6c4e0001ffdd9c120001ffb0f6c5f0001ffdd3bc10001ff3b39f3b6d34b3b4b3b23b3b3db3d3b3d30001ff3b83b23b3b30bdb0b93133219f0e32323b310e232db2cb23b43b2060001ff3b23b6d24b3b4b3b23b3bcddb3dbf8df3b8848489210e2862df4242483b21221edf224242483b710001ff93b5f333b934b94b923b3b3db3d93522df98923b3b30b40b96f3b1193137abdf193121317c141c50001ff3b041df3b710001ff3b2b5f3b23b6d24b3b4b3b49edf23b3ba7fdb3d3b2d30001ff3b83b21edf23b3b4cb43d923c1211f6f4c1a7f14109bdf3b111d0001ff35f1a7fa7f147e1df1f31df43b3f2f438dcd2dcd6d34b44b4303fcd4e2f8e6ff20001ff88448349313662df0e343480e431432e48e31dfc00001ff93f0f932d2db0f2d6c934b94b93f6f6c457f0b938930bb0f0b932d1bbcdf97f11936c193910001ff1252df19c1b0f141d31dff00001ff3b35dd38dccf60df9b1af6d34b4c4b1af4cedf3f6f1af4150001ff0b4380b34cedf0b40b311e9c3c0e9c1131312d0001ff1097dfdf1df11f60df141a10001ff5640001ff710001ff3ba0f3b83f3b2dc0f23f5c0f6d23f4b03f4bc0f3bdd29f0b0001ff150001ff42b0001ff89b23fc0f3ba20001ff539f2d8b0001ff320001ffccb5f9bb0001ff1250001ff23fc0f8c0001ff08f3be30001ff8d6bfe20001ff71f6c0001ff1a40001ff23fc0f8c0001ff5e1df 102))) (by decide +kernel)
-def Zgm : List Zj := Zm Ze 256 10 [0x4081c340c1056,0x4082c1c140c1056,0x420081c140c1056,0x3c004081c140c1056,0x18004081c140c1056,0xf004081c140c1056,0x4201c140c1056,0x420081c140c56,0x4081c140c113a,0x4081c140c581066,0x4081c140c241066,0x4081c14241066,0x4081c380c1066,0x4081c340c1066,0x4082c1c140c1066]
+lemma ZpF : Zc Zf Zgl := capStepP ZpE (by decide +kernel) Zax (Zk 123 555 0 (Zb Zh 897 (unW 0x1d9a0df2c2cebeb5a0fb0fb2f05a0f0b2f250dfb0f308dfb2f00070001ff585f050ad0250df0550d6fe4f3f0001ff5e0ddf0a10001ff0250df50e0b5f1b5f5bc1df010750df0120df5108b04099f8a0df2c2cebeb9d5a0f699d05a0f09d06b2fd3f0370001ffb2f0014f55b2fad00559d0d6ff3f0f0001ff5e0ddf0700001ff0e076f50b5f1b5f5d20001ff010650df04010c12df54099f7a0df2c2c1eeb9da0f9da0f9d070001ffd3f5a58df0067f085f51e014f514f51e09dd6f50e0ddf0e0210001ff500b5f1b5f2e07d00400e42df51e01d6a0df2c2c1eeba0fa0fb0fd3f5567f00adad951e0d6f50e0ddf00fd1df500b5f5b5f2e07d0e07d51e01d5a0df2c2cebebe21df09a0f20e0a0f0060d3f0ab1e09c1df085f0e0ad2e041f41f0e041f01fe01d2450001ff22c2cebebd21df2c8f2b0f01f97fa0fb2f0cd2d3fa0f2a0f073f2201f285fa0f02ad01f41f41f42fa0f62be0001ff41f361df1221221d2a0dfebeb3bf31df9b01f03fa1cdff0f6ab620df634f9b634fa1cdf620dfc3f670001ffc3f34f36fab69b170001ffc9cdf05fa1cdff60001ff620df34f4e0001ffd1fc3f80fa1cdf120001ffb6f620df34f5f0001ffd1f99f1ebeb64fc10001ffc8f1d90001ff101d4f1e1bbf1bbf111f0e101d30001ff14119d19d114f551e101b5f11a1cdf1a0001ff11f5511551101bbf11c3f59b6f11bb52031ef2031ef1d1ebeb64f0e0a0fa0f060001ff01a0fa0f01f100d4f1e001f101f0d3f010a58df10085f3e08c8c001cf00a1cdf7c1df11f7e017ddf00c3f00b6f1e07b21ef1ebeb64f710001ff11a0fa0f8bf1b5f1a0f100d4f0e1b5f011d3f01100481df1411cf01185f0500acf100a1cdf9b11f50a0cdf009b001b5f0c3f50b6f1e0c50001ff1f90df1ebeb64f710001ff11a0fa0f8bf1bbf1a0f100d4f0e13fddf011d3f01100d30001ff14117ddf01185f0bb001100100a1cdf590001ff11f7c2e0feadf100c3f1d0001ffcaf0b111ef1b6f0e0641df01de90dfebeb64f0e056f014f585ff0f0dd0e0d4f0e0c28df085f76f85f0036f067ff20001ff8e0c9cdf5c1dfbcf085f9e0c3f085f0b6f2e01dd90dfebeb64fc00001ff1501f84f01f9b11f5dddd0dd34f00d4f9b19b11f0c3f590001ffc3f34f0390001ff50045bcf011f5009b5dd0a1cdfe90001ff009b034f09b0910001ff01b1df0c3f511f0b6f1e01dc90dfebeb64ff00001ff1501f601fd1fc3f5f0f4d0ab230df00d4f7c1230df32edf0c3f590001ffc3f230df0150001ff50045c3f032edf500500e80f500c3f80fc3f53e02d0001ffff6df0fe6dfc51df00308df308dfb6f0e0ff6df01da10001ff6640001ffebeb64f710001ffc8f1f3f1cd1dd1d3f27fa0f6a0f1027fd4f76f1101f1d1f650001ff85f0b0001ffa0f150001ff02b0001ff4ab27f1101fa20001ff6d90001ffdd8b0001ffa0f320001ff4d8bf9bbb0001ff0250001ff27f18c0001ff860001ff101fe30001fff0f3c0001ffa0fe20001ff05f6c0001ff0a40001ffb6f27f18c0001ff441df 138))) (by decide +kernel)
+def Zgm : List Zi := Zl Ze 256 10 (unB 66 0x4082c1c140c1066000102070d03041980004081c380c10660001020705090419804081c140c241066010207050316041980004081c140c113a000108020705031580004201c140c10563c0102070503041598004081c140c1056f00102070503041580420081c140c105601020b070503041580004081c340c1056 15)
+def ZpG : List Nat := [333,3124,2988,3323,15705681,1024,3707,324,3673,3319,2178,2811]
 set_option maxHeartbeats 0 in
-lemma ZnV : Zd Zg Zgm := capStep Zav (Zl 284 555 0 (Zb Zh 672 (unW 0x7bf0bc1df0767df061dddf1b183f0e014f00c2f1e096f0610fe92df091d02df2dc23df0066f00101ab2e062d5c1df6601dddf601b6b14f14f014f1b009b6d4f08c08c0e096f0e6992df6b6bc02df6b14f14f08c0e13dfba0001ffd62df05d6b1e0df068f07b005f05c0ac2d4c1df1c038adf1c062f8b014f062f00ac0a0a014f0096f1cac1c692df8b8bb02df8b14f0a01f0001ff45fc62df0f4f8b0e0df014f07b0f1f0eb062d3c1df65038adf601b2010f6ac015fac01b0501b0e096f0e6392df22a02df215f0e1f630001ff07c0001ffa5fb20001ff0c3f2dd0df05b01c0fb2df07007c1df0038adfc7f0e0bf8df004040e0ed0410096f06440d92df091bb040e0ec00770ec0077106c1df038adf0e0e6f40e5f95fdf8df0df8df0410096f00e491bb040e0ec007be2df00771551df351e61f25f1f35f1f61f61f210f461f461f61f4411dd113cf61f161f1141160e170e13c0e61ffc17b1417b135bbcdf3e3fbc9a0df13cf351e3f3bbcdf17c5bc35bc45adf3e3f4ce3fbc7c14ccbb3bb2d9df3e3fbb414bb3119a0df1313c1f1392e128d7c39911250f4391144bbcdf1e3f1e3f1bbcdfbbcdf1145adf1e3f12d9df1e3f7e12767df2331f7f343f3bc2f7f33530b2f7f31bbcdf333cf33232360f322331e1343f3bc233534296f11bbcdf313cf17abdf330e1313120e311343f3bc233672df3420e1e3f313cf3e13131e41df3539b3e15343f3bc30f0001ff37c0b3434311902df113131319c13131920001ff3a1dfbc767df236a0df183f0ebc43fbcbc34f40be3fbcd4fff0001ffbc313cf802df6630663101abbcbc0a0b41df2bc26b1b0df6bf7fbc43fbc43f43f6b29b5bf8cbc8c6b8cbc26be3f21f53f0001ff3cf6ba10001ff6b43f6b8c6b62d62df6b5d6b1b0df6b43fbc7b6b05f8c5c6b 83))) (by decide +kernel)
-def Zgn : List Zj := Zm Ze 256 10 [0x4b4081c140c1066,0x420081c140c1066,0x180081c140c1066,0x4081c140c13c6,0x4081c140c12fe,0x4082c1c140d0412,0x4081c380c5812,0x4081c340c5812,0x4082c1c140c5812,0x420081c140c5812,0x18004081c140c5812,0xf004081c140c5812,0x4081c14885812,0x474081c145812,0x420081c140d2412]
+lemma ZpH : Zc Zf Zgm := capStepP ZpG (by decide +kernel) Zax (Zk 123 555 0 (Zb Zh 876 (unW 0x1d1950001ff22c2cebeba21df2c8f1103ddf97f10cd1d3f100e1a1f06f1285f02adacf1141f41ff2fdf1df29b041fc61df8cd2fddb82df227cf220201e1221d12c2cebebdd421df0e103ddf101011f0e1a1fa1f1100ab13af1020ad001acf0e141f8f1df041f0b61df0110d2f00d72dfba0001ffcc1df010100e108b0401d12c2cebebdd321df9d112e9df10109d0e1a1fa1f308df1009d19d1020ad0101acf0e141f5f1df041f0a61df03c9df10d2f001f0001ffdafbc1df010100e108b04099f12c2cebebdd221df9d1612e9df19d0109d0f2f0e1d3f011a1f00621ad001acf0e141f2f1df041f0961df008c045f630001ff07c0001ff6bfb20001ff010101010e12df24099f12c2c1eeb621df09d22e9df9d9d370001ff10d3f1a1fa58df0e021e042f21e0acf1041f41f08cd2fd2f00cf1df20052e07d004007d21e01d22c2c1eeb521df011f11f9d2e9df97f9d2d3f2a1f9d29d67f00adadd5f1d5f21e0acf2041f41f11f41f08cd2fd2f0149df149df0011f511f2e07d0e0a42df21e01d4b0df2c2c2031ef2031ef561e09d060d3f060a1f0e0f2f1e0ad0e022f00d1f00e0ddf1e08c1e010e04ce0bd21efbd21ef2c2c6031ef6031ef22f56a1cdf5d6fb0f450df0e0ddf560d6f5a1cdf09d06b0f08c68cb0f3b9df0d6f7cd6fb0fa1f0e04d5d2f05139df0d6f50ad0e004f541f041f0450df03c9df041f0149df041f0ad21efad21ef5231ef5231efebeb14f59b0097f0e09d0f0f0d3f09b0a1f0e073f085f0e0ad0e0a1cdf0d6f0d6f0a1cdfa1cdf003b9df0d6f0139df0d6f2e011f011f0e011f099f92c2cebebc8f95509d46edf14f0250df5b0f9d914f6cedf56cedfa1f0655d5f514f6cedfad22f22f5022f9da1cdf55e0ddf58cd2f19d99d1951557b21ef92c2cebeb14f14f5514f25f1e0b5f97f0250df50b5f9d3f5a1f06501cf585fadacf00a1cdf50e0ddf22f22f0a0cdf22f022f125f025f3e07b21ef92c2cebeb14f14f5514f500b5f97f0250df50b5f9d3f5a1f05d1df501cf585fad22f22f0022f0d6f50e0ddf08cd2f6e01dda0df2c2cebeb565ab3e09d60250df5000f0001ff50a1f51e0ad500861df3e054e01d920001ff201dfb0f2c2cebebc8f9525f97fb2f0cdb0fd3fb0f0250dfb0fb0fa1f25f19f25f85f05ad22f22f25fd6fb0f3afff0001ffb0f50e0ddf761df8cd2f11521150201b0fb0f17b21daa0df2c2cebeb14f9b0f9097fb2f014fb0f250dfb0fa1fa1f250dfb2f00abd60001ff85f0b0f0ad00b0f22f90d6fe4f63f0001ffe0ddf0a10001ff0a0cdf250df0d2f0019cc1df010850df0250dfb0f108b040 119))) (by decide +kernel)
+def Zgn : List Zi := Zl Ze 256 10 (unB 65 0x10802070503490480008e8103828b0240004081c148858127802040e0a062c0960010207050316048084010382818b02404082c1c140c58120002040e1a062c09000102070e031604808105838281a08240004081c140c12fe0002040e0a0609e30060020705030419808401038281820cc04b4081c140c1066 15)
+def ZpI : List Nat := [1373,3124,2988,2698,15705681,1951,2421,3323,1527,64,3319,1544]
 set_option maxHeartbeats 0 in
-lemma ZnW : Zd Zg Zgn := capStep Zav (Zl 284 555 0 (Zb Zh 638 (unW 0x361df905959455b9d0001ff90bb53f9393e5f95f12f53f353f9c1b0f53fe3fbb9752dfcb0df93c1f3c1fc1f1f51df35ecbfcdf3e6fbc13f4e5f34159df3e6f45b55b395fec95f5bd48df3e6fca2dfe6f0e5b3e75b7734ec33c3ddf3e6f33512df435b0e7e51df35340df4345b55b350e5b38a2dfecec33e5f3ec4395f5b3e75b77340e3412df435b0e7cb0bbbb45b8b0dfbb0cbbb47bb7bbbfcdf3bbe5f95f6bbcb2ce0df60fbb40b332cbbb0b0b6a2df0b45b8b0df0b0cb0b470b70be6f34e5f95f630b70b760bcb17c60f96f040b331c51dfbb09bbb5bb44cedf55b8b0dfbb0fbfbb6b0df53fec347c3ddf34e5f95f1b53f9c1b0f53fe3fbb4652df5b0df0b3c1f3c1fc1f107a1df00bbf49df340df083f0b48df008b0df0e0e6fbc0ec007e5f95f60e0600707ab0e07a2df0b0212dfd30001ffee2df0b51dfcb0cb0de0dfbcbc8b0df08b0df8b0df005c0e6f21f5c5ce5f5c0095f0665c05c05d5c5c08b0df07b0cb04a2dfbcde0df112dfcb8b0df0d30001ff5c0de2df5c5c0a51dfbb0c80df0bbbc08b0df0c80df00eebe6f21febebe5febeb8b0dfebeb1c0eebf4f0eeb68feb7beb0b03a2dfbb0b0b012dfbe0df0b0d30001ffebebce2df0eeb06a1df00bb89f083f0e0ed0e0a500e5f95fab0e01a2df0b0f02dfabc0001ff06361e10e63ac1c110e6341144611f92df7e160e16d0df0e13c0e1fc17b1417166038adf1e1060cdac011060401100611c1f11c1f0e1b84df1141170e1e33df0e13c0e1fc17b1417b13338adf2e13663ac1c11366341144bb8df196f12dddf196f96f11ba4df196f1d39df196f6e1a00001ffdc1df160538adf1e14c914f904c392df90bb8df91e3f11e02df11c1fc1f30e19c1b0f141a00001ffcc1df160038adf1157c14f9b04c292df4096f1b7e17c141 82))) (by decide +kernel)
-def Zgo : List Zj := Zm Ze 256 10 [0x4081c380c2412,0x4081c340c2412,0x4082c1c140c2412,0x420081c140c2412,0x4081c145c2412,0x4081c14882412,0x4081c382412,0x4081c342412,0x4082c1c142412,0x420081c142412,0x47c081c142412,0x474081c142412,0x4081c162412,0x4081c155412,0x40814ec0c12]
+lemma ZpJ : Zc Zf Zgn := capStepP ZpI (by decide +kernel) Zax (Zk 123 555 0 (Zb Zh 938 (unW 0x1d2c0df2c2c1eeb5264650c3fec609d0001ff52c3f5c3fa1f9d59d9b50bcf5bcfadad35bcf5bcf580f00504fd6f506b1df540df541f541f541f41f01deb0df2c2cebeb025f625f7da5cdf567fb0f400ececad00b8df4ecec67f00640ad7dad0ca7df067fb02df67f4a1f00e1f0e4e1f41e0e1f422f507d00b9cdf567f00471df0e0e1f4008d21efdb0df2c2cebeb56404ec0064064a1f0e09d702df9d7d7d050adad7d00ad0e1f0e4e1f41e0e1f404f505c7f00c7fc7f371df00c7f0e1f4c7fc7f0099fbb2c2c1eebc8f254ecec02e9df32edfec0c50df52bbfbbbbf6cedf56cedfa1f04549d59da5cdf55adad19d59d15910df15022f9d6cedf1e57b21efbb2c2c1eeb5525f4502df5025fec0c50df5225fbb25f5a1f0454b5f5b5f67f50adad1154541b5f5b5f1001acf2004f22fe0ddf22f22f5a0cdf22f04f04f522f04f04f522f22f01dbb0df2c2c1eeb52ab465032edfec60c50df52dc0001ff5540dfa1f9d59d7d504b9cdf50adad3580f00504fd6f505b1df540df541f541f541f41f01d2601df22c2c1eebc8f2501fececa0f40cd2d3f20c50df22a1f25f225f67fb0f27d204adad1122112424122122f22f25f602df04f04f50171dfd30001ffd42df21dab0df2c2c1eebbbfbb2401f44ec4b0fc50df2a1fa1f1e425f425f467fe4f0e4ad44ad4111e410e4c50df41422f22f25fbb2302dfb0f4071df4a0cdfc50df2d30001ff44c42df0e41d9b0df2c2c1eeb6cedf520e4ececa0f42c50df2a1f0e49d49d467fe4f0e4ad4c50df4410e410e4120df41422f52202df554f61df452d30001ff44b42df0e41d2501df22c2c1eebc8f2501fececa0f42cd2d3f2442f22a1f25f225f67f7b85f622adad122122f22f25f002df04f04f52e61df7b04f04fbc0001ff21d12c2cebeb110e0ec0010010a1f0e09d19d0e1fe1f85f0e0ad00ad0100ef1df3e0ae3df00d2fd2fe1f0010e0560df2e0ec0ec2e0e1f0e1f0e01d12c2c1e2031ef110e0ec0010010a1f0e09d19d0e1fe1f85f0e0ad00ad010041f0041f0e0ae3df00c7f0e1f0010e0d92df8e0e1f0e1f0e08231ef8231efebebe7fe7f9d1109d09d00ec09d010010a1f0e09d19d0e1fe1f85f0e0ad00ad0a18df0acf013ddf0acfacf00a04df0acf0c98dfc98dfe1f0acf0025f025f0e025f0e1f0b5f01da00001ff2c2cebebc21df09d19d29d69d1e0c3fec9d7c019b0c3f7cc3fa1f9d2f1df9de1fe1f00e1fe1fbcfadada18df30d6f00d61df0041fe1f41f54e0e1f0e1f01da00001ff2c2cebebb21df09d19d29d29d0ecec0c3fec9d601ab0c3f7cc3fa1f9d1f1df9de1fe1f00e1fe1fbcfadadacf32e0e1f4e0e1f0e1f0 120))) (by decide +kernel)
+def Zgo : List Zi := Zl Ze 256 10 (unB 59 0x102053b030480002040e0aaa0900004081c162412008e81038284824011f020705090480210040e0a1209004082c1c142412000081038684824000102070e0904802040e0a441209004081c145c2412840103828184825020b0705030904802040e1a061209004081c380c2412 15)
+def ZpK : List Nat := [1373,3124,3771,324,2633,2811,15705681,1024,3323,3319,1332,3707]
 set_option maxHeartbeats 0 in
-lemma ZnX : Zd Zg Zgo := capStep Zav (Zl 284 555 0 (Zb Zh 669 (unW 0x30001fffb1df55cd5d7fcd77fd7f13f113f1cd146af848484891919113c1982e61bbd0e65bac0e5b6e7665e0001ff2d0001ff1bf20001ffbd5b5b772e61b4e0df0e65bac0e5b6e76692d0001ff9522df4e0df5b5b77d61df6433fabba13f4c3f43f0df4bbe6f45b2d0e5b02fec0e5beb0001ff0e5b3e75b770b4ec46e0001ff4bb44322df45b5b0e7c61df6bb5ddbb9b8d89fcf0dfc3fbbcf0dfcf0dfbbf7fcf0df5b9b0e5b02f4c5b5bf7f5b2b0001ff0e5bbfcdf3e75b770b830001ff4d0001ffbb6e0001ff0bbbf7f0b0b222dfcf0df5b5b0e7b61df6bb50f9bfbccbb9b9b76f76fc3fbb54c76f76fbb76f1b9b06f5bbb02f4c1c06fbbb9f06f76f76f9c0001ffbb753fbb53f76f53fdb0df53f0b03fe3fa0f67f0b0bdcf76f122df76f0b06f0b53f040001ff659a1df1e6bd01bbdc3f1bbd049edf060acac05b002fac1c01b09b37f0ac0001ff0701b0e06f30001ff09bcd0001ffc10001ff21f5e0001ffbc0001ff01bf12dfbdac02c2df0961df1e6bd61bbd02f02f1c02f1b1cbb0001ff5c1b5c02f5c6640001ff67af5d0001ff1be12dfbd02f1c20f5cac1cac1c62fc3fef0df1c02f1cc3f1c5ebc3feb02f02feb1cacbcf5d0001ffc3fd12dfef0df02f1c0c2dfeb861df0ba69f40b45b55b5bcc0e5b644caec49b0bc3f4ab2df69fec41e5b3e75b770b40b44c12df45b5b0e7761df0b504f9f0df0b9f0df5b55b5b50e5b60b5260001ff19f0b9b0bc3f0b59f0df4af9f0df1e5b3e75b770be1ff2f0b18f0b0beb0001ff9f0dfb12df9f0df0e5b1e7661df650bb5bb5bb4cd0001ff5b02fbb0bbbf8df1b4ecbb4753f7bb53f76f53fdb0df53f9353f753f7353f9c1b0f53fe3fbb4852df76f0b0bc1fc1f53f31d30001ff08a1df0060c3f049edf0e002f0029ddf00a0ec00707a0e08d8f0001ff00ec00707ab1e06b2df0b0812dfa07f2df0461df6606bd01bcb02f02f002f1b029ddf65c0b20001ff5c5c01b5c5c002f05c0123df5c5c05d5c5c068f07b06a50001ff06bfad0001ff1b712dfcb02f0d9f5c5c0fa0001ff5c5c0acbb01c0bbef0df002f0c3f0bf8df1cebebf30001ff0eebc3f0eeb02f0eeb803df0eebf4f0eeb02feb7beb1c0bb0b0b612dfef0df0b0d9f0eeb5f2df0eeb 102))) (by decide +kernel)
-def Zgp : List Zj := Zm Ze 256 10 [0x4081c15200c12,0x4081c14cc0c12,0x4081c14a80c12,0x4081c145c0c12,0x4081c38880c12,0x4081c34880c12,0x4082c1c14880c12,0xf004081c14880c12,0x4082c1c480c12,0x4082c1c380c12,0x420081c380c12,0x474081c380c12,0x420081c980c12,0x4082c1c340c12,0x420081c340c12]
+lemma ZpL : Zc Zf Zgo := capStepP ZpK (by decide +kernel) Zax (Zk 123 555 0 (Zb Zh 791 (unW 0x1d030001ff2f21efe11dfebeb66068bd3f07a0001ff8b88f088fec0b6f00d5f0d50001ff40ad4a4cdf0e0ad09b09b1e080f00ad099f12c2cebeb2e1ec1e1d3f0e1a1f11d5f0e14ad41ad1a4cdf1e15e0001ff2d0001ff1f20001ff0e14ad499f12c2cebeb2e1ec1e1d3f0e1a1f111cf0e14ad41ad1a4cdf1e19b2d0001ff1481df0e14ad499fcc0df2c2cebeb1017f7b567f7b4010ecec404ecec67f00dd44017d10ca7df0eb0001ff4a1f00467f467f441e04507d06e0001ff0567f00281df0e040099fbc0df2c2cebeb156d1f5abf0f4414ecec0e4ecec14f44ab0e417c1414f42b0001ff4a1f44a5cdf6e45830001ff4d0001ff56e0001ff5514f54181df3e499fac0df2c2cebeb1573fab5c4d5abab331567c430df430df5ecec11f430df3ab34517c1311f5960001ff3a1f339c0001ff5adad455adad11f53ad5a4cdf540df5541f76fd6ff3fb90001ff559b0001ff430df081df430df3c9df53541f41fad5040001ff16801df2c2cebebc8f3e197f1ec2e13fddf0e1d3f6e1a1f11ab670001ffad2ac0001ff2adad421ad1a4cdf0e1f30001ff1abcd0001ffc10001ffe4f5e0001ffbc0001ff21e71df0e1122dfad28c0df12c2cebebbbf3e1ec111f0e1a1fa1f0e1bb0001ffad41ad1a4cdf0e1640001ff17d0001ff5d0001ff1d71df1a0cdf1103fad499f12c2cebeb2e1ec1e1a1f116ad41ad3e13d0001ff5d0001ff1c71df13c9df11f12dfad499f7c0df2c2cebeb57b404ec0064d3f04d4a1f00107c7b7d0ab510912df47d040101e41e045c7f05c7f00c7fc7fb71df0ce3df004c7fc7f0099f6c0df2c2cebeb560e4ec4464d3f464a1f44156260001ff1a0001ff5ab51464c90001ff0e417e4545f56f55a0001ff54eb0001ff4a71df5e499f5c0df2c2c1eeb162561650ecec11fcd0001ff015111f5a1fa58df307d50454511f511f35540df59b55454511f511f80f00541fd6f507b1df430df53c9df541f41f5541f41f0d30001ff1701df22c2c1eebc8f0e197fec103fddf1d3f100e1a1f1fcdf1167f7b85f27d204241e1f0f8f0001ff227d224241e12512df50771df7b2652df23c0df12c2c1eebbbf3e1ec111f0e1a1fa1f0e11fcdf0e1b20001ff0e45e1082df0e46e1a50001ff13c0001ffad0001ff1671df1a0cdf11e40001ff0e4fa0001ff0e499f12c2c1eeb2e1ec1e1a1f11a58df0e1f30001ff0e45e1762df0e47e1551571df13c9df11e40001ff0e4452df0e4 111))) (by decide +kernel)
+def Zgp : List Zi := Zl Ze 256 10 (unB 64 0x420081c340c120004082c1c340c12000420081c980c12000474081c380c12000420081c380c120004082c1c380c120004082c1c480c12f004081c14880c1204082c1c14880c120004081c34880c120004081c38880c120004081c145c0c120004081c14a80c120004081c14cc0c120004081c15200c12 15)
+def ZpM : List Nat := [1373,3707,3254,2633,1951,15705681,1024,2811,2468,3709,3323,1332]
 set_option maxHeartbeats 0 in
-lemma ZnY : Zd Zg Zgp := capStep Zav (Zl 284 555 0 (Zb Zh 802 (unW 0x971df62c59b1b59b1e5d5bc0001ff1e5d31f2c7b31f7b6c31f31f6c0e5d1b84f4c05f2c5c210001ffbf0001fff0f5d5d31f6c2cf6fe3f21f5d8f5d18f5dfc0001ff5d31f2c6c2cc1fab0001ff651b1df1e601bbc5d1bbd0e0fbce0f068f07be0f7b0e0f1b0060a005f05c0a0e060520fbc8d713df4b0001ff01b932dfbde0f0a0871df9359355770dffc0df937c0001ff9fc0df93fc0df31f31f6c331f6c770df6c12fe4fbb93a9f93bb12fbb31f12fbb39e3f49f933f52dffc0df99393c1f9771df1c3dafa39c7dfa1d0dfaf4f34f0df41f39c7df41fa9b0dfb8f9b0dfb8fa67febe6fb5febeba4f0dfebf1faeb3af1f3bcf339c7df335c0001ff41f3b8f3cf0001ffeb671df1c359b359bf3f2bff4f358b0001ff2bf2bf32bf2bf31f31f6cf3f6cdcb5fbbf1f3ebbb3e1fbbf3fbb31f31fbb303fe3f21f67f33a5f2bf632df2bf36c3c1fbbac5fa1df1cac1c1c0f49dff3fbcf4ff3f401df0e0f0e0f068f07be0f7b0f3f00ac09c7dfa0f1f0eb0a0e0f001c0520fbc8dff2df8b0001ff0f3f432df401dfe0f0a0ac5da1df1cac1c1c070fbc70f70f011df0e0f70f00ac0a0f01df0520001ff0a0e0f001c05edbc4c9f2df8b0001ff070f332df011dfe0fe0f0a004fa3313250df3a8f04f363303f0e304f0e34e2df23360f37370b3273f31327fbb3aca1dfaa3f30df183faa5b250dfaa8f6e2f0aabc9a39b0aab8b0001ff650dfaa0a9f0001ff47a7650dfa0d311c0001ff27f0cf0001ff571df04fa940df8c940df8c250df250dfa8f250df940dfa8f62cfba0f05fa05f2c8d05f5d2c97f550df05f8c05f2c7ba8f8cd8f5c8c9f0001ff5c8c550df5c05f8c5c2c8c2c8c2c1c0001ff8c250df2ca8f27f5ccf0001ff5c471df3a540dfa341fa250dfa8f540dfa8f1c321faf1f38d3f4f397f150dff1f41ff1f37ba8fad8feb39f0001ffeba150dfebf1faeb3a0e31c0001ff41f3a8f27febcf0001ffeb371df3504f4345b55b333f0e5b63ec9938d33c36bf199fc37b5b6e75b5e734af9349f33d52df9f0df995b35b2e7430001ff5db1df04f9b038adf13f013f40fb9bf1f0cdc20001ff0cd00d0001ff33f24f03c13f10fc07b04035f04b9f04c40df0ec00407fb2df709909491c0001ff49079109df0001ff0171df3589f4345b55b34c0e5b63a0f99c3ec33c3fd0001ff199fc37b5bae739349f33c52df6e0df9935b0e7071df3bc13f434cd5f1fb48df39bf1fcd46345fbc3c314fc37bf1f4cb2df0b430b0e40b4370b3490e3e22df434731334 114))) (by decide +kernel)
-def Zgq : List Zj := Zm Ze 256 10 [0x474081c340c12,0x4200840140c12,0x40840140c12,0x40b00140c12,0x450082c1c140c12,0x420082c1c140c12,0x534082c1c140c12,0x474082c1c140c12,0xf0082c1c140c12,0x4202c1c140c12,0x40a641c140c12,0x4092c1c140c12,0x4d8081c140c12,0x4204c081c140c12,0x44c081c140c12]
+lemma ZpN : Zc Zf Zgp := capStepP ZpM (by decide +kernel) Zax (Zk 123 555 0 (Zb Zh 1042 (unW 0x1d8d0df2c2cebeb1301f601fabbbf36ab301f3136bc0001ff730df730df3ecec11f730df2cf51f12cf1311f2cf2cf3730df3301f3b9f7c8b51f4210001ffbf0001ff11f84f3730df2cf304f301f590001ffd6fe4f6a90001ff35a0001ff730dffc0001ff730df2cf51f351f41fab0001ff1d16011df2c2cebebc8f1e101f197f1ec00fe101f0e185f7b28b2421e122f101f1603f8cb0f04f04ff0f672df4b0001ff218c8c891df1a0cdf117b8c21d7d0df2c2cebeb1501f601f9b56633157c0001ff9b630df9b5ecec11f630df32cf311f5530df0e3d5f34af59b5da0001ff5511f5352cf77f504f59bd6f4a0001ff9b55eb1df630df9b9b541f3541f51d6d0df2c2cebeb100c0001ff8b585f7b4010ececc60df04ecec85f00e8b40d5f0b90001ff467f8bf440c60df08b0422f508b08c8c3d0001ff058c8c85f008c8c5c0001ff058c008c8ccf0001ff01d5d0df2c2cebeb1501f601fab56ab331568b0001ff530df530df5ecec530df530df32cf0e3d5f38bf58b545545f5352cf2cf504f576fd6fe4fb90001ff556bf530df591df530df541f3541f51d16e01df2c2cebebc8f1e101f197f1ecee101f0e185f7b28b2422e122f101f1603f8cb0f04f04ff0fe52df8b0001ff218c8c391df118c17b8c21d16c01df2c2cebebc8f1e101f197f1ec5e101f0e185f7b28b2520001ff22e122f101f1642f8cb0f04f04f7c852df8b0001ff218c8c291df1e17b8c299f8d2c2cebebc8f7b54ecec02e9dfecec11f08b58bbbf8dbbf11f501076f55b5f1b5f8d56cedf56cedf1342df955adedf1adedf0454d5f511f511f5910df5d2fd2f004f04fb5fd2fd2f14fd2fd2f5d2fc7f551d7bb01df7b2c2cebebc8f7b501f97fec40cd7bd3f7b08b7b8b136f27b85f7b85fb0f07b0ab27b18b0001ffe10df7b7badedf1adedf01f7b85f9f0001ff047b4e10df7b04f01fedd2f04f04f50d2fd2f1c0001ffd2fc7f2cf0001ff1d4d0df2c2cebebbbf8d7b401f04ec011f1e8b40105cf3f0e8b0f0f8b10e90001ffd10df8b08b0adedf1adedf8b01f0a90001ff409f0001ff40d10df08b0404f51f01f051fd2f00d2fd2f1c0001ff08b8b0c7f4cf0001ff01d3d0df2c2cebeb57b404ec00e8b4010e4f8b8b0f0f510e90001ffc10df8b08b0adedf1adedf8bd5f0a90001ff409f0001ff40c10df08b0404f505d2f00d2fd2f1c0001ff05d2f0c7f4cf0001ff099f2d0df2c2cebeb56404ec0064d3f017f400157d9b9b5f0f5143c0001ff09b0e0adedf1adedf41cf04404404041e0141404f5c90001ff004f54a0001ff004f0cb1df49b04004f004f00e4099f430001ff2c2c6c11dfebeb8dab22e9df88f088fec005cab8b2d3f0c20001ff2000d0001ff17f09f2188f1e0adedf1adedf200caf20960001ff20810df07d1e01e12df1204f04f9b9b09b8c008c8c1c0001ff008c004f04f49b0e08c8cdf0001ff01d0d0df2c2cebeb56404ec0064d3f07c40015f3f9b80f57d514fd0001ff09b0e0adedf1adedf4d5f044043e04404f5054a0001ff00bb1df49b00149df00401dfc0df2c2cebeb6cedf5b0f88f097f5ec0068bd3f0ab8b00b5f1b5f5dafb0f15ec0ec0e0adedf1adedf8bd5f0b12df50053e04522f509b58c008c8cd81df008c0458c8c0e08c0 147))) (by decide +kernel)
+def Zgq : List Zi := Zl Ze 256 10 (unB 59 0x1130207050304a1026040e0a0609004d8081c140c120081258382818240102990705030480210160e0a06090f0082c1c140c128e81058382818254d020b07050304a1004160e0a0609450082c1c140c12000081600281824000102100503048021004200a060900474081c340c12 15)
+def ZpO : List Nat := [3124,1373,3707,2633,1821,15647427,2468,2438,3771,1154,3323,15705688]
 set_option maxHeartbeats 0 in
-lemma ZnZ : Zd Zg Zgq := capStep Zav (Zl 284 555 0 (Zb Zh 707 (unW 0xbbf9b391df51b06d0dff90001ffab01dddf1b03c1b101b66f83f071f0fc07bfd7b07d0df0b0001ff01b0050f0a0001ffab0001ff04070a0a0e099099109a9f9052df66f9090bbf9b291df993332f3abfdab1dddf9e1f966f9c183f21f9dd90b0f31ffd6cea0001fffb0d0001ffbb90453f331e3fb5f9462df66f9c1f381df63521f3ccf2fecfecf3c1eecfe3ddfecf500df71fa6ffc500df7bfd7ba6fe3ddf500df203dfa6f500dfa6fbe7319c361f1311ecfa42dfecf500dfa6f7765d91df66070ab060f49df13f43c13f10060b48dfcdac0fc07bac7b0cd0060440407040e0605549533df10454cd040663663ab0e63bc3c31bc0e63ac1cfc37bac7b1c1b1c0e630b4370b1b0bac1c3693393133742dfbd31c30b740001ff2d5b1df60d21f0eabe2f0eab83f1bfd92f0d84f92fc9f45f92fabab1b4af4c0d100001ff233dfddababc9f92f0dc8f0d1f0fab97fab8d0001ffab0d92f0de3fde1dfa431ef363767dfbc1bbc83f366b68df3ac1cbcac1c1b1c36622edf3bbd23dfbb1bbbacbb0e3767df33bc3342dfbd31c3bba9b1dfa6022edfa3ab7f0df9c7df61f483faae0fa09c7dfa9c7df5b9b0dfab8fae6fbc047a77f0dfaac82df333df34ec0001ffcb0001ff08b1df1e0d23dfa0ab013f083f00e0f1e0f01df1e02a2df1e0a0233df12f0142df0940001ff4c4b1df601b3ab5e1f0eab9c183ffd23fe0f33f0c9f58d92fb0f31f4bf6cd10001ffa0333dfba0001ff453fe3fbcd8f31b5fab042dfc1f940001ff4c3b1df601b3ab0dab6ab5f0f0e72f83fa0f23fe0fe2f04cd01df4c4bfdcfd0001ffa012f0b00dbc50e2fb5f72f910001ffd01df06bd0e611b10e600fac1c1b10e646a2df4141c619113c19191e71dfcc50f57f19c9c00fe4fa4f00f0b0001ffa4f00f1436f71f45a2df414a4f919c19c3c9c9191d71df935939b71f1d0df19c9c7c8da4f9344f9a4f930b0001ffa4f7c1467fbb93a9f93bb414bb31e3f582df112e9c313c1f1a71df68c4d0001ffa01fa26f26f5d1e26f9c7df26f05f8c7b05f7bb8ff7f9b0df9b0dfb8f0e26f8cf90001ff5ce6fb5f5c5c0e26f05f8c5c01f8c05f8cb82df8cf13df8c26f9c0001ff26f9b0df8c8c3f1df5c 100))) (by decide +kernel)
-def Zgr : List Zj := Zm Ze 256 10 [0x450081c140c12,0x4b4081c140c12,0x47420081c140c12,0x2280420081c140c12,0xf00420081c140c12,0x48c081c140c12,0x47c081c140c12,0x1800474081c140c12,0xf00474081c140c12]
+lemma ZpP : Zc Zf Zgq := capStepP ZpO (by decide +kernel) Zax (Zk 123 555 0 (Zb Zh 957 (unW 0x1d070001ffab2f0df11f11f63211f11f560dff90001ff1203ddf33130297f3ec7cf301f05f01f3021a2f13d3f660df0b0001ff3a1f0e373f0a0001ffab0001ff202427ba0f232aaf239b329b9b0211f9b8cda0001ff38c8cfa1df7cf9af9b39b21d070001ffab1f0df9b3511f11f5c5f11f11f502fa2f02f03ddf345f9b7cf80f0c3fecec11f01fe4f01f9bd1f9b302cfa2f311fc3fea0001ffc3fa1f5c0d0001ff59b205bcf11faaf550d6f8bf9b3c1df7cf9b9af1d2e0df9d19d56e4fbcfbcf9d54d56f4014ecec00c3f4ececbcf0005f4001a2f14bcf0c3f162dfc3f4a1f0e0440044bcf04400aaf005080f58c8c00bcf58c8c0e08c8c9a1df09af1e01d16cf0dfc8f1d5f1a0f1d5f1d5f1e1097f1ececa0f0110e011d3f0a0f1a0f1001e1a1f0e01100a0f2004200aaf0010668c8ca0f09b492df0e08c8c609af1e01d17231ef7231efc8f1b5f11b5f1b5f2e197f1ec0e1ecec01e1d3f0e102e1a1f2e15a0f5054511aaf0e18c19b58c59b58c8c0518c8c6a1df1ae3dfae3df9af1158c51d740001ffdd411df13e4f3397f336f02fc3f311f02f3a2f3d3fedb9f311f360dfc3fdafc3f3a1f0e3c90001ff7ceda0f100001ffbcf192df11fd1f302faaf360df33ca0001ff11fed084f3e90001ff02f8d0001ff02f9afed3edc41df1e21ef1e21ef1ec1ec8df1ececc8f12e9df19d1e1ac7df1c8f1c8f19d1bbf1bbf1a1f2e118ddf5c8f5d5fc82df9d511aaf0e18c1ffcdf58c8cc8f5b5f59db0f18c8c2a1df19af11551d7b811df7b1218ddf7b51ecece60df039dfec407b7b17b1c28df7b08b7b8ba1f7b67fb0f2047b4e60dfa5fdf7baaf7b8c8cbe1df292df8c508c8cec0001ff9afcb0001ff1d2711df212c8f2c82df7ba0fa0f11297fec88f022121d3f208b22a1f2a0f2a0f102df0e2a5fdf2aaf7b2192df8c77f08c8c0a1df9af21d940001ff7c311df12ffcdf351645f02f3ecec02f80f0a2f27f117f1360df6f0f302cfaa0001ff3a1fd10001ff7b2292dfba0001ff05aafd6fb0fa90001ff508bf02ff91df9af1d940001ff7c211df12c8f3502fed02f11684f38f97fec338ff3f27f136f1d3f7c77f7caa0001ff3a1ffd0001ff7b2a0f77f5aaf2edb0f6236f8bf38f910001ffa1fdf660df9af21d164f111f11f9d0e10c3f1ec0011d3f011a1f0e0110a0f502df00aaf0018c011f9b8c008c8c80f0ae3dfae3df9af0e08c01ddd0df11f11f9d4d73f390001ff0c3f80fec004af2bfd3f00b0001ff2bfa1f0e05cf05f0a0f402df00aaf009b011f80f8c008c8c80f09af1e01dcd0df9b569b11f11f9d5ab05f260df0c3f5ecec11f00f0f2bf0029f9b2bf9b11f0c3f0b0001ffc3f2bfa1f0e0b90001ff500da0001ff5bcf011f500aaf0050d6f4e1df0e00e80f09af1e01d9d0df01f101f04d0001ff8b14f14fbbf90f7b401f010ececd60df0039df4ec08b018b18b14f0e8ba1fa1f8b4001f0f90001ff467f8bf440d60df0a5fdf8baaf0490f01f08b08c8cae1df0bcfe72df8c008c8c9c0001ff0a0cdfa0cdf9af8b00251df0 138))) (by decide +kernel)
+def Zgr : List Zi := Zl Ze 256 10 (unB 66 0xf00474081c140c1260011d0207050304800047c081c140c1200012302070503048f00420081c140c128a010802070503048047420081c140c1200012d02070503048000450081c140c12 9)
+def ZpQ : List Nat := [3124,1373,3707,3673,15705681,1821,2551,3771,203,2468,2438,2811]
 set_option maxHeartbeats 0 in
-lemma Zoa : Zd Zg Zgr := capStep Zav (Zl 284 555 0 (Zb Zh 480 (unW 0x1f6337373fb01f322edfa361f432f7f39b0df3b8f01f31c360ff7f33737bbbfcdf3bbbb80f1e3f7f3301f633343df0e301f3361f434319c7df39b0df3b8f01f31c360f337370be6f30e496f433133c81df63ecd1f38de1f89fcf0df3c311d0df3f7f1d0df5be1f5bfc37bd1f7b5bf7f3de0001ff0e5b7e7bfcdf3e75b7737c0001ff93133f7f33452dfcf0df35b0e7fbb4f5091df9b01f070a0001ffab013f403c13f1013f449edf0e1f0fc07bd1f7b0cdc8f0cd04032f0407a9f704ea2df048f0df0ec0001f4099b10f33df44ed0001ff4cd045f1df01b6336d0df0e344f1b31b39c13fbf32331f36c1b31c360f33eb0001ff353fbb3bb36b0001ff31bbcdf33962df1b3c1f1b6638d012f60354633df1b9c150bdf0e42b0f31f46c1b5b1c12f0dcbf8df1b4473c1fc1f1e3f42862df44c1f881df3d1f3a93377303f9c161f434e3ddff13df331f36c39b0df3b8fe3ddf3bb3737c3ddf30e4377f312d9df33662df43c1fc1f3781df6366fa0f32de2f1b13c311311b71fdcfc37bfd7bdc3a9fdc1b149d2dfbb437bb3bb414bb319c31130e1152df13131681df6366f9372f9c36372f72f3c3dd919372f1be4fdcfc37b97b93a9fdc72f72f12fab0001ff0b937930b12f0b12f0b335f93b5f33fe0001ff72f0e93936f1df9 60))) (by decide +kernel)
+lemma ZpR : Zc Zf Zgr := capStepP ZpQ (by decide +kernel) Zax (Zk 123 555 0 (Zb Zh 648 (unW 0x99f90f2c2cebeb01045415c90f518ddf7b54007f9d1ecec908b58b9d90f51515a1f0454d5f5a5cdf0e5a5fdf910dfaaf58c8c09d58c8c58c8c14f8c8c59af57b21ef90f2c2cebeb0e02a2df50025f90f25f585f85f585f85f25f1e007fb5f0ecec008b50b5f90f01005a1f04501cf567f500a5fdf0aafacf0e022f22f022f22f85f22f22f0a0cdfa0cdf9af22f22f099fbe0df2c2cebeb1525f7d25f35f525ff0f25f45f07f49d41400e49d445f404135f144de0001ff4a1f44d5f0e40414144a5cdf3e4a5fdf4aaf4459d7c0001ff9b58c8c0558c8c14f548c8c3b1df49af2e45c0af6fe0df2c2cebebab90fa0fa0f25f240a0001ffa0fa0f1207f07f25f88f0007f07f188f0088f03fddf025f45f25f200135f120ca0001ff2a1f1e025fc5f25f2001da0001ff120a0fd02dfa0f20f60df0a5fdf7daaf0025f90f009bab00e92df8c8ca0f008c8ced0001ff09af0e0451df099f32c2cebeb115560df55129f35ffcdf355007f9d1dc0001ff5302cf539d351515a1f0eb0001ff55d5f0e511faaf56b0001ff509da1cdf558c1df359af2031ef2031ef1d32c2cebeb0e0f0f077fd5f1d5f3060592dfd5f30007f07f46adf2e02cf0001f301f01303a1fa58df30e011faaf001cfd6f007c1df009af1d7e0df2c2cebeb025f35f25f57b0e040576f07f0ecec2e0e72df02cf0e08b505a1f50450b9cdf500a5fdf0aaf07a0001ff00139df005c1df009af01d6e0df2c2cebeb157cff3f5dd36f07f30150050005f3001a2f130da0001ff3a1f0e0832df50045011f500aaf005080f58c8c0058c8c0e08c8c0b1df09af1e01d5e0df2c2cebeb157cf9b5a0f38f80f5a0fa0f1507f3315d1f9b09b538f34af30519b135da0001ff3a1f0e3ab0001ff505455a0f535aaf77f55caf9b5a0f8bfa0f55fe0001ff38f9b9ba1fdf9b9af535551df5 84))) (by decide +kernel)
 set_option maxRecDepth 16384 in
-def ZqN : List Zj := (((Zgi ++ Zgj) ++ (Zgk ++ (Zgl ++ Zgm))) ++ ((Zgn ++ Zgo) ++ (Zgp ++ (Zgq ++ Zgr))))
+def Ztk : List Zi := (((Zgi ++ Zgj) ++ (Zgk ++ (Zgl ++ Zgm))) ++ ((Zgn ++ Zgo) ++ (Zgp ++ (Zgq ++ Zgr))))
 set_option maxRecDepth 16384 in
-lemma Zkt : Zd Zg ZqN := (Za (Za (Za ZnR ZnS) (Za ZnT (Za ZnU ZnV))) (Za (Za ZnW ZnX) (Za ZnY (Za ZnZ Zoa))))
-def Zgs : List Zj := Zm Ze 256 11 [0x4081c140c1029,0x4081c140c1082,0x408140c101a,0x4081c140c1056,0x4081c140c1066,0x4081c140c5812,0x4081c140c2412,0x4081c142412,0x4081c14880c12,0x4081c380c12,0x4081c340c12,0x4082c1c140c12,0x420081c140c12,0x474081c140c12,0x18004081c140c12]
+lemma Zkc : Zc Zf Ztk := (Za (Za (Za Zpz ZpB) (Za ZpD (Za ZpF ZpH))) (Za (Za ZpJ ZpL) (Za ZpN (Za ZpP ZpR))))
+def Zgs : List Zi := Zl Ze 256 11 (unB 57 0x60010207050304808e810382818240420081c140c120204160e0a0609000102070d030480008103870182404081c14880c120002040e0a12090102070503090480810382818b02404081c140c106602040e0a06082b0001020503040680810382818210404081c140c1029 15)
+def ZpS : List Nat := [3323,3709,1154,2468,3673,194,15647427,333,2941,3707,3254,15705688]
 set_option maxHeartbeats 0 in
-lemma Zob : Zd Zg Zgs := capStep Zkt (Zl 284 144 0 (Zb Zh 729 (unW 0xe6dd0e63c6f6f63e0df0e61b3e0dffc6b1f67b1e6acac1c1b1c66850001ff671e6dcffd1b3e0dfac1cc02df6e1f69e2f903f3e0df91c9e2f400001ff6450fec71fdd61f43c61f1f0df461fe26df45bccf1ffc5bb1fec7bcd5b33ff1f61f44e1f7ea5dfa40001ff7761f1f0df7ec5b7ac0001ff4ec4b30001ff49d0001ff461f33f45b4444f7900001ff695b4fa0fcc4c9c9c3c9c59b1e9c4b0df9b31ffc9b1f9b7b31f4b0dfb9f31f9c9c77f8dccec97050001ff47ffd9c9c4b0df31f921f5b7df5cc21f9c8d9c44f9c931f95c7df71fc4f5310001ff6a0f6ab65fab65f3cab65f65f23bdf6cce0f78f5e0ffc78fb1f33f7be0fab65f68d6afc8f550001ffecea0001ff78dab65f78fe0f6940001ffccdaf630001fff0f5c0001ff521fabe30001ff65f78fe0fbcf71f610001ff6f6f5dbd5d801dfb1fb1f7bb1f5d7b68d8bf24f21f5d801dfb1f7b6250001ffbb0001ff71f5de30001ff801dfb1f7bbcf71f910001ffac44f86f301df86f301dfb1fb1f7b86f7bac8d5af1bf21f86f301dfb1fb1f7bac550001ff8b0001ff71f86fe30001ff301dfb1f7bbcf71fa10001ff55f30df4f30df45b5f1f5b9bf1f5b4699becec95ec3c921ff30dfec4fc5b7bcd4fd74a9f74f30df7e30df5b794949a0f45b4ee1df7e4f7620001ff656bd69fbf0df6502f5b10f02f5b02f39f769f75b76aaf45f44f69fa40001ffbf0df5b02f7af7b20001ff656bd69fbf0df655b5bd4f0e5b067df677850001ff0e769f0e75b0e77c0001ff0e73c0e7fc77b76b9f49f44f69f840001ffbf0df5b5bc7f0e76e0001ff0e7030001ff4c5340dfae0df340dfae0df5b55b5bc4f0e5b0e7ea5df4c7745cdf0e7c4adf760e73c0e7fc77b771febf4af44f340dff40001ffae0df5b5b5bf776e0001ff0e7baf5b40001ff658e8df61f70df16514f7c514f7c1655434f41414fc02df65677f11d10001ff17c1419cf03f4b0001ff13c1bd0df1fc7c7b1ec471240001ffcc56a0df16a0df17c543f7c543f7c1455434f41443f50f15b7df5ccd8f41cdf1560001ff17c1416fd47f13c16a0df1fc7c7b1ec47146f8bfdd56d54b6d34f4bf0f5c2fa0f2af6d4be1fbbf8df0fb4f6d4bf2f08fe2fd4fd1fc4f6d4bf2f35f260001ff4c51e3cfc57bfcc4f7bfc7b0e74c7745cdf3c3cfcc4adf7b515c7dfcc15c7df3cc4f3cfc7bee1df7c10001ff760e7abf0e71e3cfcfc7b7b653ca50df3ca50df65b1f68f4cb1f3cb1f65c2fa0f9b3ca50df68fb1f6d4fd1f53c34fa50df68fb1f21fc7f50f63ca50df6fb68f621fcc62d32f6 116))) (by decide +kernel)
-def Zgt : List Zj := Zm Ze 256 11 [0x22804081c140c12,0xf004081c140c12]
+lemma ZpT : Zc Zf Zgs := capStepP ZpS (by decide +kernel) Zkc (Zk 123 144 0 (Zb Zh 967 (unW 0xc111ef0e1d1f1145bdf0e1590001ff1e1086df2e1dcf0e1086df7e1850001ff141207df0e19b0001ffa2f1e1b61df145f16cfdf9bccf36f37bdf1ccfccf76f1f6adf1ccf16cfdf9bccf36f3bf400001ff1045bdf73f45bdf7d1cadf05fa9fd1f415f010b60df0597df4015f04d8b40dcf7d10196df017f8b001c6df045f4d05dfa40001ff440b60df07d00ccfac0001ff15f07d00cf0cfb30001ff0d8fd8f20bdf9d0001ff0d8f017f0f42df0e00cf0cf29f03bf900001ff19ba9f6a9f0aff3fa9f4da9f7c80f15f80f180f6ab0e80f08adf80f15fa50dfab2cf49bdcfab12cfa50df60cdf960001ff60cdf2cf80f80f1c6df7a0001fff0f4d7d9b4050001ff20bdf5b0001ffa2f80f80fa50df2cf6cfdf9bd8fd8f15fe4f417df64de4fd8f80ff0f80f29f80f828df9bd8f2cf6a7df9bd8f05f3bf1af6310001ffb25df1f3f145bdf1a9f1317df1050df11050df050df19adf1a9f4da9f1f06df570df614570dfdcf17f1e1a9f145bdff0f45bdfd50001ffca0001ffb05df550001ff7dea0001ff4f0f1050df570df1ccfccf45bdf1a9f940001ffd8fd8f4d0c0001ff630001ff6cfdf6cfdf84f5c0001ff6e4fd8f1e30001ff050dff42df570df13d0001ff0cf05f3bf610001ff1a9f590001ff1a9f11370dfdcfdcf1dcf11a9f1f0f360001ff09fe4f1370dfdcf1ccf1a9f250001ffd8fbb0001ff05fd8f1e30001ff370dff6adfdcf13d0001ff0cf05f3bf910001ff60cdf1a9f29f115f1317df1170df15f1dcf1866df111c6df1f0f660001ff3a0001ffb05dfe4f1170dfdcfdcf1ccf115f550001ffd8fd8f60cdf8b0001ff05fd8f1e30001ff170df828dfdcf13d0001ff0cf05f3bfa10001ff6a9f6415f04015f068b0ab8b001015fab15f7d7d0b05df6b05df7d10e4f510df7d040f3ddf1f3ddf01c6df0a2f40da0001ff40510df07d006cfdf9b15f06a7df9b06a7df0f3f01d2df00d41df44af09111ef620001ff5d5d145bdf6115f11070df15f1614f2f0e11cadfd90001ff41441ccf115f460001ffd8fdaf29fd8f1a40001ff070dff42df416cfdf7d0001ff49111efb20001ff5d5d145bdf6115f11415f16143af0e1fb6df141850001ff0e4111e4111cadf7c0001ff1cadf0e4111e411ccf115f960001ffd8f4a0001ff29fd8f1840001ff4f42df41370001ff40cf0cf446cfdf6cfdf6e0001ff0e43bf030001ff5d5d7cb05dfb05dfa9f6415f44b05df415f4644b05df1afb05df0e41c6df0e4d05df7c443bbdf0e4ba9df41c6df11c6df0e412e414ccf05f15f170001ffd8fc90001ffb05df29fd8f4f40001ff4f42df44d60001ff40cf46a7df6a7df6e0001ff0e43bfe60001ff6b40001ff15f1a9f6748df115f01015f0a9f6a9f1061001c6df015f615f6019f1e0b61df161d8f7a0001ff0d8f0d10001ff0f42df0e00cf0db0001ff76f4b0001ff010760df040107d0403bf240001ffc811efc811ef1cadf4da9f6150df15f0317df150df015f06250dff06df06250df001c6df0660b05df19f1e0ccf73f15f0417df64da90001ff37bdf0560001ff0f42df0e00cf01a2f15f5b0001ff15f010150df040107d0403bf6cfc211ef360001ffd1fa9f615f320df6d4f320df19fd4f1c6df84f606ff3f470001ff320dfd4fccf45f15f070001fff0f84f0aff42df320dfd4f56f0cf860001ff36f15f3af35f1af320dfd4f56fcaf3bf260001ff7ca9f6415f04015f06401af4001c6df0447c043bbdf0e0ba9df0ccf60cf0cf15f0d8f4d0cf0d8f00cf0cf1af0f42df00cf0d41df4c10001ff0207df1207df44020bdf7f0001ff20bdf440104020edf420edf0109111ef13bf6c311ef13bf11220df4411ef13bf63bf1120df7c0e13bf19111ef69111ef06ff3fab1220df120df1ccfccfc111ef13bf3afd8f35f6d8f119f220dff42df120df1e4f0cf370001ff73f11220df1b6fb6f5c11e4f4d1ddccfc5fccf1 175))) (by decide +kernel)
+def Zgt : List Zi := Zl Ze 256 11 (unB 58 0x3c010207050304a2804081c140c12 2)
+def ZpU : List Nat := [64,3709,1113,2988,3771,2486,15647427,1982,463,15705688,2811,3707]
 set_option maxHeartbeats 0 in
-lemma Zoc : Zd Zg Zgt := capStep Zkt (Zl 284 144 0 (Zb Zh 100 (unW 0x6636f63c6bd0e61bbdfc6b1f67b1e6acac1c1b1c66850001ff671e6dcfdd1bbdac1c660cf0e6ac0001ffe1f1b0cfbdac1c1d0001ffc10001ff0e647f0e63c6bd6a69df6613f4fc6b1f67b1e65bac1c5b4067df67747475b7660cf0e67af443b0001ff45b447 13))) (by decide +kernel)
+lemma ZpV : Zc Zf Zgt := capStepP ZpU (by decide +kernel) Zkc (Zk 123 144 0 (Zb Zh 127 (unW 0x9111ef1b25df15cf2e160edf115f2e1dcf1e146fdf146fdf2e1f3ddf0e1850001ff141115f115f19b0001ff08adfd1f1ba9df11cddf1e1440001ff1086df11ac0001ff45f1440001ff1f42df1f3ddf11d0001ffc10001ff3bf110b05dfb05df5b0001ff11b05dfb05dfa9f1101060edf11c6df01010dcf1100a9f1a9f10110f3ddf0fb6df1410b05df40ba9df01cddf0010440001ff0207df107d0001ff003b0001ff0f42df0f3ddf0e0 22))) (by decide +kernel)
 set_option maxRecDepth 16384 in
-def ZqO : List Zj := (Zgs ++ Zgt)
+def Ztl : List Zi := (Zgs ++ Zgt)
 set_option maxRecDepth 16384 in
-lemma ZqP : Zd Zg ZqO := (Za Zob Zoc)
-def ZqQ : List Zj := [([0, 1, 2, 3, 4, 5].map xN, 10, 2)]
+lemma Ztm : Zc Zf Ztl := (Za ZpT ZpV)
+def Ztn : List Zi := [([0, 1, 2, 3, 4, 5].map xN, 10, 2)]
+def Zto : List Nat := [2208,1951,3254,1154,3673,1503,2144,15647427,2941,2438,15705688,3707]
 set_option maxHeartbeats 0 in
-lemma ZqR : Zd Zg ZqQ := capStep ZqP (Zl 284 17 0 (Zb Zh 35 (unW 0xbbf2d53ca50df3ca50df68f5b1f68fb4fb1f3cb1ffd5c4ffdc2f3ca50df68fb1fa0f34f21f53cb4fa50df68fb1fdd5 6))) (by decide +kernel)
-lemma ZqS : Zd Zg [([0, 1, 2, 3, 4, 5].map xN, 10, 2)] := ZqR
+lemma Ztp : Zc Zf Ztn := capStepP Zto (by decide +kernel) Ztm (Zk 123 17 0 (Zb Zh 44 (unW 0xf801ef070001ffdd678ddf80f220df80f5d0df220df120df6dcf120df0afdcf8cedf80f5d0dfdcfa2f61afa2f06f80f5d0df220df03adf120df0ccdfdcff3f19fe4f680f0af220dfb3f120dfdcfd1f6 10))) (by decide +kernel)
+lemma Ztq : Zc Zf [([0, 1, 2, 3, 4, 5].map xN, 10, 2)] := Ztp
 
 def T_raw : Nat := 508887990328557738
 def wit : Circuit := ⟨[⟨.and, [1,5]⟩, ⟨.or, [4,0]⟩, ⟨.or, [7,6]⟩, ⟨.and, [2,5]⟩, ⟨.or, [2,6]⟩, ⟨.and, [0,3]⟩, ⟨.or, [11,9]⟩, ⟨.and, [10,4]⟩, ⟨.not, [13]⟩, ⟨.not, [12]⟩, ⟨.and, [14,5]⟩, ⟨.or, [15,16]⟩, ⟨.and, [17,8]⟩], 18⟩
 lemma wit_legal : PEqualNP.MetaComplexity.FanInTwo wit := by simp [PEqualNP.MetaComplexity.FanInTwo, wit]
 set_option maxHeartbeats 0 in
-lemma wit_ok : ∀ x : Fin 6 → Bool, wit.eval (List.ofFn x) = fOf T_raw x := Zkx wit_legal (by decide +kernel)
+lemma wit_ok : ∀ x : Fin 6 → Bool, wit.eval (List.ofFn x) = fOf T_raw x := Zkg wit_legal (by decide +kernel)
 lemma upper : PEqualNP.MetaComplexity.HasCircuitSize 6 (fOf T_raw) 13 := ⟨wit, wit_legal, by decide, wit_ok⟩
 lemma lower (t : Nat) (h : PEqualNP.MetaComplexity.HasCircuitSize 6 (fOf T_raw) t) : 13 ≤ t := by
-  by_contra! hlt; exact ZdF (T := T_raw) (Tp := stop_T) (V := 13) (Lf := 10) (p0 := 1) (p1 := 9) (p2 := 41) (p3 := 59) (by decide +kernel) (by decide +kernel) stop_B (by change ZN true stop_R stop_T 10; exact stop_L) (by decide) ZqS h hlt
+  by_contra! hlt; exact ZdE (T := T_raw) (Tp := stop_T) (V := 13) (Lf := 10) (p0 := 1) (p1 := 9) (p2 := 41) (p3 := 59) (by decide +kernel) (by decide +kernel) stop_B (by change ZS true stop_R stop_T 10; exact stop_L) (by decide) Ztq h hlt
 
 end PEqualNP.Outside.V_meta_128864__k13_aux
 
