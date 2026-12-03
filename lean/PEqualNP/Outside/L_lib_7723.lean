@@ -1,68 +1,38 @@
 import Mathlib
 import PEqualNP.Defs
 
-/-
-L-lib-7723: Lemma T / R+1 (pnp-tools theory/rplus1). Self-contained.
-
-Model: `PEqualNP.MetaComplexity.HasCircuitSize` (AND/OR/NOT, fan-in at most two, every gate counted, a missing wire
-reads `false`, the constant `true` costs one gate). `f` on `n + 1` inputs, an input `k` with lower bounds
-`a0 <= C(f|x_k=0)`, `a1 <= C(f|x_k=1)`, rule-R bound `b = max (min a0 a1 + 2) (max a0 a1 + 1)`. If the tight
-restriction(s) are rigid (every circuit with at most `a_c` gates is AND/OR), every circuit for `f` with at most `b`
-gates is AND/OR, and an AND/OR circuit with at most `b + 1` gates means NOT gates save nothing.
-
-Parts: S1 `optimal_clean`, S2 `restrict_remove`, S3 `tight_config`, S4 `ruleR` (rule R with NOT gates), S5
-`lemmaT_unit`. Credit: wire-list lemmas copied from L-meta-94760 (via L_lib_W3 / L_lib_W4); the restriction
-simplifier of S4 follows the rule of L-meta-014; the reader / kill-count pattern follows upstream
-`MetaComplexity/Helpers/Readers*.lean` (tool of L-meta-107).
--/
-
-namespace PnpL7723
+namespace PEqualNP.Outside.L_lib_7723
 
 open PEqualNP.CircuitLowerBounds PEqualNP.MetaComplexity
 
-/-! ## Definitions -/
-
-/-- `C` computes `f` on `m` inputs. -/
 def Computes (m : ℕ) (C : Circuit) (f : (Fin m → Bool) → Bool) : Prop :=
   ∀ x : Fin m → Bool, C.eval (List.ofFn x) = f x
 
-/-- The restriction `x_k = c`, as a function of the other `n` inputs. -/
 def restr {n : ℕ} (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 1)) (c : Bool) :
     (Fin n → Bool) → Bool :=
   fun x => f (Fin.insertNth k c x)
 
-/-- Not a constant function. -/
 def NonConst {m : ℕ} (f : (Fin m → Bool) → Bool) : Prop := ∃ x y, f x ≠ f y
 
-/-- `a` is the exact circuit size `C(f)` (NOT allowed). -/
 def IsSize (m : ℕ) (f : (Fin m → Bool) → Bool) (a : ℕ) : Prop :=
   True ∧ ∀ s, HasCircuitSize m f s → a ≤ s
 
-/-- Rigidity: `a = C(f)` and every circuit with at most `a` gates computing `f` is an AND/OR circuit. -/
 def Rig (m : ℕ) (f : (Fin m → Bool) → Bool) (a : ℕ) : Prop :=
   IsSize m f a ∧ ∀ C : Circuit, FanInTwo C → C.size ≤ a → Computes m C f → Monotone2 C
 
-/-- The rule-R bound at an input whose restrictions have sizes `a0`, `a1` (both non-constant). -/
 def bk (a0 a1 : ℕ) : ℕ := max (min a0 a1 + 2) (max a0 a1 + 1)
 
-/-- Row form of `NOT saves nothing` (as in L_lib_W3 / L_lib_W4). -/
 def Row (m : ℕ) (f : (Fin m → Bool) → Bool) : Prop :=
   ∀ s : ℕ, HasCircuitSize m f s → ∃ C : Circuit, Monotone2 C ∧ C.size ≤ s ∧ Computes m C f
 
-/-- Gate `p` of `C` is a NOT gate. -/
 def IsNot (C : Circuit) (p : ℕ) : Prop := ∃ g, C.gates[p]? = some g ∧ g.op = GateOp.not
 
-/-- Value of wire `w` of `C` on input `x`. -/
 def wv {m : ℕ} (C : Circuit) (x : Fin m → Bool) (w : ℕ) : Bool := (C.wires (List.ofFn x)).getD w false
 
-/-- Wire `w` is read by a live gate chain from the output (`w` is live). -/
 inductive Live (C : Circuit) (m : ℕ) : ℕ → Prop
   | out : Live C m C.output
   | step {p w : ℕ} : Live C m (m + p) → (∃ g, C.gates[p]? = some g ∧ w ∈ g.inputs) → Live C m w
 
-/-- Normal form of an optimal circuit for a non-constant function on `m` inputs: NOT gates read exactly one
-earlier wire, AND/OR gates exactly two distinct earlier wires; the output is the last gate; every gate is live,
-non-constant, and different (as a function) from every earlier wire. -/
 def Clean (m : ℕ) (C : Circuit) : Prop :=
   0 < C.size ∧ C.output = m + C.size - 1 ∧
   (∀ (j : ℕ) (g : Gate), C.gates[j]? = some g →
@@ -72,16 +42,14 @@ def Clean (m : ℕ) (C : Circuit) : Prop :=
   (∀ p, p < C.size → ∀ b : Bool, ¬ ∀ x : Fin m → Bool, wv C x (m + p) = b) ∧
   (∀ p, p < C.size → ∀ w, w < m + p → ¬ ∀ x : Fin m → Bool, wv C x (m + p) = wv C x w)
 
-/-- Wire `w` of `C` (on `n + 1` inputs) is constant once `x_k = c`. -/
 def ConstW (n : ℕ) (C : Circuit) (k : Fin (n + 1)) (c : Bool) (w : ℕ) : Prop :=
   ∃ b : Bool, ∀ x : Fin n → Bool, wv C (Fin.insertNth k c x) w = b
 
-/-- Gate `p` reads a wire that is constant once `x_k = c` (it is saved by the restriction). -/
 def RC (n : ℕ) (C : Circuit) (k : Fin (n + 1)) (c : Bool) (p : ℕ) : Prop :=
   p < C.size ∧ ∃ g w, C.gates[p]? = some g ∧ w ∈ g.inputs ∧ ConstW n C k c w
 
 open Classical in
-/-- The set of gates saved by `x_k = c`. -/
+
 noncomputable def RCset (n : ℕ) (C : Circuit) (k : Fin (n + 1)) (c : Bool) : Finset ℕ :=
   (Finset.range C.size).filter (fun p => RC n C k c p)
 
@@ -91,8 +59,6 @@ theorem mem_RCset {n : ℕ} {C : Circuit} {k : Fin (n + 1)} {c : Bool} {p : ℕ}
   unfold RCset
   rw [Finset.mem_filter, Finset.mem_range]
   exact ⟨fun h => h.2, fun h => ⟨h.1, h⟩⟩
-
-/-! ## Small facts (proved) -/
 
 theorem fanInTwo_of_mono (C : Circuit) (h : Monotone2 C) : FanInTwo C := by
   intro g hg
@@ -111,10 +77,6 @@ theorem mono_of_noNot (C : Circuit) (hC : FanInTwo C) (h : ¬ ∃ p, IsNot C p) 
   · exact Or.inl h1
   · exact Or.inr h1
   · exact absurd ⟨p, g, hp, h1⟩ h
-
-/-! ## The independent lemmas (sorries) -/
-
-/-! ### S1 helpers: wire values (copied from L_lib_W3) -/
 
 theorem s1_getD_app_lt {α : Type*} (l l2 : List α) (d : α) (i : ℕ) (h : i < l.length) :
     (l ++ l2).getD i d = l.getD i d := by
@@ -202,13 +164,9 @@ theorem s1_wires_gate (C : Circuit) (x : List Bool) (k : ℕ) (g : Gate) (hg : C
   · exact (key j h).symm
   · exact s1_getD_ge _ _ _ (by omega)
 
-/-! ### Wire values with forced wires -/
-
-/-- The value of a gate placed at wire `j`, given values `val` of the wires (only wires below `j` count). -/
 def s1_gv (g : Gate) (j : ℕ) (val : ℕ → Bool) : Bool :=
   g.op.eval (g.inputs.map fun i => if i < j then val i else false)
 
-/-- The value of wire `j`: forced value if any, else the input bit, else the gate's value. -/
 def s1_V (gs : List Gate) (n : ℕ) (x : ℕ → Bool) (ov : ℕ → Option Bool) (j : ℕ) : Bool :=
   match ov j with
   | some b => b
@@ -263,7 +221,6 @@ theorem s1_gv_congr (g : Gate) (j : ℕ) (val val' : ℕ → Bool) (h : ∀ i, i
   · exact h i hi
   · rfl
 
-/-- Inputs as a function on `ℕ`. -/
 def s1_ext {n : ℕ} (x : Fin n → Bool) : ℕ → Bool := fun i => if h : i < n then x ⟨i, h⟩ else false
 
 theorem s1_wires_V (C : Circuit) (n : ℕ) (x : Fin n → Bool) (j0 : ℕ) :
@@ -299,15 +256,10 @@ theorem s1_eval_eq_V (C : Circuit) (n : ℕ) (x : Fin n → Bool) :
     C.eval (List.ofFn x) = s1_V C.gates n (s1_ext x) (fun _ => none) C.output :=
   s1_wires_V C n x C.output
 
-/-! ### S1 helpers: deleting a gate -/
-
-/-- New index of old wire `i` when gate `p` is deleted and its readers read `r`. -/
 def s1_ren (m p r i : ℕ) : ℕ := if i < m + p then i else if i = m + p then r else i - 1
 
-/-- A gate with its inputs renumbered by `s1_ren`. -/
 def s1_relab (m p r : ℕ) (g : Gate) : Gate := ⟨g.op, g.inputs.map (s1_ren m p r)⟩
 
-/-- Delete gate `p`; later gates read `r` in place of wire `m + p`. -/
 def s1_del (gs : List Gate) (m p r : ℕ) : List Gate :=
   gs.take p ++ (gs.drop (p + 1)).map (s1_relab m p r)
 
@@ -330,7 +282,6 @@ theorem s1_del_ge (gs : List Gate) (m p r j : ℕ) (hp : p < gs.length) (hj : p 
   congr 2
   omega
 
-/-- The replacement `r` is good for gate `p` on input `x`. -/
 def s1_Good (gs : List Gate) (m p r : ℕ) (x : ℕ → Bool) : Prop :=
   (r < m + p ∧ s1_V gs m x (fun _ => none) r = s1_V gs m x (fun _ => none) (m + p)) ∨
     (m + gs.length ≤ r + 1 ∧ s1_V gs m x (fun _ => none) (m + p) = false)
@@ -388,7 +339,6 @@ theorem s1_del_V (gs : List Gate) (m p r : ℕ) (x : ℕ → Bool) (hp : p < gs.
             omega
           · rw [ite_eq_right (by omega : ¬ i - 1 < w), ite_eq_right h3]
 
-/-- Deleting a gate whose readers can be redirected contradicts optimality. -/
 theorem s1_shrink {m : ℕ} {f : (Fin m → Bool) → Bool} (D : Circuit) (hD : FanInTwo D)
     (hev : Computes m D f) (hopt : ∀ s, HasCircuitSize m f s → D.size ≤ s) (p r : ℕ)
     (hp : p < D.size)
@@ -431,9 +381,6 @@ theorem s1_shrink {m : ℕ} {f : (Fin m → Bool) → Bool} (D : Circuit) (hD : 
   change D.gates.length ≤ (s1_del D.gates m p r).length at this
   omega
 
-/-! ### S1 helpers: syntactic normal form of a gate -/
-
-/-- NOT keeps only its first input; a two-input AND/OR reads its inputs in increasing order. -/
 def s1_nrm : Gate → Gate
   | ⟨GateOp.not, l⟩ => ⟨GateOp.not, l.take 1⟩
   | ⟨GateOp.and, [a, b]⟩ => if b < a then ⟨GateOp.and, [b, a]⟩ else ⟨GateOp.and, [a, b]⟩
@@ -477,9 +424,6 @@ theorem s1_V_map (gs : List Gate)
         s1_nrm_gv g (hops g (List.mem_of_getElem? hg))]
       exact s1_gv_congr _ _ _ _ (fun i hi => ih i hi)
 
-/-! ### S1 helpers: gate shapes -/
-
-/-- A gate reading a wire that is `true` is constant or a copy of an earlier wire. -/
 theorem s1_read_true (g : Gate) (hop : g.op = GateOp.and ∨ g.op = GateOp.or ∨ g.op = GateOp.not)
     (hl : g.inputs.length ≤ 2) (hn : g.op = GateOp.not → g.inputs.length ≤ 1) (j t : ℕ)
     (ht : t < j) (hmem : t ∈ g.inputs) :
@@ -510,7 +454,6 @@ theorem s1_read_true (g : Gate) (hop : g.op = GateOp.and ∨ g.op = GateOp.or �
     · simp at hn
   · simp at hl
 
-/-- A gate not in clean shape is constant or a copy of an earlier wire. -/
 theorem s1_shape (g : Gate) (hop : g.op = GateOp.and ∨ g.op = GateOp.or ∨ g.op = GateOp.not)
     (hl : g.inputs.length ≤ 2) (hn : g.op = GateOp.not → g.inputs.length ≤ 1)
     (hs : ∀ a b, g.inputs = [a, b] → a ≤ b) (j : ℕ)
@@ -555,8 +498,6 @@ theorem s1_shape (g : Gate) (hop : g.op = GateOp.and ∨ g.op = GateOp.or ∨ g.
     · simp at hn
   · simp at hl
 
-/-! ### S1 helpers: an optimal normalised circuit is clean -/
-
 theorem s1_clean (m : ℕ) (f : (Fin m → Bool) → Bool) (hnc : NonConst f)
     (hnp : ∀ i : Fin m, ∃ x, f x ≠ x i) (D : Circuit) (hD : FanInTwo D)
     (hP : ∀ (q : ℕ) (g : Gate), D.gates[q]? = some g →
@@ -569,7 +510,7 @@ theorem s1_clean (m : ℕ) (f : (Fin m → Bool) → Bool) (hnc : NonConst f)
         s1_gv g (m + q) (s1_V D.gates m (s1_ext x) (fun _ => none)) :=
     fun q g hg x => s1_V_gate rfl (by omega) (by rw [Nat.add_sub_cancel_left]; exact hg)
   have hlt : ∀ q g, D.gates[q]? = some g → q < D.size := fun q g hg => s1_lt_of_getElem_some hg
-  -- no constant-false gate, no copy of an earlier wire
+
   have hA1 : ∀ p, p < D.size →
       ¬ ∀ x : Fin m → Bool, s1_V D.gates m (s1_ext x) (fun _ => none) (m + p) = false := by
     intro p hp h
@@ -583,7 +524,7 @@ theorem s1_clean (m : ℕ) (f : (Fin m → Bool) → Bool) (hnc : NonConst f)
     have hr : ∀ x : Fin m → Bool, s1_Good D.gates m p w (s1_ext x) :=
       fun x => Or.inl ⟨hw, (h x).symm⟩
     exact s1_shrink D hD hev hopt p _ hp (fun x _ _ _ _ _ => hr x) (Or.inr hr)
-  -- no constant-true gate: take the last one; it has no reader
+
   have hB : ∀ p, p < D.size →
       ¬ ∀ x : Fin m → Bool, s1_V D.gates m (s1_ext x) (fun _ => none) (m + p) = true := by
     by_contra hne
@@ -618,7 +559,7 @@ theorem s1_clean (m : ℕ) (f : (Fin m → Bool) → Bool) (hnc : NonConst f)
       obtain ⟨x, y, hxy⟩ := hnc
       apply hxy
       rw [← hev x, ← hev y, s1_eval_eq_V, s1_eval_eq_V, ho, hpt x, hpt y]
-  -- every gate is live: take the last dead one; it has no reader
+
   have hL : ∀ p, p < D.size → Live D m (m + p) := by
     by_contra hne
     push Not at hne
@@ -644,7 +585,7 @@ theorem s1_clean (m : ℕ) (f : (Fin m → Bool) → Bool) (hnc : NonConst f)
       apply hpl
       rw [← ho]
       exact Live.out
-  -- every gate has the clean shape
+
   have hSh : ∀ (j : ℕ) (g : Gate), D.gates[j]? = some g →
       (g.op = GateOp.not ∧ ∃ a, g.inputs = [a] ∧ a < m + j) ∨
       ((g.op = GateOp.and ∨ g.op = GateOp.or) ∧ ∃ a b, g.inputs = [a, b] ∧ a < b ∧ b < m + j) := by
@@ -668,7 +609,7 @@ theorem s1_clean (m : ℕ) (f : (Fin m → Bool) → Bool) (hnc : NonConst f)
     · rw [h1] at ha
       simp only [List.mem_cons, List.not_mem_nil, or_false] at ha
       omega
-  -- the output
+
   have hge : m ≤ D.output := by
     by_contra h
     push Not at h
@@ -709,9 +650,6 @@ theorem s1_clean (m : ℕ) (f : (Fin m → Bool) → Bool) (hnc : NonConst f)
   · intro p hp w hw h
     exact hA2 p hp w hw (fun x => by rw [← s1_wires_V, ← s1_wires_V]; exact h x)
 
-/-- **S1** (optimal circuits are clean). An optimal circuit for a non-constant function that is not an input
-projection (so its optimal circuits have at least one gate) can be put in `Clean`
-form without changing its size, and a NOT gate of the original survives as a NOT gate. -/
 theorem optimal_clean (m : ℕ) (f : (Fin m → Bool) → Bool) (hnc : NonConst f)
     (hnp : ∀ i : Fin m, ∃ x, f x ≠ x i) (C : Circuit)
     (hC : FanInTwo C) (hev : Computes m C f) (hopt : ∀ s, HasCircuitSize m f s → C.size ≤ s) :
@@ -752,8 +690,6 @@ theorem optimal_clean (m : ℕ) (f : (Fin m → Bool) → Bool) (hnc : NonConst 
   have hg0 := List.mem_of_getElem? hg
   refine ⟨p, s1_nrm g, by simp [D, hg], ?_⟩
   rw [(s1_nrm_props g (hops g hg0) (hC g hg0).2).1, hop]
-
-/-! ### S2 helpers (wire lemmas copied from L_lib_W3 / L-meta-94760, renamed `s2_`) -/
 
 theorem s2_getD_app_lt {α : Type*} (l l2 : List α) (d : α) (i : ℕ) (h : i < l.length) :
     (l ++ l2).getD i d = l.getD i d := by
@@ -844,8 +780,6 @@ theorem s2_wires_gate (C : Circuit) (x : List Bool) (k : ℕ) (g : Gate) (hg : C
   · exact (key j h).symm
   · exact s2_getD_ge _ _ _ (by omega)
 
-/-! ### S2: wire values -/
-
 theorem s2_gate_val {m : ℕ} (C : Circuit) (y : Fin m → Bool) (q : ℕ) (g : Gate)
     (hg : C.gates[q]? = some g) (hin : ∀ i ∈ g.inputs, i < m + q) :
     wv C y (m + q) = g.op.eval (g.inputs.map (wv C y)) := by
@@ -886,7 +820,6 @@ theorem s2_nc_of_eq {n : ℕ} {C : Circuit} {k : Fin (n + 1)} {c : Bool} {u v : 
   rintro ⟨b, hb⟩
   exact hu ⟨b, fun x => (h x).trans (hb x)⟩
 
-/-- An RC gate that is not constant copies a non-constant earlier wire. -/
 theorem s2_rc_copy (n : ℕ) (C : Circuit) (k : Fin (n + 1)) (c : Bool) (hcl : Clean (n + 1) C) (q : ℕ)
     (hrc : RC n C k c q) (hnc : ¬ ConstW n C k c (n + 1 + q)) :
     ∃ v, v < n + 1 + q ∧ ¬ ConstW n C k c v ∧
@@ -909,7 +842,7 @@ theorem s2_rc_copy (n : ℕ) (C : Circuit) (k : Fin (n + 1)) (c : Bool) (hcl : C
         g.op.eval [wv C (Fin.insertNth k c x) a, wv C (Fin.insertNth k c x) b] := by
       intro x; rw [hval x, hab]; rfl
     rcases hw with rfl | rfl
-    · -- `a` is constant `b0`
+    ·
       have hid : ∀ x : Fin n → Bool, wv C (Fin.insertNth k c x) (n + 1 + q) =
           g.op.eval [b0, wv C (Fin.insertNth k c x) b] := by
         intro x; rw [hv2 x, hb0 x]
@@ -924,7 +857,7 @@ theorem s2_rc_copy (n : ℕ) (C : Circuit) (k : Fin (n + 1)) (c : Bool) (hcl : C
           intro x; rw [hid x, hop]; simp [GateOp.eval]
         exact ⟨b, by omega, s2_nc_of_eq (fun x => (he x).symm) hnc, he⟩
       · exact absurd ⟨true, fun x => by rw [hid x, hop]; simp [GateOp.eval]⟩ hnc
-    · -- `b` is constant `b0`
+    ·
       have hid : ∀ x : Fin n → Bool, wv C (Fin.insertNth k c x) (n + 1 + q) =
           g.op.eval [wv C (Fin.insertNth k c x) a, b0] := by
         intro x; rw [hv2 x, hb0 x]
@@ -940,10 +873,8 @@ theorem s2_rc_copy (n : ℕ) (C : Circuit) (k : Fin (n + 1)) (c : Bool) (hcl : C
         exact ⟨a, by omega, s2_nc_of_eq (fun x => (he x).symm) hnc, he⟩
       · exact absurd ⟨true, fun x => by rw [hid x, hop]; simp [GateOp.eval]⟩ hnc
 
-/-! ### S2: the representative of a wire (follow copies through RC gates) -/
-
 open Classical in
-/-- Follow `Q`-steps to smaller wires while `A` holds. -/
+
 noncomputable def s2_rep (A : ℕ → Prop) (Q : ℕ → ℕ → Prop) (w : ℕ) : ℕ :=
   if h : A w ∧ ∃ v, v < w ∧ Q w v then s2_rep A Q (Classical.choose h.2) else w
 termination_by w
@@ -1002,8 +933,6 @@ theorem s2_rep_facts (n : ℕ) (C : Circuit) (k : Fin (n + 1)) (c : Bool) (hcl :
       obtain ⟨v, hv, hvn, hvv⟩ := s2_rc_copy n C k c hcl (r - (n + 1)) hrc (by rw [hr']; exact hnr)
       rw [hr'] at hv hvv
       exact hfix ⟨⟨by omega, hrc⟩, v, hv, hvn, hvv⟩
-
-/-! ### S2: the restricted circuit -/
 
 open Classical in
 noncomputable def s2_pos (n : ℕ) (C : Circuit) (k : Fin (n + 1)) (c : Bool) (q : ℕ) : ℕ :=
@@ -1146,16 +1075,13 @@ theorem s2_main (n : ℕ) (C : Circuit) (k : Fin (n + 1)) (c : Bool) (hcl : Clea
       rw [ite_eq_left (s2_phi_lt n C k c hcl i q hinc hil)]
       exact ih i (by omega) hinc
 
-/-- **S2** (restriction with gate removal, NOT gates kept). Fix `x_k = c` in a clean circuit; every set `S` of
-gates that read a wire constant under `x_k = c` is saved, and a NOT gate that reads no such wire stays a NOT gate.
--/
 theorem restrict_remove (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (C : Circuit) (hcl : Clean (n + 1) C)
     (hev : Computes (n + 1) C f) (k : Fin (n + 1)) (c : Bool) (hnc : NonConst (restr f k c))
     (S : Finset ℕ) (hS : ∀ p ∈ S, RC n C k c p) :
     ∃ C' : Circuit, FanInTwo C' ∧ Computes n C' (restr f k c) ∧ C'.size + S.card ≤ C.size ∧
       ((∃ p, IsNot C p ∧ ¬ RC n C k c p) → ¬ Monotone2 C') := by
   classical
-  -- the output is not constant under the restriction
+
   have hout : ¬ ConstW n C k c C.output := by
     rintro ⟨b, hb⟩
     obtain ⟨x1, x2, h12⟩ := hnc
@@ -1200,8 +1126,6 @@ theorem restrict_remove (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (C : Cir
       exact List.mem_map.2 ⟨p, List.mem_filter.2 ⟨List.mem_range.2 hp', by simpa using hrc⟩, rfl⟩
     have := (hmono _ hmem).1
     simp [s2_ng, hg, hop] at this
-
-/-! ### S3 helpers (list lemmas for `wires` copied from L_lib_W4 / L-meta-94760, with credit) -/
 
 theorem s3_getD_app_lt {α : Type*} (l l2 : List α) (d : α) (i : ℕ) (h : i < l.length) :
     (l ++ l2).getD i d = l.getD i d := by
@@ -1289,8 +1213,6 @@ theorem s3_wires_gate (C : Circuit) (x : List Bool) (k : ℕ) (g : Gate) (hg : C
   · exact (key j h).symm
   · exact s3_getD_ge _ _ _ (by omega)
 
-/-! ### S3 helpers: wire values in clean circuits -/
-
 theorem s3_wv_input {m : ℕ} (C : Circuit) (x : Fin m → Bool) (i : ℕ) (hi : i < m) :
     wv C x i = x ⟨i, hi⟩ := by
   unfold wv
@@ -1348,7 +1270,6 @@ theorem s3_rc {n : ℕ} {C : Circuit} {k : Fin (n + 1)} {c : Bool} {q w : ℕ} {
     (hg : C.gates[q]? = some g) (hw : w ∈ g.inputs) (hc : ConstW n C k c w) : RC n C k c q :=
   ⟨s3_lt_of_getElem_some hg, g, w, hg, hw, hc⟩
 
-/-- A gate reading a constant wire whose value is controlling (or a NOT gate) is constant. -/
 theorem s3_kill {n : ℕ} {C : Circuit} {k : Fin (n + 1)} {c : Bool} {q w : ℕ} {g : Gate} {b : Bool}
     (hcl : Clean (n + 1) C) (hg : C.gates[q]? = some g) (hw : w ∈ g.inputs)
     (hb : ∀ x : Fin n → Bool, wv C (Fin.insertNth k c x) w = b)
@@ -1374,7 +1295,6 @@ theorem s3_kill {n : ℕ} {C : Circuit} {k : Fin (n + 1)} {c : Bool} {q w : ℕ}
     simp only [List.mem_cons, List.not_mem_nil, or_false] at hw
     rcases hw with rfl | rfl <;> simp [hb x]
 
-/-- A gate that is constant under `x_k = c` (with `f|c` non-constant) is not the output, so it has a reader. -/
 theorem s3_succ (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (C : Circuit) (hcl : Clean (n + 1) C)
     (hev : Computes (n + 1) C f) (k : Fin (n + 1)) (c : Bool) (hnc : NonConst (restr f k c))
     (p : ℕ) (hp : p < C.size) (hconst : ConstW n C k c (n + 1 + p)) :
@@ -1410,7 +1330,6 @@ theorem s3_not_succ (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (C : Circuit
   obtain ⟨q, g1, hpq, hg1, hr⟩ := s3_succ n f C hcl hev k c hnc p hps hc
   exact ⟨q, hpq, s3_rc hg1 hr hc⟩
 
-/-- `f` depends on `x_k`, so some gate reads `x_k`. -/
 theorem s3_reader (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (C : Circuit) (hcl : Clean (n + 1) C)
     (hev : Computes (n + 1) C f) (k : Fin (n + 1)) (hdep : restr f k false ≠ restr f k true) :
     ∃ (p : ℕ) (g : Gate), C.gates[p]? = some g ∧ (k : ℕ) ∈ g.inputs := by
@@ -1471,9 +1390,6 @@ theorem s3_card3 {S : Finset ℕ} {p q r : ℕ} (hpq : p ≠ q) (hpr : p ≠ r) 
   have := Finset.card_le_card hsub
   rwa [Finset.card_eq_three.2 ⟨p, q, r, hpq, hpr, hqr, rfl⟩] at this
 
-/-- **S3** (tight configuration, the kill count). In a clean circuit meeting the rule-R bound, at some value `c`
-allowed by the tight rule (`c = true` needs `a0 ≤ a1`, `c = false` needs `a1 ≤ a0`) the saved gates are exactly
-`C.size - a_c` many and none of them is a NOT gate. Pure combinatorics on `Clean`; `hcnt` is the input from S2. -/
 theorem tight_config (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (C : Circuit) (hcl : Clean (n + 1) C)
     (hev : Computes (n + 1) C f) (k : Fin (n + 1)) (a0 a1 : ℕ)
     (hnc : ∀ c, NonConst (restr f k c)) (hdep : restr f k false ≠ restr f k true)
@@ -1486,7 +1402,7 @@ theorem tight_config (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (C : Circui
   have hck : ∀ c, ConstW n C k c (k : ℕ) := fun c => ⟨c, fun x => s3_constk_val C k c x⟩
   have hRC0 : ∀ c, RC n C k c p0 := fun c => s3_rc hg0 hk0 (hck c)
   have hmem : ∀ c p, RC n C k c p → p ∈ RCset n C k c := fun c p h => mem_RCset.2 h
-  -- slack at most one: the reader alone is saved, and a saved NOT would save its reader too
+
   have one : ∀ c, C.size ≤ cond c a1 a0 + 1 →
       C.size ≤ cond c a1 a0 + (RCset n C k c).card ∧ ∀ p, IsNot C p → ¬ RC n C k c p := by
     intro c hc
@@ -1504,7 +1420,7 @@ theorem tight_config (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (C : Circui
   · subst h
     have hcc : ∀ c : Bool, cond c a0 a0 = a0 := fun c => by cases c <;> rfl
     have hs2 : C.size ≤ a0 + 2 := by omega
-    -- a constant AND/OR reader `p0` at `c`: its reader `h` is the second saved gate
+
     have two : ∀ c, ConstW n C k c (n + 1 + p0) → ¬ IsNot C p0 →
         ∃ c : Bool, (c = true → a0 ≤ a0) ∧ (c = false → a0 ≤ a0) ∧
           C.size ≤ cond c a0 a0 + (RCset n C k c).card ∧ ∀ p, IsNot C p → ¬ RC n C k c p := by
@@ -1530,8 +1446,8 @@ theorem tight_config (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (C : Circui
         omega
     rcases s3_clean_gate hcl hg0 with ⟨hop, a, hin, hval⟩ | ⟨hop, a, b, hin, hval⟩ |
         ⟨hop, a, b, hin, hval⟩
-    · -- a NOT reader `p0` of `x_k`: it and its reader `q` are saved at both values,
-      -- and at one value `q` is constant too, so a third gate is saved
+    ·
+
       exfalso
       rw [hin, List.mem_singleton] at hk0
       subst hk0
@@ -1573,24 +1489,17 @@ theorem tight_config (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (C : Circui
   · obtain ⟨h1, h2⟩ := one false (by simp only [Bool.cond_false]; omega)
     exact ⟨false, fun h' => (by cases h'), fun _ => h.le, h1, h2⟩
 
-/-! ## S4 helpers: constant propagation (from theory/R1/lean, TwinLift) and the two-gate count -/
-
 namespace s4_gate
 
-/-! ### Representatives of old wires in the new circuit -/
-
-/-- What an old wire has become: a known constant, or a wire of the new circuit. -/
 inductive Rep where
   | const (b : Bool)
   | wire (j : ℕ)
   deriving DecidableEq
 
-/-- The value of a representative, given the wire values of the new circuit. -/
 def Rep.val (w : List Bool) : Rep → Bool
   | .const b => b
   | .wire j => w.getD j false
 
-/-- The new wires among a list of representatives. -/
 def wiresOf : List Rep → List ℕ
   | [] => []
   | .const _ :: l => wiresOf l
@@ -1615,10 +1524,8 @@ def simpNot : List Rep → Rep ⊕ Gate
   | .const b :: _ => .inl (.const (!b))
   | .wire a :: _ => .inr ⟨GateOp.not, [a]⟩
 
-/-- The representative of old wire `i` (a missing wire reads `false`). -/
 def look (ρ : List Rep) (i : ℕ) : Rep := ρ.getD i (.const false)
 
-/-- Simplify one old gate: either it is a constant / a copy (`inl`), or a new gate is emitted. -/
 def simpGate (ρ : List Rep) (g : Gate) : Rep ⊕ Gate :=
   match g.op with
   | .and => simpAnd (g.inputs.map (look ρ))
@@ -1626,7 +1533,6 @@ def simpGate (ρ : List Rep) (g : Gate) : Rep ⊕ Gate :=
   | .not => simpNot (g.inputs.map (look ρ))
   | _ => .inl (.const false)
 
-/-- One step of the propagation; `n'` is the number of inputs of the new circuit. -/
 def step (n' : ℕ) (s : List Rep × List Gate) (g : Gate) : List Rep × List Gate :=
   match simpGate s.1 g with
   | .inl r => (s.1 ++ [r], s.2)
@@ -1638,7 +1544,6 @@ def run (n' : ℕ) (s : List Rep × List Gate) (gs : List Gate) : List Rep × Li
 def stepW (w : List Bool) (g : Gate) : List Bool :=
   w ++ [g.op.eval (g.inputs.map fun i => w.getD i false)]
 
-/-- All wire values of a gate list on input `x` (this is `Circuit.wires`). -/
 def wiresL (gs : List Gate) (x : List Bool) : List Bool := gs.foldl stepW x
 
 theorem wires_eq (C : Circuit) (x : List Bool) : C.wires x = wiresL C.gates x := rfl
@@ -1646,7 +1551,6 @@ theorem wires_eq (C : Circuit) (x : List Bool) : C.wires x = wiresL C.gates x :=
 theorem eval_eq (C : Circuit) (x : List Bool) :
     C.eval x = (wiresL C.gates x).getD C.output false := rfl
 
-/-- Fan-in-two condition for one gate. -/
 def Fan2 (g : Gate) : Prop :=
   g.op ∈ ({GateOp.and, GateOp.or, GateOp.not} : Set GateOp) ∧ g.inputs.length ≤ 2
 
@@ -1655,8 +1559,6 @@ theorem fanInTwo_iff (C : Circuit) : FanInTwo C ↔ ∀ g ∈ C.gates, Fan2 g :=
 def ResVal (w : List Bool) : Rep ⊕ Gate → Bool
   | .inl r => r.val w
   | .inr g => g.op.eval (g.inputs.map fun i => w.getD i false)
-
-/-! ### Basic list facts -/
 
 theorem wiresL_length : ∀ (gs : List Gate) (x : List Bool),
     (wiresL gs x).length = x.length + gs.length
@@ -1712,8 +1614,6 @@ theorem look_wire_mem {ρ : List Rep} {i j : ℕ} (h : look ρ i = .wire j) : Re
   by_cases hi : i < ρ.length
   · rw [List.getD_eq_getElem _ _ hi] at h; rw [← h]; exact List.getElem_mem hi
   · rw [List.getD_eq_default _ _ (by omega)] at h; cases h
-
-/-! ### Correctness of the simplification of one gate -/
 
 theorem and_false (w : List Bool) : ∀ rs : List Rep, Rep.const false ∈ rs →
     (rs.map (Rep.val w)).all id = false
@@ -1853,9 +1753,6 @@ theorem simpGate_wire_mem {ρ : List Rep} {g : Gate} {j : ℕ} (h : simpGate ρ 
   · simp [simpGate] at h
   · simp [simpGate] at h
 
-/-! ### The invariant of the propagation -/
-
-/-- Every new wire mentioned by `ρ` exists already. -/
 def Bdd (m : ℕ) (ρ : List Rep) : Prop := ∀ j, Rep.wire j ∈ ρ → j < m
 
 theorem val_append {w : List Bool} {r : Rep} (v : List Bool)
@@ -1959,7 +1856,6 @@ theorem run_append (n' : ℕ) (s : List Rep × List Gate) (gs gs' : List Gate) :
 theorem run_cons (n' : ℕ) (s : List Rep × List Gate) (g : Gate) (gs : List Gate) :
     run n' s (g :: gs) = run n' (step n' s g) gs := rfl
 
-/-- The representatives only grow at the end. -/
 theorem step_prefix (n' : ℕ) (s : List Rep × List Gate) (g : Gate) :
     ∃ r, (step n' s g).1 = s.1 ++ [r] := by
   unfold step; cases simpGate s.1 g <;> exact ⟨_, rfl⟩
@@ -1983,7 +1879,6 @@ theorem run_length (n' : ℕ) (gs : List Gate) (s : List Rep × List Gate) :
   obtain ⟨l, hl, hll⟩ := run_prefix n' gs s
   rw [hl, List.length_append, hll]
 
-/-- Value of the old circuit through the propagated state. -/
 theorem run_eval (n' : ℕ) (C : Circuit) (hC : FanInTwo C) (ρ0 : List Rep) (out0 : List Gate)
     (hb : Bdd (n' + out0.length) ρ0) (y : Fin n' → Bool) :
     C.eval (ρ0.map (Rep.val (wiresL out0 (List.ofFn y)))) =
@@ -1993,15 +1888,11 @@ theorem run_eval (n' : ℕ) (C : Circuit) (hC : FanInTwo C) (ρ0 : List Rep) (ou
   rw [eval_eq, h]
   exact List.getD_map _ (Rep.const false) (Rep.val _)
 
-/-! ### Gates that read a wire, and skipping them -/
-
-/-- Gate `g` reads wire `a` in a way that matters (a NOT gate only reads its first wire). -/
 def reads (g : Gate) (a : ℕ) : Prop :=
   match g.op with
   | .not => g.inputs.head? = some a
   | _ => a ∈ g.inputs
 
-/-- A gate reading a wire that has become a constant is not emitted. -/
 theorem simpGate_skip {ρ : List Rep} {g : Gate} (hg : Fan2 g) {a : ℕ} {b : Bool}
     (hr : reads g a) (ha : look ρ a = .const b) : ∃ r, simpGate ρ g = .inl r := by
   obtain ⟨op, ins⟩ := g
@@ -2040,12 +1931,10 @@ theorem simpGate_skip {ρ : List Rep} {g : Gate} (hg : Fan2 g) {a : ℕ} {b : Bo
       simp only [simpGate, List.map_cons, ha, simpNot]
       exact ⟨_, rfl⟩
 
-/-- The constant that kills a gate reading the wire: `true` for OR, `false` otherwise. -/
 theorem step_skip {n' : ℕ} {s : List Rep × List Gate} {g : Gate} {r : Rep}
     (h : simpGate s.1 g = .inl r) : step n' s g = (s.1 ++ [r], s.2) := by
   unfold step; rw [h]
 
-/-- One skipped gate: the propagated list is one shorter. -/
 theorem run_skip1 (n' : ℕ) (s : List Rep × List Gate) (A B : List Gate) (g : Gate)
     (h : (step n' (run n' s A) g).2 = (run n' s A).2) :
     (run n' s (A ++ g :: B)).2.length + 1 ≤ s.2.length + (A ++ g :: B).length := by
@@ -2059,8 +1948,6 @@ theorem run_skip1 (n' : ℕ) (s : List Rep × List Gate) (A B : List Gate) (g : 
 theorem split_at {α : Type} (l : List α) (p : ℕ) (hp : p < l.length) :
     l = l.take p ++ l[p] :: l.drop (p + 1) := by
   rw [← List.drop_eq_getElem_cons hp, List.take_append_drop]
-
-/-! ### Independence: wires not reached from a set of dirty wires -/
 
 theorem eval_congr_reads (D : Set ℕ) (g : Gate) (w w' : List Bool)
     (hag : ∀ j, j ∉ D → w.getD j false = w'.getD j false) (hr : ∀ a ∈ D, ¬ reads g a) :
@@ -2113,9 +2000,6 @@ theorem indep (D : Set ℕ) : ∀ (gs : List Gate) (w w' : List Bool), w.length 
       have e2 : (stepW w g).length + p = w.length + (p + 1) := by simp [stepW]; omega
       rw [e2]; exact this
 
-/-! ### Restriction of one variable -/
-
-/-- Initial representatives for the restriction `x_i = c`. -/
 def rho0 {n : ℕ} (i : Fin (n + 1)) (c : Bool) : List Rep :=
   List.ofFn (fun j : Fin (n + 1) =>
     (i.insertNth (α := fun _ => Rep) (Rep.const c) (fun k : Fin n => Rep.wire k.val)) j)
@@ -2149,7 +2033,6 @@ theorem rho0_map {n : ℕ} (i : Fin (n + 1)) (c : Bool) (y : Fin n → Bool) :
     simp only [Function.comp, Fin.insertNth_apply_succAbove, Rep.val]
     exact (getD_ofFn y k false).symm
 
-/-- Size of the restricted circuit, in terms of the propagation. -/
 theorem ofFn_update_getD {n : ℕ} (x : Fin n → Bool) (i : Fin n) (v : Bool) (j : ℕ)
     (hj : j ≠ i.val) :
     (List.ofFn x).getD j false = (List.ofFn (Function.update x i v)).getD j false := by
@@ -2161,7 +2044,6 @@ theorem ofFn_update_getD {n : ℕ} (x : Fin n → Bool) (i : Fin n) (v : Bool) (
     intro hh; exact hj (by rw [← hh])
   · rw [List.getD_eq_default _ _ (by simp; omega), List.getD_eq_default _ _ (by simp; omega)]
 
-/-- If no gate reads wire `i` and the output is not wire `i`, the circuit ignores `x_i`. -/
 theorem no_read_indep {n : ℕ} (C : Circuit) (i : Fin n)
     (hr : ∀ p (hp : p < C.gates.length), ¬ reads C.gates[p] i.val) (ho : C.output ≠ i.val)
     (x : Fin n → Bool) (v : Bool) :
@@ -2176,8 +2058,6 @@ theorem no_read_indep {n : ℕ} (C : Circuit) (i : Fin n)
 theorem output_input {n : ℕ} (C : Circuit) (i : Fin n) (ho : C.output = i.val) (x : Fin n → Bool) :
     C.eval (List.ofFn x) = x i := by
   rw [eval_eq, ho, wiresL_getD_lt _ _ _ (by simp), getD_ofFn]
-
-/-! ### Reading off a gate list from the propagation -/
 
 theorem finishL (n' : ℕ) (out : List Gate) (r : Rep) (f : (Fin n' → Bool) → Bool)
     (hval : ∀ y : Fin n' → Bool, r.val (wiresL out (List.ofFn y)) = f y)
@@ -2194,9 +2074,6 @@ theorem finishL (n' : ℕ) (out : List Gate) (r : Rep) (f : (Fin n' → Bool) �
   | wire j =>
     exact ⟨j, fun y => by rw [eval_eq, ← hval y]; rfl⟩
 
-/-- A gate list for `f`, read through representatives `ρ0` over a start list `out0`, gives the
-propagated gate list for the transported function (which must take the value `false` somewhere:
-the constant `true` would cost a gate). -/
 theorem masterL {n n' : ℕ} (gs : List Gate) (o : ℕ) (hC : ∀ g ∈ gs, Fan2 g) (ρ0 : List Rep)
     (out0 : List Gate) (hb : Bdd (n' + out0.length) ρ0)
     (f : (Fin n → Bool) → Bool) (hCf : ∀ x, Circuit.eval ⟨gs, o⟩ (List.ofFn x) = f x)
@@ -2209,9 +2086,6 @@ theorem masterL {n n' : ℕ} (gs : List Gate) (o : ℕ) (hC : ∀ g ∈ gs, Fan2
   intro y
   rw [← run_eval n' ⟨gs, o⟩ hC ρ0 out0 hb y, ← hX y, hCf, hf']
 
-/-! ### Rule R: two gates saved at a suitable value (new for S4) -/
-
-/-- `g` turns constant once its read wire is the constant `b`. -/
 def Kill (g : Gate) (b : Bool) : Prop :=
   g.op = GateOp.not ∨ (g.op = GateOp.and ∧ b = false) ∨ (g.op = GateOp.or ∧ b = true)
 
@@ -2298,7 +2172,6 @@ theorem restr_bound {n : ℕ} (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n 
     (fun y => k.insertNth (α := fun _ => Bool) c y) (rho0_map k c) (fun y => rfl) hnt
   exact ⟨⟨_, o1⟩, run_fan n C.gates (rho0 k c, []) hC (by simp), ht, ho1⟩
 
-/-- The value of the restricted circuit, read through the propagation. -/
 theorem restr_val {n : ℕ} (k : Fin (n + 1)) (c : Bool) (C : Circuit) (hC : ∀ g ∈ C.gates, Fan2 g)
     (y : Fin n → Bool) :
     C.eval (List.ofFn (k.insertNth (α := fun _ => Bool) c y)) =
@@ -2307,7 +2180,6 @@ theorem restr_val {n : ℕ} (k : Fin (n + 1)) (c : Bool) (C : Circuit) (hC : ∀
   rw [rho0_map k c y]
   exact run_eval n C hC (rho0 k c) [] (rho0_bdd k c) y
 
-/-- **Rule R, one circuit.** At every value one gate is saved, at some value two. -/
 theorem rule_main {n : ℕ} (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 1)) (C : Circuit)
     (hC : ∀ g ∈ C.gates, Fan2 g) (hev : ∀ x, C.eval (List.ofFn x) = f x)
     (hnc : ∀ c, ∃ x y, f (k.insertNth (α := fun _ => Bool) c x) ≠
@@ -2324,7 +2196,7 @@ theorem rule_main {n : ℕ} (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 
     cases hx : f (k.insertNth (α := fun _ => Bool) c x)
     · exact ⟨x, hx⟩
     · exact ⟨y, by rw [hx] at hxy; simpa using hxy⟩
-  -- a circuit ignoring `x_k` contradicts `hdep`
+
   have hind : ¬ ∀ (x : Fin (n + 1) → Bool) (v : Bool),
       C.eval (List.ofFn x) = C.eval (List.ofFn (Function.update x k v)) := by
     intro h
@@ -2333,7 +2205,7 @@ theorem rule_main {n : ℕ} (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 
     have := h (k.insertNth (α := fun _ => Bool) false y) true
     rw [Fin.update_insertNth, hev, hev] at this
     exact this
-  -- a constant restriction contradicts `hnc`
+
   have hconst : ∀ c b, ¬ ∀ y, f (k.insertNth (α := fun _ => Bool) c y) = b := by
     intro c b h
     obtain ⟨x, y, hxy⟩ := hnc c
@@ -2363,7 +2235,7 @@ theorem rule_main {n : ℕ} (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 
         (take_skip k false C.gates p hp hC hrp) (take_skip k false C.gates q hq hC hrq)
       simpa using this
   push Not at h2
-  -- the unique reader of `x_k` is killed at the value `c`
+
   obtain ⟨c, hkill⟩ : ∃ c, Kill C.gates[p] c := by
     obtain ⟨hop, -⟩ := hC _ (List.getElem_mem hp)
     simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hop
@@ -2424,7 +2296,6 @@ theorem rule_main {n : ℕ} (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 
 
 end s4_gate
 
-/-- **S4** (rule R with NOT gates). -/
 theorem ruleR (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 1)) (a0 a1 : ℕ)
     (ha : ∀ c, IsSize n (restr f k c) (cond c a1 a0)) (hnc : ∀ c, NonConst (restr f k c))
     (hdep : restr f k false ≠ restr f k true) (s : ℕ) (h : HasCircuitSize (n + 1) f s) :
@@ -2448,9 +2319,6 @@ theorem ruleR (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 1)) 
   · have := max_le (show a0 ≤ s - 1 by omega) (show a1 ≤ s - 1 by omega)
     omega
 
-/-! ### S5 helpers (wire semantics) -/
-
-/-- All wire values of a gate list on input `x` (this is `Circuit.wires`). -/
 def s5_W (gs : List Gate) (x : List Bool) : List Bool :=
   gs.foldl (fun w g => w ++ [g.op.eval (g.inputs.map fun i => w.getD i false)]) x
 
@@ -2539,7 +2407,6 @@ theorem s5_ofFn_ins {n : ℕ} (k : Fin (n + 1)) (x : Fin n → Bool) (b b' : Boo
     exact key _ (fun e => hi (congrArg Fin.val e))
   · rw [List.getD_eq_default _ _ (by simp; omega), List.getD_eq_default _ _ (by simp; omega)]
 
-/-- In a clean circuit for `f` with `f|x_k=!c` constant and `f|x_k=c` non-constant, some gate reads `x_k`. -/
 theorem s5_reader (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 1)) (c : Bool)
     (hconst : ∀ x, restr f k (!c) x = !c) (hnc : NonConst (restr f k c)) (D : Circuit)
     (hcl : Clean (n + 1) D) (hev : Computes (n + 1) D f) :
@@ -2584,8 +2451,6 @@ theorem s5_not_wire (n : ℕ) (D : Circuit) (hcl : Clean (n + 1) D) (k : Fin (n 
   simp only [GateOp.eval, List.map_cons, List.map_nil, List.headD_cons]
   rw [s5_W_getD_lt _ _ _ (by simp [k.isLt]), s5_getD_ofFn]
 
-/-- **S5** (Lemma T, unit case: and-out `c = true` / or-out `c = false`). If `f|x_k = !c` is the constant `!c`,
-the other restriction has size `a` and is rigid, then every circuit with at most `a + 1` gates is NOT-free. -/
 theorem lemmaT_unit (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 1)) (c : Bool) (a : ℕ)
     (hconst : ∀ x, restr f k (!c) x = !c) (hnc : NonConst (restr f k c)) (hrig : Rig n (restr f k c) a)
     (C : Circuit) (hC : FanInTwo C) (hev : Computes (n + 1) C f) (hs : C.size ≤ a + 1) : Monotone2 C := by
@@ -2685,9 +2550,6 @@ theorem lemmaT_unit (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n 
     have hM := hrig.2 E hE (by omega) hEev
     exact hmono ⟨p, ⟨gp, hp, hpop⟩, hpRC⟩ hM
 
-/-! ## Lemma T and the corollaries (proved from S1-S4) -/
-
-/-- **Lemma T.** -/
 theorem lemmaT (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 1)) (a0 a1 : ℕ)
     (ha : ∀ c, IsSize n (restr f k c) (cond c a1 a0)) (hnc : ∀ c, NonConst (restr f k c))
     (hdep : restr f k false ≠ restr f k true)
@@ -2729,8 +2591,6 @@ theorem lemmaT (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 1))
   obtain ⟨p, hp⟩ := hnot hN
   exact hmono ⟨p, hp, hnn p hp⟩ hM
 
-/-- **Corollary 1 (R+1, row form).** An AND/OR circuit with at most `bk a0 a1 + 1` gates and rigid tight
-restrictions: NOT gates save nothing (`C+(f) ≤ lbR(f) + 1 ⇒ C(f) = C+(f)`). -/
 theorem rplus1_row (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 1)) (a0 a1 : ℕ)
     (ha : ∀ c, IsSize n (restr f k c) (cond c a1 a0)) (hnc : ∀ c, NonConst (restr f k c))
     (hdep : restr f k false ≠ restr f k true)
@@ -2742,7 +2602,6 @@ theorem rplus1_row (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n +
   · exact ⟨C, lemmaT n f k a0 a1 ha hnc hdep hT C hC hev h, hCs, hev⟩
   · exact ⟨D, hD, by omega, hevD⟩
 
-/-- Corollary 1, unit case (and-out / or-out). -/
 theorem rplus1_row_unit (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 1)) (c : Bool) (a : ℕ)
     (hconst : ∀ x, restr f k (!c) x = !c) (hnc : NonConst (restr f k c)) (hrig : Rig n (restr f k c) a)
     (D : Circuit) (hD : Monotone2 D) (hDs : D.size ≤ a + 2) (hevD : Computes (n + 1) D f) :
@@ -2752,14 +2611,8 @@ theorem rplus1_row_unit (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (k : Fin
   · exact ⟨C, lemmaT_unit n f k c a hconst hnc hrig C hC hev h, hCs, hev⟩
   · exact ⟨D, hD, by omega, hevD⟩
 
-end PnpL7723
 
-/-- Lemma T and Corollary 1 (R+1, row form), self-contained (pnp-tools theory/rplus1). For an input `x_k`
-with exact restriction sizes `a0`, `a1` (both restrictions non-constant and different) whose tight restrictions are
-rigid (every circuit with at most `a_c` gates is AND/OR): every circuit for `f` with at most the rule-R bound
-`max (min a0 a1 + 2) (max a0 a1 + 1)` gates is AND/OR, and an AND/OR circuit with one gate more means NOT gates
-save nothing. -/
-theorem PnpL7723.rp1_lb :
+theorem rp1_lb :
     ∀ (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 1)) (a0 a1 : ℕ),
       (∀ c : Bool, ∀ s : ℕ, PEqualNP.MetaComplexity.HasCircuitSize n (fun x => f (Fin.insertNth k c x)) s → cond c a1 a0 ≤ s) →
       (∀ c : Bool, ∃ x y : Fin n → Bool, f (Fin.insertNth k c x) ≠ f (Fin.insertNth k c y)) →
@@ -2778,11 +2631,11 @@ theorem PnpL7723.rp1_lb :
             ∃ C : PEqualNP.CircuitLowerBounds.Circuit, PEqualNP.MetaComplexity.Monotone2 C ∧ C.size ≤ s ∧
               ∀ x : Fin (n + 1) → Bool, C.eval (List.ofFn x) = f x) :=
   fun n f k a0 a1 ha hnc hdep hT =>
-    ⟨fun C hC hev hs => PnpL7723.lemmaT n f k a0 a1 (fun c => ⟨trivial, ha c⟩) hnc hdep (fun c h1 h0 => ⟨⟨trivial, ha c⟩, hT c h1 h0⟩) C hC hev hs,
-     fun D hD hDs hevD => PnpL7723.rplus1_row n f k a0 a1 (fun c => ⟨trivial, ha c⟩) hnc hdep (fun c h1 h0 => ⟨⟨trivial, ha c⟩, hT c h1 h0⟩) D hD hDs hevD⟩
+    ⟨fun C hC hev hs => PEqualNP.Outside.L_lib_7723.lemmaT n f k a0 a1 (fun c => ⟨trivial, ha c⟩) hnc hdep (fun c h1 h0 => ⟨⟨trivial, ha c⟩, hT c h1 h0⟩) C hC hev hs,
+     fun D hD hDs hevD => PEqualNP.Outside.L_lib_7723.rplus1_row n f k a0 a1 (fun c => ⟨trivial, ha c⟩) hnc hdep (fun c h1 h0 => ⟨⟨trivial, ha c⟩, hT c h1 h0⟩) D hD hDs hevD⟩
 
+end PEqualNP.Outside.L_lib_7723
 
-/-- L-lib-7723 (R+1 with lower-bound sizes): Lemma T and the row form of Corollary 1. -/
 theorem PEqualNP.Outside.L_lib_7723 :
     ∀ (n : ℕ) (f : (Fin (n + 1) → Bool) → Bool) (k : Fin (n + 1)) (a0 a1 : ℕ),
       let f0 : (Fin n → Bool) → Bool := fun x => f (Fin.insertNth (α := fun _ => Bool) k false x);
@@ -2840,7 +2693,7 @@ theorem PEqualNP.Outside.L_lib_7723 :
     cases c
     · exact hr0 (h0 rfl)
     · exact hr1 (h1 rfl)
-  obtain ⟨hTb, hRow⟩ := PnpL7723.rp1_lb n f k a0 a1 ha hnc hdep hT
+  obtain ⟨hTb, hRow⟩ := PEqualNP.Outside.L_lib_7723.rp1_lb n f k a0 a1 ha hnc hdep hT
   refine ⟨fun C hC hs hev => hTb C hC hev hs, ?_⟩
   rintro ⟨M, hM, hMs, hev⟩
   exact hRow M hM hMs hev
