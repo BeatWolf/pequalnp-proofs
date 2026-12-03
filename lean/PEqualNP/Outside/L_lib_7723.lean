@@ -1,5 +1,8 @@
+import Mathlib
+import PEqualNP.Defs
+
 /-
-L-lib-7723: Lemma T / R+1 (pnp-tools theory/rplus1). Self-contained; sorry-free.
+L-lib-7723: Lemma T / R+1 (pnp-tools theory/rplus1). Self-contained.
 
 Model: `PEqualNP.MetaComplexity.HasCircuitSize` (AND/OR/NOT, fan-in at most two, every gate counted, a missing wire
 reads `false`, the constant `true` costs one gate). `f` on `n + 1` inputs, an input `k` with lower bounds
@@ -12,8 +15,6 @@ Parts: S1 `optimal_clean`, S2 `restrict_remove`, S3 `tight_config`, S4 `ruleR` (
 simplifier of S4 follows the rule of L-meta-014; the reader / kill-count pattern follows upstream
 `MetaComplexity/Helpers/Readers*.lean` (tool of L-meta-107).
 -/
-import Mathlib
-import PEqualNP.Defs
 
 namespace PnpL7723
 
